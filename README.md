@@ -6,22 +6,23 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 
 - Tamamladığın her görevden altın ve XP kazanırsın. Kolay görev 5, orta görev 10, zor görev 25 XP verir. Her 100 XP'de bir seviye atlarsın. Zorluk seçeneğinden önce kazanılan her tik 10 XP olarak kalır.
 - Gün yerel saatle 04.00'te biter ve kutular o saatte sıfırlanır. Gece 00.10'da attığın tik bir önceki güne yazılır. Saati 04.00'ten önce olan görevler de önceki günün gecesine sayılır.
-- Görev düzenlerken **Günler** satırından hangi günler tekrarlanacağını seç. O gün planlı olmayan görevler listenin altındaki **Bugün olmayan görevler** bölümünde durur, seri ve bildirim hesabına girmez. Hiç görevin olmadığı günler seriyi uzatmaz ama bozmaz da.
-- Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla. Görev düzenlerken **Seri için zorunlu** seçeneğini işaretlersen seri o gün yalnızca zorunlu görevlerin tamamlanmasına bakar.
-- Dükkânda kendi ödüllerini oluşturup altın harcayabilirsin. Tikini geri aldığında o görevin altını ve XP'si geri alınır. Bunun için yeterli altın gerekir.
+- Görev düzenlerken **Günler** satırından (veya **Her gün / Hafta içi / Hafta sonu** kısayollarından) tekrar günlerini seç. Saat alanı isteğe bağlıdır; saatsiz görevler gün içinde istediğin zaman yapılabilir. Saatli görevlerde **Bu görev için bildirim gönder** seçeneğini kapatarak tek tek görevleri susturabilirsin.
+- Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla (zorunlu görev varsa yalnızca zorunlulara bakılır). En az 2 planlı görevin olduğu bir günde hepsini bitirirsen **Tam Gün Bonusu** (+15 altın, +20 XP) kazanırsın.
+- Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 50 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
-## Karakter ve yetenekler
+## Karakter, yetenekler ve geçmiş
 
 [Karakter](https://fisfisiki-rgb.github.io/gym/quest.html#karakter) ekranında Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma seviyelerini takip edebilirsin. Yetenek kartındaki **+** o yetenek için görev oluşturur. Kalem simgesiyle bir görevin yeteneğini değiştirebilirsin. Her tik zorluğuna göre genel seviyene XP kazandırır ve aynı XP seçili yeteneğe de işlenir. Her 50 XP’de yeteneğin seviye atlar.
 
+- [Geçmiş](https://fisfisiki-rgb.github.io/gym/quest.html#gecmis) sekmesinde en uzun seri rekorunu, son 5 haftanın seri takvimini, gün bazlı detayları (silinen görev adları dahil) ve görevlerin 30 günlük başarı oranlarını görebilirsin.
 - Eski görevler kimlik veya simgelerine göre eşlenir. Bilinmeyen veya daha önce silinmiş özel görevler Disiplin’e sayılır. Görev düzenlemek geçmiş XP dağılımını değiştirmez. Tiki geri alırsan o gün kazandığın yetenek XP’si de geri alınır.
-- Seviye ödülleri `character.js` içindeki `collection` listesindedir. Açılan ödül kendiliğinden takılır, istersen **Koleksiyon** bölümünden başka bir zırh veya manzara seçersin.
+- Seviye ve dükkân ödülleri `character.js` içindeki `collection` listesindedir. Açılan zırh, manzara ve unvanlar arasında **Koleksiyon** bölümünden istediğini seçebilirsin.
 
-| Tür | Açıldığı seviye |
+| Tür | Seviye / Dükkân |
 |---|---|
-| Zırh | Çelik Şövalye 1, Buz Şövalyesi 3, Altın Muhafız 5, Yıldız Şampiyonu 10, Kor Şövalyesi 15, Gölge Lordu 25 |
-| Manzara | Gün Batımı 1, Yıldızlı Gece 4, Kar Vadisi 7, Bahar Sabahı 12, Yanardağ 20 |
+| Zırh | Çelik Şövalye 1, Buz Şövalyesi 3, Altın Muhafız 5, Yıldız Şampiyonu 10, Kor Şövalyesi 15, Gölge Lordu 25 · Dükkân: Zümrüt Şövalye (150), Kraliyet Şövalyesi (300) |
+| Manzara | Gün Batımı 1, Yıldızlı Gece 4, Kar Vadisi 7, Bahar Sabahı 12, Yanardağ 20 · Dükkân: Kuzey Işıkları (180), Ay Bahçesi (260) |
 | Unvan | Çırak 1, Gezgin 2, Kâşif 6, Kahraman 9, Usta 14, Efsane 18, Ölümsüz 30 |
 
 ## Bulut kaydı

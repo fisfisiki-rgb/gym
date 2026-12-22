@@ -329,3 +329,116 @@ code {user-select:all;color:var(--gold)}
 #efforts input:checked {border:2px solid var(--accent);background:#b9a3ff22}
 #efforts label:has(:checked) {color:var(--ink)}
 #efforts small {font-size:12px;color:var(--accent)}
+
+/* Mobil başlık kırılması, hero kontrastı ve 4 sekmeli gezinti */
+.heading {gap:10px}
+#add {white-space:nowrap;flex:none}
+.mutedTag {color:#9492ad}
+@media(hover:hover){
+  .row.off:hover {border-color:var(--line);background:var(--card)}
+}
+@media(max-width:650px){
+  .hero::before {background:linear-gradient(90deg,#181530fa,#1e183de0 48%,transparent 82%)}
+  .heading {gap:6px}
+  .heading h1 {font-size:19px;white-space:nowrap}
+  .pages a {flex-direction:column;gap:4px;padding:10px 2px;font-size:12px}
+}
+@media(max-width:380px){
+  .heading h1 {font-size:17px}
+}
+
+/* Görev düzenleyici: opsiyonel saat, bildirim anahtarı ve gün kısayolları */
+.timeRow {display:flex;align-items:center;gap:6px;margin-top:6px}
+.timeRow input {margin-top:0;flex:1}
+.clearBtn {width:36px;min-height:46px;flex:none;border-radius:9px;border:1px solid #454461;background:#121220;color:var(--dim);font-size:20px}
+.notifyCheck {margin:2px 0 14px}
+.notifyCheck:has(:disabled) {opacity:.5;cursor:default}
+.legendRow {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.presets {display:flex;gap:6px}
+.presets button {font-size:12px;font-weight:650;color:var(--accent);border:1px solid #484363;background:#24213a;padding:4px 8px;border-radius:8px;min-height:28px}
+
+/* Koleksiyon: unvanlar ve altınla açılan kilitli görünümler */
+.looks button.locked canvas {filter:brightness(.36) saturate(.45)}
+.looks button.locked b {color:#a9a6c4}
+.looks button.locked:not(:disabled) small {color:var(--gold)}
+.titles {display:flex;flex-wrap:wrap;gap:8px}
+.titles button {padding:8px 13px;min-height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);gap:8px}
+.titles button b {font-size:14px;font-weight:650}
+.titles button small {font-size:12px;color:var(--accent);font-weight:600}
+.titles [aria-pressed=true] {border-color:var(--accent);background:#2a2546}
+.titles [aria-pressed=true] small {color:var(--gold)}
+.titles button:disabled {opacity:.55}
+
+/* Dükkân: Seri Koruma, Özel Koleksiyon, Ödül düzenleme ve Çantam */
+#shop,#editor {max-height:90dvh;overflow-x:hidden;overscroll-behavior:contain}
+.specialCard {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:13px;margin:14px 0 4px;border-radius:14px;background:linear-gradient(120deg,#1f2d42,#201d37);border:1px solid #476086}
+.specialCard canvas {width:34px}
+.specialCard strong {display:block;font-size:15px;color:#9de8ff}
+.specialCard p {font-size:12px;line-height:1.45;margin-top:2px}
+#freezeStock {color:var(--gold);font-weight:650}
+#buyFreeze {color:var(--gold);min-height:38px;padding:0 12px;border-radius:9px;background:#39302d;white-space:nowrap;font-size:14px}
+.cosmeticItem canvas.armor {width:32px}
+.cosmeticItem canvas.scene {width:46px;border-radius:6px}
+.cosmeticItem span {font-size:14px}
+.item button.iconAction {background:none;color:var(--dim);min-width:30px;padding:0 4px;font-size:18px}
+.item button.iconAction:last-child {font-size:22px}
+.item button.useBtn {background:#23443c;color:#8ff2ca;border:1px solid #356e5f}
+.cancelEdit {margin-top:8px;font-size:13px;color:var(--dim)}
+
+/* Geçmiş ve istatistikler sekmesi */
+#historyPage {padding-bottom:44px}
+.statStrip {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.statCard {background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 14px;display:grid;gap:3px}
+.statCard small {font-size:12px;color:var(--dim);font-weight:600}
+.statCard strong {font-size:24px;letter-spacing:-.6px;color:var(--ink)}
+.statCard span {font-size:12px;color:var(--accent)}
+.historyBox {margin-top:12px;width:100%}
+.historyBox h2 {font-size:18px}
+.weekHead,#heatmap {display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%}
+.weekHead span {text-align:center;font-size:12px;color:var(--dim);font-weight:600}
+.dayCell {aspect-ratio:1/1;max-height:48px;width:100%;border-radius:10px;font-size:13px;font-weight:650;border:1px solid var(--line);background:#141425;color:var(--dim)}
+.dayCell.full {background:#2d5b49;border-color:#70dfb3;color:#eafff7}
+.dayCell.kept {background:#2a2550;border-color:var(--accent);color:var(--ink)}
+.dayCell.frozen {background:#193548;border-color:#68d5ff;color:#d6f5ff}
+.dayCell.free {background:#1b1b2d;border-style:dashed;color:#8e8ca8}
+.dayCell.partial {background:#362d20;border-color:#9e7d3c;color:var(--gold)}
+.dayCell.missed {background:#141424;color:#6f6d88}
+.dayCell.future {opacity:.25;cursor:default}
+.dayCell.today {box-shadow:0 0 0 2px var(--gold)}
+.dayCell[aria-pressed=true] {outline:2px solid var(--ink);outline-offset:2px}
+.legend {display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--dim)}
+.legend span {display:inline-flex;align-items:center;gap:5px}
+.swatch {display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}
+.swatch.full {background:#2d5b49;border-color:#70dfb3}
+.swatch.kept {background:#2a2550;border-color:var(--accent)}
+.swatch.frozen {background:#193548;border-color:#68d5ff}
+.swatch.free {background:#1b1b2d;border-style:dashed}
+.swatch.partial {background:#362d20;border-color:#9e7d3c}
+#dayDetail {width:100%;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.detailHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.detailTag {font-size:12px;font-weight:650;padding:3px 9px;border-radius:999px;background:#25233d;color:var(--dim)}
+.detailTag.kept {background:#263f38;color:#8bf2c9}
+.detailTag.frozen {background:#1c3b4f;color:#8ce2ff}
+.detailTag.free {background:#242338;color:var(--accent)}
+.detailList {display:grid;gap:8px}
+.detailRow {display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#151526;font-size:14px}
+.detailRow canvas {width:24px}
+.detailRow span {margin-right:auto;min-width:0;overflow-wrap:anywhere}
+.detailRow small {font-size:12px;font-weight:650;white-space:nowrap}
+.detailRow b {font-size:13px;color:var(--gold);white-space:nowrap}
+#taskStats {width:100%;display:grid;gap:12px}
+.rateRow {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
+.rateRow canvas {width:28px}
+.rateHead {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.rateHead strong {font-size:14px}
+.rateHead span {font-size:12px;color:var(--dim);white-space:nowrap}
+.rateRow progress {height:8px}
+@media(max-width:650px){
+  .statStrip {grid-template-columns:1fr;gap:8px}
+  .statCard {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 14px}
+  .statCard strong {font-size:20px}
+  .detailRow {flex-wrap:wrap;gap:6px 8px}
+  .specialCard {grid-template-columns:auto 1fr}
+  #buyFreeze {grid-column:1/-1;width:100%}
+}
+
