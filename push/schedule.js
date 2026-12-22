@@ -10,10 +10,13 @@ export function nextAlarm(plan, now) {
   const wall = ms=>Date.parse(local(ms)+':00Z');
   const start = wall(now);
   const offset = start - Math.floor(now/60000)*60000;
-  for (let i=0;i<3;i++) {
-    const date = new Date(start+i*86400000).toISOString().slice(0,10);
+  // Two weeks cover a weekly slot whose next date is skipped.
+  for (let i=0;i<15;i++) {
+    const moment = new Date(start+i*86400000);
+    const date = moment.toISOString().slice(0,10);
     for (const [time,skip] of plan.slots) {
       if (date === skip) continue;
+      if (plan.weekdays?.[time] && !plan.weekdays[time].includes(moment.getUTCDay())) continue;
       const target = date+'T'+time;
       const value = Date.parse(target+':00Z');
       if (value<=start) continue;

@@ -4,6 +4,8 @@ const KEY = 'lifequest.v1';
 const XP_PER_TASK = 10;
 const XP_PER_LEVEL = 100;
 const STREAK_PERCENT = 60;
+const DAY_START = 4;
+const weekdays = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const symbols = {water:'Su', shoes:'Ayakkabı', potion:'İksir', gym:'Ağırlık', book:'Kitap', moon:'Ay'};
 const makeId = () => crypto.randomUUID();
 function initialState() {
@@ -25,33 +27,70 @@ function initialState() {
   };
 }
 
-// Use the local calendar, including when the page stays open past midnight.
-function dayKey(date = new Date()) {
+function calendarKey(date) {
   return [date.getFullYear(), date.getMonth()+1, date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+}
+// A day lasts until 04:00, so late ticks still belong to the evening before.
+function dayKey(date = new Date()) {
+  const local = new Date(date);
+  if (local.getHours() < DAY_START) local.setDate(local.getDate()-1);
+  return calendarKey(local);
+}
+const isLate = time => Number(time.slice(0,2)) < DAY_START;
+const weekday = key => new Date(key+'T12:00').getDay();
+// Tasks without a day list repeat every day.
+function runsOn(task, key) {
+  return !task.days || task.days.includes(weekday(key));
+}
+function repeatText(task) {
+  if (!task.days) return 'Her gün';
+  const picked = [1,2,3,4,5,6,0].filter(d=>task.days.includes(d));
+  const list = picked.join();
+  return list==='1,2,3,4,5' ? 'Hafta içi' : list==='6,0' ? 'Hafta sonu' : picked.map(d=>weekdays[d]).join(', ');
+}
+// Keep a completed task in view even if its days change afterwards.
+function todayTasks() {
+  return state.tasks.filter(t=>runsOn(t,day) || state.days[day]?.[t.id]);
 }
 // Required tasks decide the day on their own. Without any, a share of the list does.
 function dayGoal() {
   const awards = state.days[day] || {};
-  const required = state.tasks.filter(t=>t.required);
-  const pool = required.length ? required : state.tasks;
+  const tasks = todayTasks();
+  const required = tasks.filter(t=>t.required);
+  const pool = required.length ? required : tasks;
   const need = required.length || Math.ceil(pool.length * STREAK_PERCENT / 100);
   const left = Math.max(0,need - pool.filter(t=>awards[t.id]).length);
-  return {left, required:required.length > 0, met:need > 0 && !left};
+  return {left, required:required.length > 0, met:need > 0 && !left, free:state.tasks.length > 0 && !tasks.length};
 }
 // Store the verdict while the day is live. Later task edits never rewrite an old streak.
 function recordDay() {
   if (day !== dayKey()) return;
-  if (dayGoal().met) state.kept[day] = true;
+  const goal = dayGoal();
+  if (goal.met) state.kept[day] = true;
+  else if (goal.free) state.kept[day] = 'free';
   else delete state.kept[day];
 }
+// Days without a planned task neither extend nor break the streak. Fill in the
+// ones that passed while the app was closed, when the task list could not change.
+function settleDays() {
+  state.seen ??= day;
+  const date = new Date(state.seen+'T12:00');
+  while (state.seen < day) {
+    const key = state.seen;
+    if (!state.kept[key] && !state.days[key] && state.tasks.length && !state.tasks.some(t=>runsOn(t,key)))
+      state.kept[key] = 'free';
+    date.setDate(date.getDate()+1);
+    state.seen = calendarKey(date);
+  }
+}
 function streak() {
-  const date = new Date();
-  let count = 0;
+  const date = new Date(day+'T12:00');
+  let count = 0, verdict;
   const previous = () => date.setDate(date.getDate()-1);
-  const kept = () => dayKey(date) === day ? dayGoal().met : state.kept[dayKey(date)];
-  if (!kept()) previous();
-  while (kept()) {
-    count++;
+  if (dayGoal().met) count++;
+  previous();
+  while ((verdict = state.kept[calendarKey(date)])) {
+    if (verdict !== 'free') count++;
     previous();
   }
   return count;
@@ -121,7 +160,7 @@ function toggle(task) {
   const awards = state.days[day] ??= {};
   const before = totals();
   const counted = dayGoal().met;
-  let message;
+  let message, unlocked = [];
   if (awards[task.id]) {
     const amount = awards[task.id];
     if (before.gold < amount) {
@@ -141,12 +180,14 @@ function toggle(task) {
     const skillXP = skillCounts()[task.skill] * XP_PER_TASK;
     const skillNotice = skills[task.skill][0] + (skillXP%skillStep===0 ? ' Sv. '+(skillXP/skillStep+1)+'!' : '');
     const level = totals().level;
+    unlocked = unlock(level);
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
       '+' + task.gold + ' altın · +' + XP_PER_TASK + ' XP · ' + skillNotice +
       (!counted && dayGoal().met ? ' · Seriye sayıldı' : '');
   }
   save();
   toast(message);
+  if (unlocked.length) celebrate(unlocked);
 }
 function taskRow(task, earned) {
   const row = $('row').content.firstElementChild.cloneNode(true);
@@ -157,6 +198,8 @@ function taskRow(task, earned) {
   const skill = skills[state.earnedSkills[day]?.[task.id] ?? task.skill];
   row.querySelector('.skillTag').textContent = skill[0];
   row.querySelector('.skillTag').style.color = skill[2];
+  row.querySelector('.repeat').hidden = !task.days;
+  row.querySelector('.repeat').textContent = '· ' + repeatText(task);
   row.querySelector('.must').hidden = !task.required;
   row.querySelector('b').textContent = '+' + (earned || task.gold);
   pixelArt.icon(row.querySelector('label canvas'), task.icon);
@@ -166,8 +209,7 @@ function taskRow(task, earned) {
   checkbox.setAttribute('aria-label', task.name + ', ' + task.time + (task.required ? ', zorunlu' : ''));
   checkbox.onchange = () => {
     toggle(task);
-    const index = state.tasks.indexOf(task);
-    $('tasks').children[index]?.querySelector('input').focus({preventScroll:true});
+    $('task-' + task.id)?.querySelector('input').focus({preventScroll:true});
   };
   const edit = row.querySelector('.edit');
   edit.setAttribute('aria-label',task.name + ' görevini düzenle');
@@ -175,6 +217,7 @@ function taskRow(task, earned) {
   return row;
 }
 function render() {
+  settleDays();
   const {gold, xp, level} = totals();
   renderCharacter(level);
   $('wallet').textContent = gold;
@@ -188,18 +231,31 @@ function render() {
   $('goal').hidden = !state.tasks.length;
   $('goal').classList.toggle('met',goal.met);
   $('goalText').textContent = goal.met ? 'Bugün seriye sayıldı' :
+    goal.free ? 'Bugün boş gün, serin bozulmaz' :
     'Seri için bugün ' + goal.left + (goal.required ? ' zorunlu' : '') + ' görev daha';
   $('today').dateTime = day;
-  $('today').textContent = new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
+  $('today').textContent = new Date(day+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   const awards = state.days[day] || {};
-  state.tasks.sort((a,b)=>a.time.localeCompare(b.time));
-  const count = state.tasks.filter(t=>awards[t.id]).length;
-  const total = state.tasks.length;
+  const order = task => (isLate(task.time) ? '1' : '0') + task.time;
+  state.tasks.sort((a,b)=>order(a).localeCompare(order(b)));
+  const tasks = todayTasks();
+  const count = tasks.filter(t=>awards[t.id]).length;
+  const total = tasks.length;
   $('progress').textContent = count + '/' + total + ' görev';
-  $('tasks').replaceChildren(...state.tasks.map(task=>taskRow(task,awards[task.id])));
-  $('note').textContent = !total ? 'Başlamak için ilk günlük görevini ekle.' :
+  $('tasks').replaceChildren(...tasks.map(task=>taskRow(task,awards[task.id])));
+  const later = state.tasks.filter(t=>!tasks.includes(t));
+  $('later').hidden = !later.length;
+  $('laterTitle').textContent = 'Bugün olmayan görevler (' + later.length + ')';
+  $('laterTasks').replaceChildren(...later.map(task=>{
+    const row = taskRow(task);
+    row.classList.add('off');
+    row.querySelector('label input').remove();
+    return row;
+  }));
+  $('note').textContent = !state.tasks.length ? 'Başlamak için ilk günlük görevini ekle.' :
+    !total ? 'Bugün için planlı görevin yok.' :
     count === total ? 'Bugünün tüm görevlerini tamamladın!' :
-    'Her görev +' + XP_PER_TASK + ' XP kazandırır. Görevler gece yarısında yenilenir.';
+    'Her görev +' + XP_PER_TASK + ' XP kazandırır. Görevler saat 04.00’te yenilenir.';
   if ($('shop').open) renderShop();
 }
 
@@ -215,6 +271,26 @@ for (const [value,name] of Object.entries(symbols)) {
   label.append(radio,canvas);
   $('symbols').append(label);
 }
+for (const d of [1,2,3,4,5,6,0]) {
+  const label = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.name = 'day';
+  box.value = d;
+  box.onchange = checkDays;
+  label.append(box,weekdays[d]);
+  $('weekdays').append(label);
+}
+function pickedDays() {
+  return [...$('weekdays').querySelectorAll(':checked')].map(box=>Number(box.value)).sort();
+}
+function checkDays() {
+  $('weekdays').querySelector('input').setCustomValidity(pickedDays().length ? '' : 'En az bir gün seç.');
+}
+function lateHint() {
+  $('lateHint').hidden = !$('taskTime').value || !isLate($('taskTime').value);
+}
+$('taskTime').oninput = lateHint;
 function ask(title,hint,action,callback) {
   $('prompt').textContent = title;
   $('hint').textContent = hint;
@@ -235,10 +311,13 @@ function openEditor(task,skill='focus') {
   $('taskGold').value = task?.gold ?? 10;
   $('taskForm').elements.icon.value = task?.icon ?? 'water';
   $('taskRequired').checked = Boolean(task?.required);
+  for (const box of $('weekdays').querySelectorAll('input')) box.checked = !task?.days || task.days.includes(Number(box.value));
+  checkDays();
+  lateHint();
   $('remove').hidden = !task;
   $('repeat').textContent = task && state.days[day]?.[task.id]
     ? 'Bugünkü ödülünü aldın. Ödül ve yetenek değişikliği sonraki tamamlamada geçerli.'
-    : 'Her gün tekrarlanır. Bildirimler için görev listesindeki zil simgesine dokun.';
+    : 'Bildirimler için görev listesindeki zil simgesine dokun.';
   $('editor').showModal();
 }
 $('add').onclick = () => openEditor();
@@ -247,12 +326,15 @@ $('taskForm').onsubmit = event => {
   const name = $('taskName').value.trim();
   if (!name) return $('taskName').focus();
   const task = editing || {id:makeId()};
+  const days = pickedDays();
   Object.assign(task,{name,time:$('taskTime').value,gold:$('taskGold').valueAsNumber,
-    skill:$('taskSkill').value,icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked});
+    skill:$('taskSkill').value,icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked,
+    days:days.length===7 ? undefined : days});
   if (!editing) state.tasks.push(task);
   $('editor').close();
   save();
-  if (!editing && location.hash==='#karakter') toast('Görev eklendi · '+skills[task.skill][0]);
+  if (!todayTasks().includes(task)) toast('Kaydedildi · ' + repeatText(task) + '. Bugün listede yok.');
+  else if (!editing && location.hash==='#karakter') toast('Görev eklendi · '+skills[task.skill][0]);
 };
 $('remove').onclick = () => ask('Görev silinsin mi?',editing.name +
   ' günlük listeden kaldırılacak. Kazandığın altın ve XP sende kalacak.','Sil',()=>{

@@ -7,7 +7,24 @@ const skills = {
   money: ['Finans','coin','#ffe27c','Birikim yap'],
   charm: ['Karizma','jewel','#d5abff','Bir arkadaşını ara']
 };
-const outfits = [[1,'Çelik Şövalye'],[3,'Buz Şövalyesi'],[5,'Altın Muhafız'],[10,'Yıldız Şampiyonu']];
+// Everything a level can open. The order inside each list follows the level.
+const collection = {
+  armor: [
+    {id:'steel',level:1,name:'Çelik Şövalye'},{id:'ice',level:3,name:'Buz Şövalyesi'},
+    {id:'gold',level:5,name:'Altın Muhafız'},{id:'star',level:10,name:'Yıldız Şampiyonu'},
+    {id:'flame',level:15,name:'Kor Şövalyesi'},{id:'shadow',level:25,name:'Gölge Lordu'}
+  ],
+  scene: [
+    {id:'dusk',level:1,name:'Gün Batımı'},{id:'night',level:4,name:'Yıldızlı Gece'},
+    {id:'snow',level:7,name:'Kar Vadisi'},{id:'spring',level:12,name:'Bahar Sabahı'},
+    {id:'ember',level:20,name:'Yanardağ'}
+  ],
+  title: [
+    {level:1,name:'Çırak'},{level:2,name:'Gezgin'},{level:6,name:'Kâşif'},{level:9,name:'Kahraman'},
+    {level:14,name:'Usta'},{level:18,name:'Efsane'},{level:30,name:'Ölümsüz'}
+  ]
+};
+const kinds = {armor:'zırh', scene:'manzara', title:'unvan'};
 const skillStep = 50;
 const select = document.getElementById('taskSkill');
 for (const [key,[name]] of Object.entries(skills)) select.add(new Option(name,key));
@@ -15,6 +32,7 @@ for (const [key,[name]] of Object.entries(skills)) select.add(new Option(name,ke
 // Older saves contain only gold. Freeze the inferred skill for each existing award.
 function withSkills(data) {
   data.earnedSkills ??= {};
+  data.look ??= {};
   const assigned = {water:'health',walk:'health',creatine:'power',gym:'power',book:'mind'};
   const icons = {water:'health',shoes:'health',book:'mind',gym:'power',potion:'power'};
   for (const task of data.tasks) {
@@ -36,17 +54,90 @@ function skillCounts() {
   return counts;
 }
 
-let dressed = -1;
-function renderCharacter(level) {
-  const tier = outfits.findLastIndex(([threshold])=>threshold<=level);
-  if (tier!==dressed) {
-    pixelArt.dress(tier);
-    dressed = tier;
+// Wear the picked item. Without a valid pick, the newest unlocked one is shown.
+function wearing(kind, level) {
+  const open = collection[kind].filter(item=>item.level<=level);
+  return open.find(item=>item.id && item.id===state.look[kind]) || open.at(-1);
+}
+const tierOf = armor => collection.armor.indexOf(armor);
+// Return what a new best level opens and put it on. Regained levels stay silent.
+function unlock(level) {
+  const best = state.look.best;
+  if (level <= best) return [];
+  state.look.best = level;
+  const items = [];
+  for (const kind of Object.keys(kinds)) {
+    for (const item of collection[kind]) {
+      if (item.level <= best || item.level > level) continue;
+      delete state.look[kind];
+      items.push({kind,...item});
+    }
   }
-  $('armorLevel').textContent = 'Seviye ' + level;
-  $('charTitle').textContent = outfits[tier][1];
-  const next = outfits[tier+1];
-  $('upgrade').textContent = next ? next[0]+'. seviyede '+next[1]+' görünümünü açacaksın.' : 'Tüm zırhları açtın!';
+  return items;
+}
+function celebrate(items) {
+  $('unlockTitle').textContent = 'Seviye ' + state.look.best + '!';
+  $('unlockItems').replaceChildren(...items.map(item=>{
+    const row = document.createElement('div');
+    if (item.kind!=='title') {
+      const canvas = document.createElement('canvas');
+      canvas.className = item.kind;
+      if (item.kind==='armor') pixelArt.portrait(canvas,collection.armor.findIndex(a=>a.id===item.id));
+      else pixelArt.preview(canvas,item.id);
+      row.append(canvas);
+    }
+    const label = document.createElement('p');
+    label.textContent = 'Yeni ' + kinds[item.kind];
+    const name = document.createElement('strong');
+    name.textContent = item.name;
+    row.append(label,name);
+    return row;
+  }));
+  $('unlock').showModal();
+}
+const cards = [];
+for (const kind of ['armor','scene']) {
+  for (const item of collection[kind]) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden','true');
+    if (kind==='armor') pixelArt.portrait(canvas,tierOf(item));
+    else pixelArt.preview(canvas,item.id);
+    const name = document.createElement('b');
+    name.textContent = item.name;
+    const status = document.createElement('small');
+    card.append(canvas,name,status);
+    card.onclick = () => {
+      state.look[kind] = item.id;
+      save();
+    };
+    document.getElementById(kind+'List').append(card);
+    cards.push({kind,item,card,status});
+  }
+}
+
+let dressed = '';
+function renderCharacter(level) {
+  state.look.best = Math.max(state.look.best || 1, level);
+  const armor = wearing('armor',level), scene = wearing('scene',level);
+  const look = armor.id + scene.id;
+  if (look!==dressed) {
+    pixelArt.landscape($('scene'),scene.id,tierOf(armor));
+    pixelArt.portrait($('portrait'),tierOf(armor));
+    dressed = look;
+  }
+  $('armorLevel').textContent = 'Seviye ' + level + ' · ' + wearing('title',level).name;
+  $('charTitle').textContent = armor.name;
+  const next = Object.keys(kinds).flatMap(kind=>collection[kind].map(item=>({kind,...item})))
+    .filter(item=>item.level>level).sort((a,b)=>a.level-b.level)[0];
+  $('upgrade').textContent = next ? next.level+'. seviyede açılacak '+kinds[next.kind]+': '+next.name : 'Bütün ödülleri açtın!';
+  for (const {kind,item,card,status} of cards) {
+    const open = item.level<=level, on = item===(kind==='armor' ? armor : scene);
+    card.disabled = !open;
+    card.setAttribute('aria-pressed',on);
+    status.textContent = on ? 'Kullanılıyor' : open ? 'Seç' : 'Seviye '+item.level;
+  }
   const counts = skillCounts();
   $('abilities').replaceChildren(...Object.entries(skills).map(([key,[name,icon,color,example]])=>{
     const xp = counts[key]*XP_PER_TASK;

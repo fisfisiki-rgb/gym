@@ -19,6 +19,10 @@
   function escapeText(text) {
     return text.replace(/([\\,;])/g,'\\$1').replace(/\r\n?|\n/g,'\\n');
   }
+  // Times before 04:00 close the previous day, so on the clock they fall one weekday later.
+  function clockDays(task) {
+    return (task.days || [0,1,2,3,4,5,6]).map(d=>isLate(task.time) ? (d+1)%7 : d);
+  }
   function calendar(tasks) {
     const now = new Date();
     const stamp = now.toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
@@ -28,14 +32,16 @@
       const [hour,minute] = task.time.split(':').map(Number);
       const start = new Date(now);
       start.setHours(hour,minute,0,0);
-      if (start <= now || state.days[dayKey(now)]?.[task.id]) start.setDate(start.getDate()+1);
+      while (start <= now || !runsOn(task,dayKey(start)) || state.days[dayKey(start)]?.[task.id])
+        start.setDate(start.getDate()+1);
       // Floating times keep recurring habits on the phone's local clock.
-      const date = dayKey(start).replace(/-/g,'') + 'T' + task.time.replace(':','') + '00';
+      const date = calendarKey(start).replace(/-/g,'') + 'T' + task.time.replace(':','') + '00';
+      const rule = task.days ? 'WEEKLY;BYDAY=' + clockDays(task).map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join() : 'DAILY';
       const summary = escapeText('LifeQuest · ' + task.name);
       const url = new URL('quest.html', location.href);
       url.hash = 'task-' + task.id;
       lines.push('BEGIN:VEVENT','UID:lifequest-' + task.id + '@fisfisiki-rgb.github.io',
-        'DTSTAMP:' + stamp,'DTSTART:' + date,'DURATION:PT1M','RRULE:FREQ=DAILY',
+        'DTSTAMP:' + stamp,'DTSTART:' + date,'DURATION:PT1M','RRULE:FREQ=' + rule,
         'SUMMARY:' + summary,'TRANSP:TRANSPARENT','CLASS:PRIVATE','URL:' + url.href,
         'DESCRIPTION:LifeQuest’te görevi aç\\n' + url.href,
         'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:' + summary,
@@ -76,7 +82,7 @@
       input.checked = true;
       input.value = task.id;
       const time = document.createElement('time');
-      time.textContent = task.time;
+      time.textContent = task.days ? repeatText(task) + ' ' + task.time : task.time;
       row.append(input,task.name,time);
       return row;
     }));
@@ -121,14 +127,14 @@
     const date = new Date(ms);
     const time = date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
     const today = new Date();
-    const key = dayKey(date);
-    if (key === dayKey(today)) return 'Bugün ' + time;
+    const key = calendarKey(date);
+    if (key === calendarKey(today)) return 'Bugün ' + time;
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate()+1);
-    if (key === dayKey(tomorrow)) return 'Yarın ' + time;
+    if (key === calendarKey(tomorrow)) return 'Yarın ' + time;
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate()-1);
-    if (key === dayKey(yesterday)) return 'Dün ' + time;
+    if (key === calendarKey(yesterday)) return 'Dün ' + time;
     return date.toLocaleString('tr-TR',{weekday:'long',hour:'2-digit',minute:'2-digit'});
   }
   function renderMeta(on, denied) {
@@ -215,16 +221,25 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
-      const tasks = state.tasks.map(({id,name,time,gold})=>({
-        id,name,time,gold,done:state.days[date]?.[id]?date:null
+      const tasks = state.tasks.map(({id,name,time,gold,days})=>({
+        id,name,time,gold,days,done:state.days[date]?.[id]?date:null
       }));
-      // Only clock times leave the device. The worker retrieves labels from the shared local cache.
+      // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');
       await cache.put('./push-labels',Response.json(tasks));
-      const slots = [...new Set(tasks.map(t=>t.time))].map(time=>[
-        time,tasks.some(t=>t.time===time && !t.done)?null:date
-      ]);
-      const info = await api('/sync',{subscription:sub.toJSON(),slots,zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      const slots = [], repeat = {};
+      for (const time of new Set(tasks.map(t=>t.time))) {
+        const group = tasks.filter(t=>t.time===time);
+        const next = new Date();
+        next.setHours(...time.split(':').map(Number),0,0);
+        if (next <= new Date()) next.setDate(next.getDate()+1);
+        const key = dayKey(next);
+        // Skip the next occurrence if nothing is left to do or planned then.
+        slots.push([time,group.some(t=>runsOn(t,key) && t.done!==key) ? null : calendarKey(next)]);
+        const days = [...new Set(group.flatMap(clockDays))].sort();
+        if (days.length<7) repeat[time] = days;
+      }
+      const info = await api('/sync',{subscription:sub.toJSON(),slots,weekdays:repeat,zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
       failed = false;
       meta = {next:info.next??null,last:meta?.last??null};
       return info;

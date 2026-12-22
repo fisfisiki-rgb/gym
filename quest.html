@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=7">
+  <link rel="stylesheet" href="quest.css?v=8">
 </head>
 <body>
   <header>
@@ -58,6 +58,10 @@
       <p id="goal"><canvas data-art="fire" aria-hidden="true"></canvas><span id="goalText"></span></p>
       <div id="tasks"></div>
       <p id="note"></p>
+      <details id="later" hidden>
+        <summary id="laterTitle"></summary>
+        <div id="laterTasks"></div>
+      </details>
     </section>
     <section id="character" aria-labelledby="charTitle" hidden>
       <div class="armor">
@@ -68,7 +72,13 @@
           <p id="upgrade"></p>
         </div>
       </div>
-      <h2>Yetenekler</h2>
+      <h2>Koleksiyon</h2>
+      <p>Seviye atladıkça yeni zırhlar ve manzaralar açılır. Açtıklarından birine dokunup kullan.</p>
+      <h3>Zırhlar</h3>
+      <div id="armorList" class="looks"></div>
+      <h3>Manzaralar</h3>
+      <div id="sceneList" class="looks"></div>
+      <h2 class="next">Yetenekler</h2>
       <p>Her görev bir yeteneğe 10 XP kazandırır. Her 50 XP’de o yetenek seviye atlar.</p>
       <div id="abilities"></div>
     </section>
@@ -141,7 +151,7 @@
           <strong></strong>
           <span class="schedule">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time></time><span>·</span><span class="skillTag"></span><span class="must" hidden>· Zorunlu</span>
+            <time></time><span>·</span><span class="skillTag"></span><span class="repeat" hidden></span><span class="must" hidden>· Zorunlu</span>
           </span>
         </span>
       </label>
@@ -163,11 +173,11 @@
         <button id="testAlert" hidden>Test gönder</button>
       </div>
       <p id="testResult" role="status"></p>
-      <p class="privacy">Açtığında görev saatleri, saat dilimi ve cihaz aboneliğin Cloudflare’a kaydedilir. Bildirim sunucusuna görev adların gönderilmez.</p>
+      <p class="privacy">Açtığında görev saatleri ve günleri, saat dilimi ve cihaz aboneliğin Cloudflare’a kaydedilir. Bildirim sunucusuna görev adların gönderilmez.</p>
     </section>
     <details id="calendarOption">
     <summary>Alternatif olarak takvime aktar</summary>
-    <p>Sayfa kapalıyken de uyarı almak için seçtiğin görevleri günlük etkinlik olarak takvimine ekle.</p>
+    <p>Sayfa kapalıyken de uyarı almak için seçtiğin görevleri tekrarlayan etkinlik olarak takvimine ekle.</p>
     <div id="alertList"></div>
     <button class="primary" id="calendar">Takvim dosyasını indir</button>
     <p id="exportStatus" role="status"></p>
@@ -189,9 +199,11 @@
         <label>Altın ödülü<input id="taskGold" type="number" inputmode="numeric" required min="1" max="999"></label>
       </div>
       <label class="pick">Gelişen yetenek<select id="taskSkill"></select></label>
+      <p id="lateHint" hidden>Gün 04.00’te biter. Bu saat bir önceki günün gecesine sayılır.</p>
+      <fieldset><legend>Günler</legend><div id="weekdays"></div></fieldset>
       <fieldset><legend>Simge</legend><div id="symbols"></div></fieldset>
       <label class="check"><input id="taskRequired" type="checkbox" aria-describedby="requiredHint">Seri için zorunlu</label>
-      <p id="requiredHint">Zorunlu görev varsa seri yalnızca onlara bakar. Hiç yoksa görevlerin en az %60’ı yeter.</p>
+      <p id="requiredHint">O gün zorunlu görevin varsa seri yalnızca onlara bakar. Yoksa o günkü görevlerin en az %60’ı yeter.</p>
       <p id="repeat"></p>
       <div class="actions"><button class="danger" id="remove" type="button">Görevi sil</button><button class="primary">Kaydet</button></div>
     </form>
@@ -210,15 +222,20 @@
     </form>
     <details><summary>Alışveriş geçmişi</summary><div id="history"></div></details>
   </dialog>
+  <dialog id="unlock" aria-labelledby="unlockTitle">
+    <h2 id="unlockTitle"></h2>
+    <div id="unlockItems"></div>
+    <button class="primary close">Harika</button>
+  </dialog>
   <dialog id="confirm" aria-labelledby="prompt">
     <h2 id="prompt"></h2><p id="hint"></p>
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=6"></script>
-  <script src="character.js?v=6"></script>
-  <script src="quest.js?v=7"></script>
-  <script src="cloud.js?v=7"></script>
-  <script src="alerts.js?v=4"></script>
+  <script src="art.js?v=7"></script>
+  <script src="character.js?v=7"></script>
+  <script src="quest.js?v=8"></script>
+  <script src="cloud.js?v=8"></script>
+  <script src="alerts.js?v=5"></script>
 </body>
 </html>

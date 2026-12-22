@@ -235,7 +235,7 @@
   function validDate(key) {
     if (typeof key!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
     const [y,m,d] = key.split('-').map(Number);
-    return dayKey(new Date(y,m-1,d)) === key;
+    return calendarKey(new Date(y,m-1,d)) === key;
   }
   function parseBackup(text) {
     const clean = String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
@@ -259,6 +259,11 @@
         required:Boolean(t.required)
       };
       if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
+      if (t.days != null) {
+        const days = Array.isArray(t.days) ? [...new Set(t.days)].sort() : [];
+        if (!days.length || days.some(d=>!Number.isInteger(d) || d<0 || d>6)) throw new Error('invalid');
+        if (days.length<7) task.days = days;
+      }
       return task;
     });
     const rewardIds = new Set();
@@ -298,7 +303,7 @@
     } else if (isObject(raw.kept)) {
       kept = {};
       for (const [date,val] of Object.entries(raw.kept)) {
-        if (validDate(date) && val) kept[date] = true;
+        if (validDate(date) && val) kept[date] = val==='free' ? 'free' : true;
       }
     } else {
       throw new Error('invalid');
@@ -315,7 +320,13 @@
         if (Object.keys(cleanMap).length) earnedSkills[date] = cleanMap;
       }
     }
-    return withSkills({tasks, rewards, days, kept, purchases, earnedSkills});
+    const look = {};
+    for (const kind of ['armor','scene'])
+      if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
+    if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
+    const data = {tasks, rewards, days, kept, purchases, earnedSkills, look};
+    if (validDate(raw.seen)) data.seen = raw.seen;
+    return withSkills(data);
   }
   function snapshotJson() {
     recordDay();

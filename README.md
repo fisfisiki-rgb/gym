@@ -5,7 +5,9 @@
 SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken saatini, simgesini ve kaç altın kazandıracağını seç. [Bildirimler](https://fisfisiki-rgb.github.io/gym/quest.html#bildirimler) için zil simgesine dokun.
 
 - Tamamladığın her görevden altın ve 10 XP kazanırsın. Her 100 XP'de bir seviye atlarsın.
-- Yerel saatle gece yarısında kutular sıfırlanır. Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla. Görev düzenlerken **Seri için zorunlu** seçeneğini işaretlersen seri yalnızca zorunlu görevlerin tamamlanmasına bakar.
+- Gün yerel saatle 04.00'te biter ve kutular o saatte sıfırlanır. Gece 00.10'da attığın tik bir önceki güne yazılır. Saati 04.00'ten önce olan görevler de önceki günün gecesine sayılır.
+- Görev düzenlerken **Günler** satırından hangi günler tekrarlanacağını seç. O gün planlı olmayan görevler listenin altındaki **Bugün olmayan görevler** bölümünde durur, seri ve bildirim hesabına girmez. Hiç görevin olmadığı günler seriyi uzatmaz ama bozmaz da.
+- Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla. Görev düzenlerken **Seri için zorunlu** seçeneğini işaretlersen seri o gün yalnızca zorunlu görevlerin tamamlanmasına bakar.
 - Dükkânda kendi ödüllerini oluşturup altın harcayabilirsin. Tikini geri aldığında o görevin altını ve XP'si geri alınır. Bunun için yeterli altın gerekir.
 
 ## Karakter ve yetenekler
@@ -13,7 +15,13 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 [Karakter](https://fisfisiki-rgb.github.io/gym/quest.html#karakter) ekranında Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma seviyelerini takip edebilirsin. Yetenek kartındaki **+** o yetenek için görev oluşturur. Kalem simgesiyle bir görevin yeteneğini değiştirebilirsin. Her tik genel seviyen için 10 XP kazandırır ve bu ilerleme seçili yeteneğe de işlenir. Her 50 XP’de yeteneğin seviye atlar.
 
 - Eski görevler kimlik veya simgelerine göre eşlenir. Bilinmeyen veya daha önce silinmiş özel görevler Disiplin’e sayılır. Görev düzenlemek geçmiş XP dağılımını değiştirmez. Tiki geri alırsan o gün kazandığın yetenek XP’si de geri alınır.
-- Başlangıçta Çelik Şövalye, 3. seviyede Buz Şövalyesi, 5. seviyede Altın Muhafız, 10. seviyede Yıldız Şampiyonu görünür.
+- Seviye ödülleri `character.js` içindeki `collection` listesindedir. Açılan ödül kendiliğinden takılır, istersen **Koleksiyon** bölümünden başka bir zırh veya manzara seçersin.
+
+| Tür | Açıldığı seviye |
+|---|---|
+| Zırh | Çelik Şövalye 1, Buz Şövalyesi 3, Altın Muhafız 5, Yıldız Şampiyonu 10, Kor Şövalyesi 15, Gölge Lordu 25 |
+| Manzara | Gün Batımı 1, Yıldızlı Gece 4, Kar Vadisi 7, Bahar Sabahı 12, Yanardağ 20 |
+| Unvan | Çırak 1, Gezgin 2, Kâşif 6, Kahraman 9, Usta 14, Efsane 18, Ölümsüz 30 |
 
 ## Bulut kaydı
 
@@ -43,6 +51,6 @@ Web Push sayfa kapalıyken de çalışır. Cihazın internet bağlantısı, gü�
 
 ### Bildirim sunucusu
 
-Cloudflare Worker her cihaz için ayrı bir Durable Object kullanır. Cihazın bildirim aboneliği, saat dilimi, görev saatleri ve tamamlanan saatler için atlanacak gün tutulur. Bildirim sunucusu görev adlarını almaz. **Bildirimleri kapat** seçeneği sunucudaki cihaz kaydını ve yerel bildirim önbelleğini siler. Yalnızca tarayıcı iznini geri alırsan sunucu geçersiz abonelik yanıtı aldığında kaydı temizler.
+Cloudflare Worker her cihaz için ayrı bir Durable Object kullanır. Cihazın bildirim aboneliği, saat dilimi, görev saatleri, bu saatlerin haftanın hangi günlerinde tekrarlandığı ve tamamlanan saatler için atlanacak gün tutulur. Bildirim sunucusu görev adlarını almaz. **Bildirimleri kapat** seçeneği sunucudaki cihaz kaydını ve yerel bildirim önbelleğini siler. Yalnızca tarayıcı iznini geri alırsan sunucu geçersiz abonelik yanıtı aldığında kaydı temizler.
 
 Sunucu kodu `push/` altında. Testler için `node --test push/*.test.js` çalıştır. Sunucuyu güncellemek için bu dizinde `pnpm install --frozen-lockfile` ve yetkili hesapla `pnpm exec wrangler deploy` kullan. GitHub Pages yalnızca ön yüzü dağıtır. Farklı bir adrese taşırken `alerts.js` içindeki sunucu adresini ve `push/worker.js` içindeki izinli kaynağı güncelle.

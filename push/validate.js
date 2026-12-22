@@ -11,7 +11,7 @@ function isAllowedHost(host) {
 
 export function validatePlan(plan) {
   if (!plan || typeof plan !== 'object') throw new Error('Plan');
-  const {subscription:sub,slots,zone} = plan;
+  const {subscription:sub,slots,zone,weekdays={}} = plan;
   if (!sub || typeof sub !== 'object' || typeof sub.endpoint !== 'string' ||
       !sub.keys || typeof sub.keys !== 'object')
     throw new Error('Subscription');
@@ -37,6 +37,12 @@ export function validatePlan(plan) {
     times.add(time);
     normalized.push([time,skip]);
   }
+  // Clock times that do not repeat every day. Older clients leave this out.
+  if (!weekdays || typeof weekdays !== 'object' || Array.isArray(weekdays)) throw new Error('Weekdays');
+  for (const [time,days] of Object.entries(weekdays)) {
+    if (!times.has(time) || !Array.isArray(days) || !days.length || new Set(days).size!==days.length ||
+        days.some(d=>!Number.isInteger(d) || d<0 || d>6)) throw new Error('Weekdays');
+  }
   normalized.sort(([a],[b])=>a<b?-1:1);
   return {
     subscription:{
@@ -47,6 +53,7 @@ export function validatePlan(plan) {
       }
     },
     slots:normalized,
+    weekdays:Object.fromEntries(Object.entries(weekdays)),
     zone
   };
 }

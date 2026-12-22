@@ -57,3 +57,10 @@ test('rejects disallowed hosts, bad padding, and malformed plans', () => {
   assert.throws(() => validatePlan(base({slots: [['25:00', null]]})));
   assert.throws(() => validatePlan(base({zone: 'Mars/Olympus'})));
 });
+
+test('accepts optional weekdays and rejects malformed ones', () => {
+  assert.deepEqual(validatePlan(base()).weekdays, {});
+  assert.deepEqual(validatePlan(base({weekdays: {'18:30': [1, 3, 5]}})).weekdays, {'18:30': [1, 3, 5]});
+  for (const weekdays of [null, [], {'09:00': [1]}, {'18:30': []}, {'18:30': [7]}, {'18:30': [1, 1]}, {'18:30': '1'}])
+    assert.throws(() => validatePlan(base({weekdays})));
+});

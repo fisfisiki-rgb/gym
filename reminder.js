@@ -1,13 +1,13 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v3';
+const APP_CACHE = 'lifequest-app-v4';
 const SHELL = [
   './quest.html',
-  './quest.css?v=7',
-  './art.js?v=6',
-  './quest.js?v=7',
-  './character.js?v=6',
-  './cloud.js?v=7',
-  './alerts.js?v=4',
+  './quest.css?v=8',
+  './art.js?v=7',
+  './quest.js?v=8',
+  './character.js?v=7',
+  './cloud.js?v=8',
+  './alerts.js?v=5',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'
@@ -82,17 +82,28 @@ self.addEventListener('push',event=>{
     const options = {icon:'./quest192.png',tag:'lifequest-test',body:'Bildirimlerin çalışıyor!'};
     let title = 'LifeQuest';
     if (!details.test) {
-      let tasks = [];
+      let tasks = [], known = false;
       try {
         const cache = await caches.open('lifequest-notifications');
         const list = await (await cache.match('./push-labels')).json();
-        tasks = list.filter(t=>t.time===details.time && t.done!==details.date);
+        // Times before 04:00 belong to the previous day, as in dayKey().
+        const day = new Date(details.date+'T12:00Z');
+        if (details.time < '04:00') day.setUTCDate(day.getUTCDate()-1);
+        const key = day.toISOString().slice(0,10);
+        tasks = list.filter(t=>t.time===details.time && t.done!==key && (!t.days || t.days.includes(day.getUTCDay())));
+        known = true;
       } catch { /* A cleared cache still needs a visible reminder. */ }
       options.tag = 'lifequest-'+details.date+'-'+details.time;
       title = tasks.length===1 ? 'LifeQuest · '+tasks[0].name : 'LifeQuest · Görev zamanı';
       options.body = tasks.length===1 ? details.time+' · Tamamla, '+tasks[0].gold+' altın kazan!' :
         tasks.map(t=>t.name).join(' · ') || 'Günlük görevlerine göz at.';
       if (tasks.length) options.data = {id:tasks[0].id};
+      else if (known) {
+        // Browsers require a visible notice for every push, even on a day off.
+        title = 'LifeQuest';
+        options.body = 'Bu saatte bekleyen görevin yok.';
+        options.silent = true;
+      }
     }
     await self.registration.showNotification(title,options);
   })());
