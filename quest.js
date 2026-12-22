@@ -9,7 +9,8 @@ const MAX_FREEZES = 3;
 const FULL_DAY_GOLD = 15;
 const FULL_DAY_XP = 20;
 const weekdays = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
-const symbols = {water:'Su', shoes:'Ayakkabı', potion:'İksir', gym:'Ağırlık', book:'Kitap', moon:'Ay'};
+const symbols = {water:'Su', shoes:'Ayakkabı', potion:'İksir', gym:'Ağırlık', book:'Kitap', moon:'Ay',
+  heart:'Kalp', bolt:'Şimşek', coin:'Altın', jewel:'Mücevher', star:'Yıldız', shield:'Kalkan', flag:'Bayrak'};
 const taskPresets = [
   {label:'8 bardak su', name:'8 bardak su iç', time:'', gold:10, skill:'health', effort:'easy', icon:'water', target:8, note:'Gün boyu düzenli su iç'},
   {label:'30 dk odak', name:'30 dakika odaklan', time:'10:00', gold:15, skill:'focus', effort:'mid', icon:'book', target:1, note:'Telefonu sessize al'},
@@ -54,7 +55,9 @@ function dayKey(date = new Date()) {
 const isLate = time => Boolean(time) && Number(time.slice(0,2)) < DAY_START;
 const weekday = key => new Date(key+'T12:00').getDay();
 // Tasks without a day list repeat every day. One-time tasks run on their assigned date.
+// A start date keeps new tasks out of the days before it.
 function runsOn(task, key) {
+  if (task.from > key) return false;
   if (task.once) return key === task.once;
   return !task.days || task.days.includes(weekday(key));
 }
@@ -62,6 +65,7 @@ function isSkipped(task, key = day) {
   return Boolean(state.skipped[key]?.[task.id]) && !state.days[key]?.[task.id];
 }
 function repeatText(task) {
+  if (task.from > day) return 'Yarın başlıyor';
   if (task.once) return task.once < day ? 'Dünden kaldı' : 'Tek seferlik';
   if (!task.days) return 'Her gün';
   const picked = [1,2,3,4,5,6,0].filter(d=>task.days.includes(d));
@@ -161,6 +165,7 @@ function settleDays() {
     state.seen = calendarKey(date);
     changed = true;
   }
+  if (ensureSide()) changed = true;
   return {changed, froze};
 }
 function streak() {
@@ -314,7 +319,8 @@ function toggle(task, keepCount = 0) {
   let message, unlocked = [];
   if (awards[task.id]) {
     const amount = awards[task.id];
-    const bonus = state.bonuses[day];
+    // Side quests never earned the full-day bonus, so undoing one keeps it.
+    const bonus = task.side ? null : state.bonuses[day];
     const bonusGold = bonus?.gold || 0;
     if (before.gold < amount + bonusGold) {
       toast('Altını harcadığın için bu tiki kaldıramazsın.');
@@ -431,7 +437,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false} =
   row.querySelector('.skillTag').textContent = skill[0];
   row.querySelector('.skillTag').style.color = skill[2];
   const repeatEl = row.querySelector('.repeat');
-  repeatEl.hidden = !task.days && !task.once;
+  repeatEl.hidden = !task.days && !task.once && !(task.from > day);
   repeatEl.textContent = '· ' + repeatText(task);
   repeatEl.classList.toggle('onceTag', Boolean(task.once));
   row.querySelector('.mutedTag').hidden = !(task.time && task.notify === false);
@@ -563,7 +569,7 @@ function renderDayDetail(key) {
     list.append(empty);
   } else {
     for (const [id,gold] of entries) {
-      const info = state.tasks.find(t=>t.id===id) || state.archive[id];
+      const info = state.tasks.find(t=>t.id===id) || state.archive[id] || sideQuest(id);
       const skillKey = state.earnedSkills[key]?.[id] || info?.skill || 'focus';
       const skill = skills[skillKey] || skills.focus;
       const line = document.createElement('div');
@@ -648,7 +654,7 @@ function renderHistory(totalXP) {
   const start30 = new Date(day+'T12:00');
   start30.setDate(start30.getDate() - 29);
   const floor30 = calendarKey(start30);
-  const rows = state.tasks.filter(t=>!t.once).map(task=>{
+  const rows = state.tasks.filter(t=>!t.once && !(t.from > day)).map(task=>{
     const from = task.created && task.created > floor30 ? task.created : floor30;
     let scheduled = 0, done = 0;
     const d = new Date(from+'T12:00');
@@ -789,6 +795,7 @@ function render() {
     count === total ? 'Bugünün tüm görevlerini tamamladın!' :
     total >= 2 ? 'Tüm görevleri tamamla: +' + FULL_DAY_GOLD + ' altın · +' + FULL_DAY_XP + ' XP bonus! Gün 04.00’te yenilenir.' :
     'Zor görev daha çok XP kazandırır. Görevler saat 04.00’te yenilenir.';
+  renderSide();
   renderHistory(totalXP);
   if ($('shop').open) renderShop();
 }

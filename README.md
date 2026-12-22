@@ -9,6 +9,8 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Görev düzenlerken **Tekrarlayan** (belirli günler veya **Her gün / Hafta içi / Hafta sonu**) ya da **Tek seferlik** görev seçebilir, kısa not ekleyebilir ve **Hedef adet** (örneğin 8 bardak su) tanımlayarak satır içindeki `− / +` sayacıyla adım adım ilerleyebilirsin. Tamamlanmayan tek seferlik görevler ertesi güne devreder, tamamlananlar ertesi gün arşive taşınır.
 - Saat alanı isteğe bağlıdır; saatsiz görevler gün içinde istediğin zaman yapılabilir. Saatli görevlerde **Bu görev için bildirim gönder** seçeneğini kapatarak tek tek görevleri susturabilirsin. Bugün yapamayacağın bir görevi düzenleyiciden **Bugün atla** ile bugünün listesinden kaldırıp istersen **Geri al** ile döndürebilirsin.
 - Görev listesinde canlı günlük hedef çubuğunu, hızlı filtreleri (Tümü, Kalan, Biten, Zorunlu ve yetenek bazlı), yaklaşan **Sıradaki** görev vurgusunu ve 2+ gün üst üste yapılan görevlerdeki seri rozetini görebilirsin.
+- **Hazır görevlerden ekle** düğmesi altı yeteneğe ayrılmış görev kütüphanesini açar. İstediklerini tek tek veya paket olarak seçip bugün ya da yarın başlayacak şekilde ekle. Pencere, seçimin seri hedefini nasıl değiştireceğini eklemeden önce gösterir. Görevler `library.js` dosyasındadır.
+- Her gün dört **yan görev** çekilir (ikisi kolay, ikisi orta). Altın ve XP kazandırır ama seriye, tam gün bonusuna ve bildirimlere etki etmez. Beğenmediğin görevi günde en fazla üç kez değiştirebilirsin.
 - Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla (zorunlu görev varsa yalnızca zorunlulara bakılır). En az 2 planlı görevin olduğu bir günde hepsini bitirirsen **Tam Gün Bonusu** (+15 altın, +20 XP) kazanırsın.
 - Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 50 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
@@ -43,7 +45,7 @@ Bulut kullanmak istemezsen veya kalıcı bir arşiv almak istersen aynı sekmede
 
 ## Geliştirme
 
-Derleme adımı yok. Depo kökünde bir statik HTTP sunucusu başlat (örneğin `python3 -m http.server 8000`) ve `http://localhost:8000/quest.html` adresini aç. Görevler ve dükkân `quest.js`, piksel çizimleri `art.js`, görünüm `quest.css` dosyasındadır.
+Derleme adımı yok. Depo kökünde bir statik HTTP sunucusu başlat (örneğin `python3 -m http.server 8000`) ve `http://localhost:8000/quest.html` adresini aç. Görevler ve dükkân `quest.js`, hazır görevler ve yan görevler `library.js`, piksel çizimleri `art.js`, görünüm `quest.css` dosyasındadır.
 
 ## Telefon bildirimleri
 

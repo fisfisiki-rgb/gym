@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=11">
+  <link rel="stylesheet" href="quest.css?v=12">
 </head>
 <body>
   <header>
@@ -71,6 +71,16 @@
         <summary id="laterTitle"></summary>
         <div id="laterTasks"></div>
       </details>
+      <button type="button" id="browse" class="browse">
+        <canvas data-art="chest" aria-hidden="true"></canvas>
+        <span><b>Hazır görevlerden ekle</b><small><i class="libraryCount"></i> görev, 6 yetenek, 5 paket</small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <div class="sideHead">
+        <h2 id="sideTitle">Yan görevler</h2><span id="sideCount"></span>
+        <p id="sideHint"></p>
+      </div>
+      <div id="sideTasks"></div>
     </section>
     <section id="character" aria-labelledby="charTitle" hidden>
       <div class="armor">
@@ -256,6 +266,7 @@
       <div id="templateRow" class="templateRow">
         <span>Hızlı şablon</span>
         <div id="taskTemplates"></div>
+        <button type="button" id="allTemplates">Tüm hazır görevler (<i class="libraryCount"></i>)</button>
       </div>
       <label>Görev adı<input id="taskName" required maxlength="60" placeholder="Örn. 15 dakika kitap oku" autocomplete="off"></label>
       <label class="noteField">Kısa not (opsiyonel)<input id="taskNote" maxlength="120" placeholder="Örn. Telefonu sessize al" autocomplete="off"></label>
@@ -299,6 +310,22 @@
         <button class="danger" id="remove" type="button">Görevi sil</button>
         <button class="skipAction" id="skipToday" type="button" hidden>Bugün atla</button>
         <button class="primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <form id="libraryForm">
+      <div class="modalHead"><h2 id="libraryTitle">Hazır görevler</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <div id="libraryPacks" class="packs" aria-label="Paketler"></div>
+      <div id="libraryShelves" class="filters" aria-label="Yetenekler"></div>
+      <div id="libraryList"></div>
+      <div class="libraryFoot">
+        <p id="libraryEffect" role="status"></p>
+        <div class="modeSwitch">
+          <label><input type="radio" name="start" value="today">Bugün başla</label>
+          <label><input type="radio" name="start" value="tomorrow">Yarın başla</label>
+        </div>
+        <button class="primary" id="libraryAdd"></button>
       </div>
     </form>
   </dialog>
@@ -346,8 +373,9 @@
   <div id="toast" role="status"></div>
   <script src="art.js?v=8"></script>
   <script src="character.js?v=10"></script>
-  <script src="quest.js?v=11"></script>
-  <script src="cloud.js?v=11"></script>
+  <script src="library.js?v=1"></script>
+  <script src="quest.js?v=12"></script>
+  <script src="cloud.js?v=12"></script>
   <script src="alerts.js?v=7"></script>
 </body>
 </html>

@@ -266,6 +266,8 @@
       if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
       if (typeof t.effort==='string' && Object.hasOwn(efforts,t.effort)) task.effort = t.effort;
       if (validDate(t.created)) task.created = t.created;
+      if (validDate(t.from)) task.from = t.from;
+      if (library.some(i=>i.id===t.lib)) task.lib = t.lib;
       if (validDate(t.once)) {
         task.once = t.once;
       } else if (t.days != null) {
@@ -397,6 +399,10 @@
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (validDate(raw.seen)) data.seen = raw.seen;
+    const side = raw.side;
+    if (isObject(side) && validDate(side.day) && Array.isArray(side.ids) && side.ids.length===SIDE_COUNT &&
+        new Set(side.ids).size===SIDE_COUNT && side.ids.every(id=>library.some(i=>i.id===id && i.side)))
+      data.side = {day:side.day, ids:[...side.ids], swaps:Number.isInteger(side.swaps) && side.swaps>0 ? side.swaps : 0};
     return withSkills(data);
   }
   function snapshotJson() {
