@@ -108,6 +108,7 @@ function toggle(task) {
 }
 function taskRow(task, earned) {
   const row = $('row').content.firstElementChild.cloneNode(true);
+  row.id = 'task-' + task.id;
   row.classList.toggle('done', Boolean(earned));
   row.querySelector('strong').textContent = task.name;
   row.querySelector('time').textContent = task.time;
@@ -183,7 +184,7 @@ function openEditor(task) {
   $('remove').hidden = !task;
   $('repeat').textContent = task && state.days[day]?.[task.id]
     ? 'Bugünkü ödülünü aldın. Yeni tutar bir sonraki tamamlamada geçerli.'
-    : 'Her gün tekrarlanır. Saat yalnızca planlama içindir, bildirim gönderilmez.';
+    : 'Her gün tekrarlanır. Bildirimler için görev listesindeki zil simgesine dokun.';
   $('editor').showModal();
 }
 $('add').onclick = () => openEditor();

@@ -78,7 +78,7 @@ h2 {font-size:22px;letter-spacing:-.5px;overflow-wrap:anywhere}
 h3 {font-size:16px;margin:22px 0 10px}
 .modalHead button {font-size:26px;width:36px;height:36px;color:var(--dim)}
 dialog label,legend {display:block;font-weight:600;font-size:14px}
-dialog input:not([type=radio]) {background:#121220;border:1px solid #454461;font-size:16px;padding:10px;border-radius:9px;min-height:46px;min-width:0;width:100%;display:block;margin-top:6px}
+dialog input:not([type=radio],[type=checkbox]) {background:#121220;border:1px solid #454461;font-size:16px;padding:10px;border-radius:9px;min-height:46px;min-width:0;width:100%;display:block;margin-top:6px}
 .fields,.prizeFields {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
 .fields label {min-width:0}
 fieldset {margin:0;padding:0;border:0;min-width:0}
@@ -155,3 +155,35 @@ summary {cursor:pointer;padding:6px 0}
   .brand {font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.taskActions,.webActions,#alertList label {display:flex;align-items:center;gap:10px}
+#bell {position:relative;border:1px solid #484363;border-radius:12px;background:#26233d;color:#d7caff;width:44px;height:44px}
+#bell.enabled::after {content:"";position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#77e4b1;border:2px solid #26233d}
+#alerts {max-height:90dvh;overscroll-behavior:contain}
+#alerts h3 {margin:0 0 6px}
+#alerts p {line-height:1.55}
+#alertList {margin:14px 0 18px}
+#alertList label {padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+#alertList input {width:22px;height:22px}
+#alertList time {margin-left:auto;color:var(--accent)}
+#calendar {width:100%}
+#exportStatus:not(:empty) {margin-top:10px;color:var(--gold)}
+#instructions {margin:10px 0}
+#instructions summary,#instructions a {color:var(--accent);font-weight:650}
+#instructions p {margin:7px 0}
+#instructions a {display:inline;text-decoration:underline}
+#browserOption {margin-top:16px;padding-top:16px;border-top:1px solid #46415e}
+.webActions button {color:var(--accent);font-size:14px;margin-top:8px;border:1px solid #50496c;border-radius:10px;min-height:42px;padding:0 12px}
+.row:target {border-color:var(--accent);scroll-margin-top:24px}
+@media(max-width:650px){
+  #bell {width:40px;height:41px}
+  .taskActions {gap:6px}
+  #add {padding:0 9px}
+}
+@media(max-width:380px){
+  h1 {font-size:19px}
+  #add {font-size:13px;padding:0 7px;gap:2px}
+  #add svg {width:16px}
+  #bell {width:36px}
+  .taskActions {gap:4px}
+}
