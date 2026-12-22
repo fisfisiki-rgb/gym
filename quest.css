@@ -194,6 +194,7 @@ summary {cursor:pointer;padding:6px 0}
 #calendarOption {margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
 #calendarOption>summary {font-weight:600;color:var(--accent);margin-bottom:6px}
 #testResult {color:var(--gold)}
+#pushMeta {margin-top:8px;font-size:13px;color:var(--accent)}
 
 #goal {display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--dim)}
 #goal canvas {width:20px;filter:grayscale(1);opacity:.7}
