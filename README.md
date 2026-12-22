@@ -15,6 +15,18 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
+## Haftalık savaş ve ekipman
+
+- [Savaş](https://fisfisiki-rgb.github.io/gym/quest.html#savas) ekranında pazartesi 04.00'te dört düşmandan sıradaki gelir. Düşmanın 1.000 canı vardır. Kolay, orta ve zor görevler sırasıyla 25, 50 ve 100 hasar verir. Yetenek seviyen her artışta 2 ek hasar kazandırır (en fazla 50). Yan görevler de hasar verir.
+- Sandıktan 100 altın ve henüz sende olmayan bir eşya çıkar. Dört eşyan da varsa 200 altın alırsın. Önceki haftanın sandığını savaş geçmişinden alabilirsin. Sandığı açtıktan sonra zaferi geçersiz kılacak bir tiki geri alamazsın. Eski kayıtların hasarı görev başına XP'nin beş katı olarak hesaplanır, en fazla 100 olur.
+- [Market](https://fisfisiki-rgb.github.io/gym/quest.html#market) veya **Karakter → Envanter** üzerinden kılıç, kalkan ve taç kuşanabilirsin. Demir Kılıç hasarı %5, Ejderha Kılıcı %25 artırır. Aynı anda tek kılıç kullanılır. Buz Kalkanı görev altınını %10, Kral Tacı görev XP'sini %15 artırır. Artışlar tam sayıya yuvarlanır. Sonradan ekipman değiştirmek önceki kazançları etkilemez.
+- **Karakter** ekranında altı başarımın ilerlemesini görebilir, ses, titreşim ve gün döngüsünü açabilirsin. Bu tercihler cihazda saklanır. Titreşim tarayıcı desteğine bağlıdır.
+
+## Planlama ve istatistikler
+
+- Görev düzenleyicide alt görevleri satır satır yaz. Alt görevleri tamamladıktan sonra ana kutuyu işaretleyerek ödülü al. Tekrarlayan bir göreve haftalık gün hedefi, tek seferlik bir göreve son tarih ekleyebilirsin. **Yarına ertele** normal programı değiştirmeden yarına bir görev ekler. Görev zaten yarın için planlıysa tek kez görünür.
+- **Geçmiş** bölümünde yıllık aktivite haritasında bir güne dokun veya tarih seç. Bu haftanın ve ayın başarı oranları bugüne kadar planlanan görevlerden hesaplanır. Yan görevler aktivite sayısına dahildir, oranlara dahil değildir. Eski günlerin planı yoksa kayıtlı programdan tahmin yapılır. En çok aksayan alışkanlık son 30 tamamlanmış gün üzerinden seçilir.
+
 ## Karakter, yetenekler ve geçmiş
 
 [Karakter](https://fisfisiki-rgb.github.io/gym/quest.html#karakter) ekranında Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma seviyelerini takip edebilirsin. Yetenek kartındaki **+** o yetenek için görev oluşturur. Kalem simgesiyle bir görevin yeteneğini değiştirebilirsin. Her tik zorluğuna göre genel seviyene XP kazandırır ve aynı XP seçili yeteneğe de işlenir. Her 50 XP’de yeteneğin seviye atlar.
@@ -33,7 +45,7 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 
 Oyun verilerin varsayılan olarak yalnızca tarayıcında saklanır. Eşitlemeyi açmadan site verilerini silersen ilerlemeni kaybedersin.
 
-1. İlerlemenin bulunduğu cihazda [Bulut](https://fisfisiki-rgb.github.io/gym/quest.html#bulut) sekmesini açıp **Bulut kaydını aç** düğmesine dokun. Son yedek tarihini kontrol et.
+1. İlerlemenin bulunduğu cihazda [Bulut](https://fisfisiki-rgb.github.io/gym/quest.html#bulut) simgesini açıp **Bulut kaydını aç** düğmesine dokun. Son yedek tarihini kontrol et.
 2. Kurtarma kodunu güvenli bir yere kaydet. Kodu bilen herkes kaydı okuyabilir, değiştirebilir ve silebilir. Kodu paylaşma. Kaybolursa bağlı cihazdan yeniden görüntüleyebilirsin. Bağlı cihazın da yoksa kurtarılamaz.
 3. Diğer cihazda **Mevcut kaydı aç** alanına aynı kodu yapıştır. Onayladığında o cihazın yerel oyun verileri buluttakiyle değişir. Bildirim izinleri ve abonelikler eşitlenmez.
 4. Açık uygulama değişikliklerini anında göndermeyi dener. Bağlantı geri geldiğinde, uygulamaya döndüğünde ve görünürken 30 saniyede bir yeniden kontrol eder. İki cihaz çevrimdışıyken değişiklik yaptıysa **Kayıtları karşılaştır** ile birini seç. Bulutta son iki sürüm tutulur.

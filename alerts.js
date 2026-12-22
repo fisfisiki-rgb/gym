@@ -231,8 +231,9 @@
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
       const tasks = state.tasks
-        .filter(t=>t.time && t.notify!==false)
-        .map(({id,name,time,gold,days,once})=>({
+        .filter(t=>t.time && t.notify!==false && !(t.once && state.days[date]?.[t.id]))
+        .map(({id,name,time,gold,days,once,extra})=>({
+          extra,
           id,name,time,gold,days,once,done:(state.days[date]?.[id] || state.skipped[date]?.[id])?date:null
         }));
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
@@ -247,7 +248,7 @@
         const key = dayKey(next);
         // Skip the next occurrence if nothing is left to do or planned then.
         slots.push([time,group.some(t=>(t.once ? t.once <= key : runsOn(t,key)) && t.done!==key) ? null : calendarKey(next)]);
-        const days = [...new Set(group.flatMap(clockDays))].sort();
+        const days = [...new Set(group.flatMap(t=>t.extra>=date?[...clockDays(t),(weekday(t.extra)+(isLate(t.time)?1:0))%7]:clockDays(t)))].sort();
         if (days.length<7) repeat[time] = days;
       }
       const info = await api('/sync',{subscription:sub.toJSON(),slots,weekdays:repeat,zone:Intl.DateTimeFormat().resolvedOptions().timeZone});

@@ -149,7 +149,8 @@
     const today = data.tasks.filter(t=>data.days[dayKey()]?.[t.id]).map(t=>t.name);
     const earned = Object.values(data.days).reduce((n,d)=>n+Object.values(d).reduce((a,b)=>a+b,0),0) +
       Object.values(data.bonuses||{}).reduce((n,b)=>n+(b?.gold||0),0);
-    const gold = data.purchases.reduce((n,p)=>n-p.gold,earned);
+    const lootGold=Object.values(data.chests||{}).reduce((n,c)=>n+c.gold,0);
+    const gold = data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
     const completed = today.length ? 'Bugün tamamlananlar · '+today.slice(0,4).join(', ')+(today.length>4?'…':'') : 'Bugün tamamlanan görev yok';
     return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.';
   }
@@ -265,6 +266,10 @@
       if (Number.isInteger(t.target) && t.target>=2 && t.target<=99) task.target = t.target;
       if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
       if (typeof t.effort==='string' && Object.hasOwn(efforts,t.effort)) task.effort = t.effort;
+      if (validDate(t.deadline)) task.deadline=t.deadline;
+      if (validDate(t.extra)) task.extra=t.extra;
+      if (Number.isInteger(t.weekly)&&t.weekly>0&&t.weekly<=7) task.weekly=t.weekly;
+      if(Array.isArray(t.steps)) task.steps=t.steps.filter(x=>typeof x==='string' && x.length<=800).slice(0,12);
       if (validDate(t.created)) task.created = t.created;
       if (validDate(t.from)) task.from = t.from;
       if (library.some(i=>i.id===t.lib)) task.lib = t.lib;
@@ -310,7 +315,7 @@
       if (p.used === false) item.used = false;
       else if (p.used === true) item.used = true;
       if (validDate(p.usedDate)) item.usedDate = p.usedDate;
-      if (p.kind === 'freeze' || p.kind === 'cosmetic') item.kind = p.kind;
+      if (p.kind === 'gear' || p.kind === 'freeze' || p.kind === 'cosmetic') item.kind = p.kind;
       if (safeId(p.rewardId)) item.rewardId = p.rewardId;
       return item;
     });
@@ -342,7 +347,7 @@
       for (const [date,map] of Object.entries(raw.earnedXP)) {
         if (!validDate(date) || !isObject(map) || !days[date]) continue;
         const values = Object.entries(map).filter(([id,xp])=>
-          safeId(id) && days[date][id] && Object.values(efforts).some(e=>e[1]===xp));
+          safeId(id) && days[date][id] && [5,6,10,12,25,29].includes(xp));
         if (values.length) earnedXP[date] = Object.fromEntries(values);
       }
     }
@@ -400,6 +405,28 @@
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (validDate(raw.seen)) data.seen = raw.seen;
     if (Number.isInteger(raw.headStart) && raw.headStart>=0 && raw.headStart<=1000000) data.headStart = raw.headStart;
+    data.inventory=Array.isArray(raw.inventory)?[...new Set(raw.inventory.filter(i=>typeof i==='string'&&Object.hasOwn(equipment,i)))]:[];
+    data.equip={};
+    for(const id of data.inventory) {
+      const slot=equipment[id].slot;
+      if (raw.equip?.[slot]===id) data.equip[slot]=id;
+    }
+    data.chests={};
+    for(const [k,chest] of Object.entries(raw.chests||{})){
+      if(validDate(k)&&[100,200].includes(chest?.gold)&&validDate(chest.date)&&(!chest.item||data.inventory.includes(chest.item)))
+        data.chests[k]={gold:chest.gold,item:chest.item,date:chest.date};
+    }
+    data.plans={};
+    for(const [k,ids] of Object.entries(raw.plans||{})) if(validDate(k)&&Array.isArray(ids)) data.plans[k]=ids.filter(safeId);
+    for(const key of ['hits','subticks']){
+      data[key]={};
+      for(const [date,entries] of Object.entries(raw[key]||{})){
+        if(!validDate(date)||!isObject(entries)) continue;
+        data[key][date]=Object.fromEntries(Object.entries(entries).filter(([id,v])=>safeId(id)&&
+          (key==='hits'?days[date]?.[id]&&Number.isInteger(v)&&v>0&&v<=200:
+          Array.isArray(v)&&v.every(i=>Number.isInteger(i)&&i>=0&&i<12))));
+      }
+    }
     const side = raw.side;
     if (isObject(side) && validDate(side.day) && Array.isArray(side.ids) && side.ids.length===SIDE_COUNT &&
         new Set(side.ids).size===SIDE_COUNT && side.ids.every(id=>library.some(i=>i.id===id && i.side)))

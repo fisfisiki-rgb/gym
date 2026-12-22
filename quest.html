@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=13">
+  <link rel="stylesheet" href="quest.css?v=20">
 </head>
 <body>
   <header>
@@ -21,7 +21,7 @@
         <span>Antrenman</span>
       </a>
       <div class="gold" title="Altın bakiyesi"><canvas data-art="coin" aria-hidden="true"></canvas><b id="wallet">0</b><span class="sr">altın</span></div>
-      <button class="shop" id="openShop" aria-label="Dükkan"><canvas data-art="chest" aria-hidden="true"></canvas><span>Dükkan</span></button>
+      <a id="cloudLink" aria-label="Bulut kaydı" href="#bulut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 14 1 4.5 4.5 0 0 1-1 9z"/></svg><span>Bulut</span><span id="cloudDot" hidden></span></a>
     </div>
   </header>
   <main class="wrap">
@@ -38,11 +38,63 @@
       </div>
     </section>
     <nav class="pages" aria-label="LifeQuest">
-      <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Görevler</a>
+      <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Bugün</a>
+      <a href="#savas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4l13 14-3 3L3 7zM14 20l6-6m-1 5 3 3M14 7l3-4h4v4l-4 4M4 14l6 6m-3-3-5 5m7-9-3 3"/></svg>Savaş<i id="lootDot" hidden></i></a>
       <a href="#karakter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9-3 9 3v6q0 7-9 11-9-4-9-11zM12 7v9M9 10h6"/></svg>Karakter</a>
+      <a href="#market" id="openShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M2 9l3-6h14l3 6q-2 5-7 1-3 4-6 0-5 4-7-1zm7 12v-6h6v6"/></svg>Market</a>
       <a href="#gecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3m2 0h3"/></svg>Geçmiş</a>
-      <a href="#bulut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 14 1 4.5 4.5 0 0 1-1 9z"/></svg>Bulut<span id="cloudDot" hidden></span></a>
+
     </nav>
+  <section hidden id="shop" aria-labelledby="shopTitle">
+    <h1 id="shopTitle">Market</h1>
+    <p id="balance"></p>
+    <h3>Ekipmanlar</h3>
+    <div class="gearGrid" id="storeGear"></div>
+    <h3>Güçlendirmeler</h3>
+    <div id="freezeCard" class="specialCard">
+      <canvas data-art="shield" aria-hidden="true"></canvas>
+      <div>
+        <strong>Seri Koruma</strong>
+        <p>Hedef tutmayan bir günde otomatik devreye girer, serini korur. <span id="freezeStock"></span></p>
+      </div>
+      <button type="button" id="buyFreeze"></button>
+    </div>
+    <section id="shopCosmeticsSection" hidden>
+      <h3>Özel koleksiyon</h3>
+      <div id="shopCosmetics"></div>
+    </section>
+    <h3>Ödüllerin</h3>
+    <div id="items"></div>
+    <form id="rewardForm">
+      <h3 id="rewardFormTitle">Kendi ödülünü ekle</h3>
+      <div class="prizeFields">
+        <input id="prize" aria-label="Ödül adı" placeholder="Ödül adı" maxlength="40" required>
+        <input id="price" type="number" inputmode="numeric" aria-label="Bedel (altın)" placeholder="Altın" min="1" max="9999" required>
+        <button id="rewardSubmit" class="primary">Ekle</button>
+      </div>
+      <button type="button" id="cancelReward" class="cancelEdit" hidden>Düzenlemekten vazgeç</button>
+    </form>
+    <section id="bagSection" hidden>
+      <h3>Çantam (kullanılmayı bekleyenler)</h3>
+      <div id="bag"></div>
+    </section>
+    <details><summary>Alışveriş geçmişi</summary><div id="history"></div></details>
+  </section>
+    <section id="battle" hidden>
+      <div class="heading"><h1>Haftalık savaş</h1><span id="bossDate"></span></div>
+      <div class="arena">
+        <canvas id="arenaSky" width="384" height="96" aria-hidden="true"></canvas>
+        <canvas id="enemy" width="64" height="50" aria-hidden="true"></canvas>
+        <canvas id="fighter" aria-hidden="true"></canvas>
+        <div class="enemyStats"><b id="bossName"></b><span id="hpText"></span><progress id="hp" max="1000" aria-label="Düşman canı"></progress></div>
+      </div>
+      <div id="chestCard"><canvas data-art="chest" aria-hidden="true"></canvas><div><strong id="chestTitle"></strong><p id="chestInfo"></p></div><button id="claim" class="primary">Sandığı aç</button></div>
+      <div class="battleGrid">
+        <div class="box"><h2>Hasarın</h2><p id="damageInfo"></p><a href="#gorevler" class="primary">Görevlere git</a></div>
+        <div class="box"><h2>Son saldırılar</h2><div id="attackLog"></div></div>
+      </div>
+      <h2 class="next">Savaş geçmişi</h2><div id="trophies"></div>
+    </section>
     <section id="daily" aria-labelledby="title">
       <div class="heading">
         <div>
@@ -64,6 +116,7 @@
         </div>
         <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
       </div>
+      <a href="#savas" id="miniBoss"><canvas width="64" height="50" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
       <div id="tasks"></div>
       <p id="note"></p>
@@ -91,6 +144,9 @@
           <p id="upgrade"></p>
         </div>
       </div>
+      <div class="preferences"><label><input id="sound" type="checkbox"> Ses</label><label><input id="buzz" type="checkbox"> Titreşim</label><label><input id="autoSky" type="checkbox"> Gün döngüsü</label></div>
+      <h2>Envanter</h2><div class="gearGrid" id="gear"></div>
+      <h2>Başarımlar <small id="badgeTotal"></small></h2><div id="badges"></div>
       <h2>Koleksiyon</h2>
       <p>Seviye atlayarak veya dükkândan altınla yeni zırhlar, manzaralar ve unvanlar aç.</p>
       <h3>Zırhlar</h3>
@@ -100,11 +156,12 @@
       <h3>Unvanlar</h3>
       <div id="titleList" class="titles"></div>
       <h2 class="next">Yetenekler</h2>
-      <p>Her görev zorluğuna göre bir yeteneğe 5, 10 veya 25 XP kazandırır. Her 50 XP’de o yetenek seviye atlar.</p>
+      <p>Görevlerin temel ödülü 5, 10 veya 25 XP. Kral Tacı ile daha fazla XP kazanırsın. Her 50 XP’de o yetenek seviye atlar.</p>
       <div id="abilities"></div>
     </section>
     <section id="historyPage" aria-labelledby="historyTitle" hidden>
       <h1 id="historyTitle">Geçmiş ve istatistikler</h1>
+      <div id="periodStats"></div>
       <div class="statStrip">
         <div class="statCard">
           <small>En uzun seri</small>
@@ -123,7 +180,11 @@
         </div>
       </div>
       <div class="box historyBox">
-        <h2>Son 5 hafta</h2>
+        <h2>Yıllık aktivite</h2>
+        <div id="yearScroll"><div id="yearGrid"></div></div>
+        <div class="yearLegend">Az <i></i><i></i><i></i><i></i><i></i> Çok</div>
+        <label class="datePicker">Gün seç<input type="date" id="pastDate"></label>
+        <h2 id="rangeName">Son 5 hafta</h2>
         <div class="weekHead" aria-hidden="true">
           <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
         </div>
@@ -140,6 +201,7 @@
       <div class="box historyBox">
         <h2>Görev başarı oranları (30 gün)</h2>
         <div id="taskStats"></div>
+      </div><div class="box historyBox"><h2>Yetenek dağılımı</h2><canvas id="radar" width="720" height="510" role="img" aria-label="Yetenek XP dağılımı"></canvas>
       </div>
     </section>
     <section id="cloudPage" hidden aria-labelledby="cloudTitle">
@@ -302,12 +364,21 @@
         </div>
         <div id="weekdays"></div>
       </fieldset>
+      <details id="advanced">
+        <summary>Alt görevler, haftalık hedef ve son tarih</summary>
+        <label>Alt görevler (her satıra bir tane)<textarea id="subInput" rows="3" maxlength="800" placeholder="Çantayı hazırla&#10;Isınma yap"></textarea></label>
+        <label id="weekField">Haftalık hedef (gün)<input id="weekGoal" type="number" min="1" max="7" placeholder="Örn. 3"></label>
+        <p id="weekHelp">Pazartesi yenilenir. Hedefi aşarsan görevleri yapmaya devam edebilirsin.</p>
+        <label id="dueField">Son tarih<input type="date" id="deadline"></label>
+        <p id="dueHelp">Tarihi geçse de tamamlayana kadar listede kalır.</p>
+      </details>
       <fieldset><legend>Simge</legend><div id="symbols"></div></fieldset>
       <label class="check"><input id="taskRequired" type="checkbox" aria-describedby="requiredHint">Seri için zorunlu</label>
       <p id="requiredHint">O gün zorunlu görevin varsa seri yalnızca onlara bakar. Yoksa o günkü görevlerin en az %60’ı yeter.</p>
       <p id="repeat"></p>
       <div class="actions">
         <button class="danger" id="remove" type="button">Görevi sil</button>
+        <button class="skipAction" id="defer" type="button" hidden>Yarına ertele</button>
         <button class="skipAction" id="skipToday" type="button" hidden>Bugün atla</button>
         <button class="primary">Kaydet</button>
       </div>
@@ -329,38 +400,7 @@
       </div>
     </form>
   </dialog>
-  <dialog id="shop" aria-labelledby="shopTitle">
-    <div class="modalHead"><h2 id="shopTitle">Dükkan</h2><button class="close" aria-label="Kapat">×</button></div>
-    <p id="balance"></p>
-    <div id="freezeCard" class="specialCard">
-      <canvas data-art="shield" aria-hidden="true"></canvas>
-      <div>
-        <strong>Seri Koruma</strong>
-        <p>Hedef tutmayan bir günde otomatik devreye girer, serini korur. <span id="freezeStock"></span></p>
-      </div>
-      <button type="button" id="buyFreeze"></button>
-    </div>
-    <section id="shopCosmeticsSection" hidden>
-      <h3>Özel koleksiyon</h3>
-      <div id="shopCosmetics"></div>
-    </section>
-    <h3>Ödüllerin</h3>
-    <div id="items"></div>
-    <form id="rewardForm">
-      <h3 id="rewardFormTitle">Kendi ödülünü ekle</h3>
-      <div class="prizeFields">
-        <input id="prize" aria-label="Ödül adı" placeholder="Ödül adı" maxlength="40" required>
-        <input id="price" type="number" inputmode="numeric" aria-label="Bedel (altın)" placeholder="Altın" min="1" max="9999" required>
-        <button id="rewardSubmit" class="primary">Ekle</button>
-      </div>
-      <button type="button" id="cancelReward" class="cancelEdit" hidden>Düzenlemekten vazgeç</button>
-    </form>
-    <section id="bagSection" hidden>
-      <h3>Çantam (kullanılmayı bekleyenler)</h3>
-      <div id="bag"></div>
-    </section>
-    <details><summary>Alışveriş geçmişi</summary><div id="history"></div></details>
-  </dialog>
+
   <dialog id="unlock" aria-labelledby="unlockTitle">
     <h2 id="unlockTitle"></h2>
     <div id="unlockItems"></div>
@@ -371,11 +411,13 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=8"></script>
-  <script src="character.js?v=11"></script>
-  <script src="library.js?v=1"></script>
-  <script src="quest.js?v=13"></script>
-  <script src="cloud.js?v=13"></script>
-  <script src="alerts.js?v=7"></script>
+  <script src="art.js?v=20"></script>
+  <script src="character.js?v=20"></script>
+  <script src="library.js?v=20"></script>
+  <script src="adventure.js?v=20"></script>
+  <script src="insights.js?v=20"></script>
+  <script src="quest.js?v=20"></script>
+  <script src="cloud.js?v=20"></script>
+  <script src="alerts.js?v=20"></script>
 </body>
 </html>

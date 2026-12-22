@@ -8,6 +8,8 @@ const pixelArt = (() => {
     q:'#4a1830', i:'#756c9e', x:'#443c66', z:'#292341'
   };
   const sprites = {
+    crown:['...............','.......y.......','..y...ywy...y..','.ywy..oyo..ywy.','.oyo..oyo..oyo.','..oyyyoyoyyyo..','..oyyyyyyyyyo..','..oyyyrpryyyo..','..oyyyrrryyyo..','..ooooooooooo..','..ywwyyyyyyyy..','..obbbbbbbbbo..','...............','...............','...............'],
+    inferno:['.............yo','............ywo','...........ywoo','..........ywro.','.........ywor..','........ywor...','...r...ywor....','...or.ywor.....','....oyyoo......','.....oyoor.....','....bb.oor.....','...bo...r......','..bo...........','.yo............','...............'],
     heart:['..rrr...rrr..','.rpppr.rrrrr.','rpwwprrrrrrrr','rpwprrrrrrrrr','rprrrrrrrrrrr','rrrrrrrrrrrrd','.rrrrrrrrrrd.','..rrrrrrrrd..','...rrrrrrd...','....rrrrd....','.....rrd.....','......d......','.............'],
     shield:['.............','..cccccccccc.','.cwwccccccct.','.cwccccccctt.','.cwccwcccctt.','.cwccwwccctt.','.cwccwcccctt.','..cccccccct..','..ccccccccu..','...ccccccu...','....ccccu....','.....ccu.....','......u......'],
     bolt:['.......yyyo..','......yyyo...','.....yyyo....','....yyyo.....','...yyyo......','..yyyyyyyyyo.','.oooooooooo..','.....oyyyo...','....oyyyo....','...oyyyo.....','..oyyo.......','.oyo.........','.o...........'],
@@ -254,7 +256,7 @@ const pixelArt = (() => {
     }
     if (tier!==null) knight(ctx,309,46,tier);
   }
-  function knight(ctx,x,y,tier) {
+  function knight(ctx,x,y,tier,equip={},phase=0) {
     const rows = [
       '..................kkkkkk.......',
       '................kkrrrrrrkk.....',
@@ -285,6 +287,14 @@ const pixelArt = (() => {
       '..........kbbbk.kbbbk..........',
       '.........kkkkkk.kkkkkk.........'
     ];
+    if (phase===1 || phase===2) {
+      rows.splice(24,0,rows[23]);
+      y--;
+    }
+    if (phase===3) {
+      rows[17]=rows[17].replace('krkkk','..kkk');
+      rows[20]=rows[20].replace('krrd','rrrd');
+    }
     const swaps = [
       {},{a:'c',s:'t',n:'u',r:'l',d:'f',o:'m',c:'y'},
       {a:'y',s:'o',n:'b',r:'g',d:'j',o:'h',c:'w'},
@@ -313,14 +323,17 @@ const pixelArt = (() => {
     if (tier===7) {
       paint(ctx,['..y....','..wy...','...ywy.','yw.wwyw','.ywwyw.','..ywy..','...yy..'],x+3,y+6);
     }
+    if(equip.blade) paint(ctx,sprites[equip.blade==='dragon'?'inferno':'sword'],x+18,y+10);
+    if(equip.shield) paint(ctx,sprites.shield,x+7,y+15);
+    if(equip.head) paint(ctx,sprites.crown,x+9,y-3);
   }
-  function portrait(canvas,tier) {
+  function portrait(canvas,tier,equip) {
     canvas.width=42;
     canvas.height=38;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle='#16132a';
     ctx.fillRect(9,32,22,2);
-    knight(ctx,5,5,tier);
+    knight(ctx,5,5,tier,equip);
   }
   function preview(canvas,scene) {
     const full = document.createElement('canvas');
@@ -333,5 +346,5 @@ const pixelArt = (() => {
   }
 
   document.querySelectorAll('[data-art]').forEach(c=>icon(c,c.dataset.art));
-  return {icon,landscape,portrait,preview};
+  return {icon,landscape,portrait,preview,knight};
 })();

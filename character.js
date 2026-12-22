@@ -60,6 +60,7 @@ for (const [key,[name]] of Object.entries(skills)) select.add(new Option(name,ke
 function withSkills(data) {
   data.earnedSkills ??= {};
   data.look ??= {};
+  prepareGame(data);
   data.earnedXP ??= {};
   data.archive ??= {};
   data.bonuses ??= {};
@@ -148,8 +149,9 @@ function buyCosmetic(kind, item) {
     if (totals().gold < item.price || state.owned.includes(item.id)) return;
     state.owned.push(item.id);
     state.look[kind] = item.id;
+    if (kind==='scene') setAutoSky(false);
     state.purchases.push({id:makeId(), name:'Koleksiyon · ' + item.name, gold:item.price, date:dayKey(), kind:'cosmetic', used:true});
-    if ($('shop').open) $('shop').close();
+
     save();
     toast(item.name + ' açıldı! −' + item.price + ' altın');
   });
@@ -170,6 +172,7 @@ for (const kind of ['armor','scene']) {
     card.onclick = () => {
       if (item.price && !state.owned.includes(item.id)) return buyCosmetic(kind,item);
       state.look[kind] = item.id;
+      if (kind==='scene') setAutoSky(false);
       save();
     };
     document.getElementById(kind+'List').append(card);
@@ -196,10 +199,11 @@ let dressed = '';
 function renderCharacter(level) {
   state.look.best = Math.max(state.look.best || 1, level);
   const armor = wearing('armor',level), scene = wearing('scene',level), title = wearing('title',level);
-  const look = armor.id + scene.id;
+  const sky = skyName(scene.id);
+  const look = armor.id + sky + JSON.stringify(state.equip);
   if (look!==dressed) {
-    pixelArt.landscape($('scene'),scene.id,tierOf(armor));
-    pixelArt.portrait($('portrait'),tierOf(armor));
+    drawHero(sky,tierOf(armor));
+    pixelArt.portrait($('portrait'),tierOf(armor),state.equip);
     dressed = look;
   }
   $('armorLevel').textContent = 'Seviye ' + level + ' · ' + title.name;
@@ -208,7 +212,7 @@ function renderCharacter(level) {
     .filter(item=>!item.price && item.level>level).sort((a,b)=>a.level-b.level)[0];
   $('upgrade').textContent = next ? next.level+'. seviyede açılacak '+kinds[next.kind]+': '+next.name : 'Tüm seviye ödüllerini açtın!';
   for (const {kind,item,card,status} of cards) {
-    const open = isUnlocked(item,level), on = item===(kind==='armor' ? armor : scene);
+    const open = isUnlocked(item,level), on = item===(kind==='armor' ? armor : scene) && (kind==='armor'||!$('autoSky').checked);
     card.disabled = !open && !item.price;
     card.classList.toggle('locked',!open);
     card.setAttribute('aria-pressed',on);
@@ -248,11 +252,14 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#karakter','#gecmis','#bulut'].includes(location.hash) ? location.hash : '#gorevler';
-  document.querySelectorAll('.pages a').forEach(a=>{
+  const tab = ['#karakter','#gecmis','#bulut','#savas','#market'].includes(location.hash) ? location.hash : '#gorevler';
+  document.querySelectorAll('.pages a,#cloudLink').forEach(a=>{
     if (a.hash===tab) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
+  document.getElementById('battle').hidden=tab!=='#savas';
+  document.getElementById('shop').hidden=tab!=='#market';
+  document.querySelector('.hero').hidden=tab!=='#gorevler';
   document.getElementById('character').hidden = tab!=='#karakter';
   document.getElementById('historyPage').hidden = tab!=='#gecmis';
   document.getElementById('cloudPage').hidden = tab!=='#bulut';
@@ -265,5 +272,5 @@ function showPage() {
   }
   if (location.hash.startsWith('#task-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
-window.addEventListener('hashchange',showPage);
+window.addEventListener('hashchange',()=>{showPage(); if (!location.hash.startsWith('#task-')) window.scrollTo(0,0);});
 showPage();

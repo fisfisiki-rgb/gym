@@ -56,6 +56,7 @@ const weekday = key => new Date(key+'T12:00').getDay();
 // Tasks without a day list repeat every day. One-time tasks run on their assigned date.
 // A start date keeps new tasks out of the days before it.
 function runsOn(task, key) {
+  if (task.extra===key) return true;
   if (task.from > key) return false;
   if (task.once) return key === task.once;
   return !task.days || task.days.includes(weekday(key));
@@ -64,7 +65,8 @@ function isSkipped(task, key = day) {
   return Boolean(state.skipped[key]?.[task.id]) && !state.days[key]?.[task.id];
 }
 function repeatText(task) {
-  if (task.from > day) return 'Yarın başlıyor';
+  if (task.from > day) return shortDate(task.from)+' başlıyor';
+  if (task.extra===day) return 'Ertelendi';
   if (task.once) return task.once < day ? 'Dünden kaldı' : 'Tek seferlik';
   if (!task.days) return 'Her gün';
   const picked = [1,2,3,4,5,6,0].filter(d=>task.days.includes(d));
@@ -109,6 +111,7 @@ function fullDayEligible() {
 // Store the verdict while the day is live. Later task edits never rewrite an old streak.
 function recordDay() {
   if (day !== dayKey()) return;
+  state.plans[day]=todayTasks().map(t=>t.id);
   const goal = dayGoal();
   if (goal.met) state.kept[day] = true;
   else if (goal.free) state.kept[day] = 'free';
@@ -140,7 +143,16 @@ function settleDays() {
     state.tasks = state.tasks.filter(t=>!drop.has(t.id));
     changed = true;
   }
-  for (const map of [state.counts, state.skipped]) {
+  // Retain partial steps for unfinished one-offs and explicitly postponed tasks.
+  for(const date of Object.keys(state.subticks).sort()){
+    if(date>=day) continue;
+    for(const t of state.tasks){
+      if((t.once||t.extra===day)&&state.subticks[date][t.id]){
+        (state.subticks[day]??={})[t.id]??=state.subticks[date][t.id];
+      }
+    }
+  }
+  for (const map of [state.counts, state.skipped,state.subticks]) {
     for (const k of Object.keys(map)) {
       if (k < day) { delete map[k]; changed = true; }
     }
@@ -188,7 +200,7 @@ function taskStreak(task) {
     date.setDate(date.getDate()-1);
     const k = calendarKey(date);
     if (k < floor) break;
-    if (!runsOn(task, k)) continue;
+    if (state.plans[k] ? !state.plans[k].includes(task.id) : !runsOn(task,k)) continue;
     if (state.days[k]?.[task.id]) count++;
     else if (state.kept[k] === 'frozen') continue;
     else break;
@@ -249,7 +261,7 @@ function persistPassive(force = false) {
   const settled = settleDays();
   const goal = dayGoal();
   const needRecord = (goal.met && state.kept[day] !== true) || (goal.free && state.kept[day] !== 'free');
-  if (force || settled.changed || needRecord) {
+  if (force || settled.changed || needRecord || !state.plans[day]) {
     recordDay();
     if (settled.froze && state._cloud) state._cloud.pending = makeId();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
@@ -283,13 +295,14 @@ function totals() {
     gold += bonus.gold || 0;
     xp += bonus.xp || 0;
   }
+  for(const chest of Object.values(state.chests)) gold+=chest.gold;
   for (const purchase of state.purchases) gold -= purchase.gold;
   return {gold, totalXP:xp, ...levelAt(xp + state.headStart)};
 }
 
 // Undo today's award for a task, including the records that belong to it.
 function takeBack(id, keepCount = 0) {
-  for (const book of [state.days,state.earnedSkills,state.earnedXP]) {
+  for (const book of [state.days,state.earnedSkills,state.earnedXP,state.hits]) {
     if (!book[day]) continue;
     delete book[day][id];
     if (!Object.keys(book[day]).length) delete book[day];
@@ -310,6 +323,16 @@ function toggle(task, keepCount = 0) {
   if (day !== dayKey()) {
     refreshDay();
     toast('Yeni gün başladı. Görevleri yeniden kontrol et.');
+    return false;
+  }
+  if (lockedHit(task.id)) {
+    toast('Açılan sandığın hasarı geri alınamaz.');
+    render();
+    return false;
+  }
+  if(!state.days[day]?.[task.id] && pendingSteps(task)) {
+    toast('Önce alt görevleri tamamla.');
+    render();
     return false;
   }
   const awards = state.days[day] ??= {};
@@ -333,8 +356,10 @@ function toggle(task, keepCount = 0) {
     if (bonus) delete state.bonuses[day];
     justDoneId = null;
   } else {
-    const xp = efforts[task.effort][1];
-    awards[task.id] = task.gold;
+    const {xp,gold}=payoff(task);
+    const hit=calcDamage(task);
+    (state.hits[day]??={})[task.id]=hit;
+    awards[task.id] = gold;
     (state.earnedSkills[day] ??= {})[task.id] = task.skill;
     (state.earnedXP[day] ??= {})[task.id] = xp;
     if (state.counts[day]) {
@@ -356,9 +381,11 @@ function toggle(task, keepCount = 0) {
       (skillLevel > Math.floor((skillXP - xp) / skillStep) ? ' Sv. ' + (skillLevel+1) + '!' : '');
     const level = totals().level;
     unlocked = unlock(level);
+    effects($('task-'+task.id)?.querySelector('.reward'),level>before.level);
+    if(level>before.level && !unlocked.length) levelFlash(level);
     justDoneId = task.id;
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
-      '+' + task.gold + ' altın · +' + xp + ' XP · ' + skillNotice +
+      '+' + gold + ' altın · +' + xp + ' XP · ' + skillNotice+' · '+hit+' hasar' +
       (bonusEarned ? ' · Tam gün bonusu +' + FULL_DAY_GOLD + ' altın +' + FULL_DAY_XP + ' XP!' :
         !counted && dayGoal().met ? ' · Seriye sayıldı' : '');
   }
@@ -406,6 +433,7 @@ function skipForToday(task) {
   toast(task.name + ' bugünlük atlandı.');
 }
 function unskipForToday(task) {
+  if(task.extra===tomorrowKey()) delete task.extra;
   if (!state.skipped[day]?.[task.id]) return;
   delete state.skipped[day][task.id];
   if (!Object.keys(state.skipped[day]).length) delete state.skipped[day];
@@ -436,7 +464,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false} =
   row.querySelector('.skillTag').textContent = skill[0];
   row.querySelector('.skillTag').style.color = skill[2];
   const repeatEl = row.querySelector('.repeat');
-  repeatEl.hidden = !task.days && !task.once && !(task.from > day);
+  repeatEl.hidden = !task.days && !task.once && !(task.from > day) && task.extra!==day;
   repeatEl.textContent = '· ' + repeatText(task);
   repeatEl.classList.toggle('onceTag', Boolean(task.once));
   row.querySelector('.mutedTag').hidden = !(task.time && task.notify === false);
@@ -470,8 +498,9 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false} =
     bar.hidden = true;
   }
 
-  row.querySelector('b').textContent = '+' + (earned || task.gold);
-  row.querySelector('.xpTag').textContent = (earned ? xpOf(day,task.id) : efforts[task.effort][1]) + ' XP';
+  taskExtras(row,task,earned,off);
+  row.querySelector('b').textContent = '+' + (earned || payoff(task).gold);
+  row.querySelector('.xpTag').textContent = (earned ? xpOf(day,task.id) : payoff(task).xp) + ' XP';
   pixelArt.icon(row.querySelector('label canvas'), task.icon);
   pixelArt.icon(row.querySelector('.reward canvas'), 'coin');
   const checkbox = row.querySelector('input');
@@ -587,10 +616,12 @@ function renderDayDetail(key) {
       list.append(line);
     }
   }
+  const misses=plannedIds(key).filter(id=>!awards[id]);
+  if(misses.length) list.append(node('p','missedList',(key===day?'Kalanlar':'Yapılmayanlar')+' · '+misses.map(id=>taskNameOf(id)).join(', ')));
   box.replaceChildren(head,list);
 }
 function renderHistory(totalXP) {
-  if (!$('heatmap')) return;
+  if ($('historyPage').hidden) return;
   if (selectedDay > day) selectedDay = day;
   const current = streak(), best = bestStreak();
   const totalDone = Object.values(state.days).reduce((n,d)=>n+Object.keys(d).length,0);
@@ -599,7 +630,7 @@ function renderHistory(totalXP) {
   for (let i=0;i<30;i++) {
     const k = calendarKey(probe);
     const v = k === day ? (dayGoal().met ? true : dayGoal().free ? 'free' : state.kept[k]) : state.kept[k];
-    if (v !== 'free') planned30++;
+    if (v !== 'free' && (v || plannedIds(k).length)) planned30++;
     if (v === true) kept30++;
     probe.setDate(probe.getDate()-1);
   }
@@ -611,8 +642,10 @@ function renderHistory(totalXP) {
   $('statMonthSub').textContent = planned30 ? '%' + Math.round(kept30 / planned30 * 100) + ' seri oranı' : 'Henüz veri yok';
 
   // Build 5 complete Monday-Sunday weeks ending on the current week.
-  const end = new Date(day+'T12:00');
+  const anchor=selectedDay>=shifted(monday(day),-28)?day:selectedDay;
+  const end = new Date(anchor+'T12:00');
   end.setDate(end.getDate() + ((7 - end.getDay()) % 7));
+  $('rangeName').textContent=shortDate(shifted(calendarKey(end),-34))+' – '+shortDate(calendarKey(end));
   const cur = new Date(end);
   cur.setDate(cur.getDate() - 34);
   const cells = [];
@@ -648,11 +681,13 @@ function renderHistory(totalXP) {
   }
   $('heatmap').replaceChildren(...cells);
   renderDayDetail(selectedDay);
+  renderInsights();
 
   // Per-task completion rate over the last 30 days (since task creation).
   const start30 = new Date(day+'T12:00');
   start30.setDate(start30.getDate() - 29);
   const floor30 = calendarKey(start30);
+  const planCache=new Map();
   const rows = state.tasks.filter(t=>!t.once && !(t.from > day)).map(task=>{
     const from = task.created && task.created > floor30 ? task.created : floor30;
     let scheduled = 0, done = 0;
@@ -660,7 +695,8 @@ function renderHistory(totalXP) {
     while (calendarKey(d) <= day) {
       const k = calendarKey(d);
       const completed = Boolean(state.days[k]?.[task.id]);
-      if (runsOn(task,k) || completed) {
+      if(!planCache.has(k)) planCache.set(k,new Set(plannedIds(k)));
+      if (planCache.get(k).has(task.id) || completed) {
         scheduled++;
         if (completed) done++;
       }
@@ -678,7 +714,7 @@ function renderHistory(totalXP) {
     const name = document.createElement('strong');
     name.textContent = task.name;
     const num = document.createElement('span');
-    num.textContent = done + '/' + scheduled + ' · %' + pct;
+    num.textContent = scheduled ? done + '/' + scheduled + ' · %' + pct : 'Henüz plan yok';
     head.append(name,num);
     const bar = document.createElement('progress');
     bar.max = 100;
@@ -796,7 +832,8 @@ function render() {
     'Zor görev daha çok XP kazandırır. Görevler saat 04.00’te yenilenir.';
   renderSide();
   renderHistory(totalXP);
-  if ($('shop').open) renderShop();
+  renderShop();
+  renderAdventure(level);
 }
 
 for (const [value,name] of Object.entries(symbols)) {
@@ -843,6 +880,10 @@ function setTaskMode(mode) {
   $('taskForm').elements.mode.value = mode;
   const once = mode === 'once';
   $('daysGroup').hidden = once;
+  $('weekField').hidden=$('weekHelp').hidden=once;
+  $('dueField').hidden=$('dueHelp').hidden=!once;
+  $('weekGoal').disabled=once;
+  $('deadline').disabled=!once;
   checkDays();
 }
 for (const radio of document.querySelectorAll('input[name="mode"]')) {
@@ -929,18 +970,32 @@ function openEditor(task,skill='focus') {
   $('taskRequired').checked = Boolean(task?.required);
   $('taskNotify').checked = Boolean($('taskTime').value) && task?.notify !== false;
   for (const box of $('weekdays').querySelectorAll('input')) box.checked = !task?.days || task.days.includes(Number(box.value));
+  $('advanced').open=!!(task?.steps?.length||task?.weekly||task?.deadline);
+  $('subInput').value=task?.steps?.join('\n')||'';
+  $('weekGoal').value=task?.weekly||'';
+  $('deadline').value=task?.deadline||'';
   setTaskMode(task?.once ? 'once' : 'repeat');
   syncTimeFields();
   $('remove').hidden = !task;
   const canSkip = Boolean(task && todayTasks().includes(task) && !state.days[day]?.[task.id]);
-  $('skipToday').hidden = !canSkip;
+  $('defer').hidden = $('skipToday').hidden = !canSkip;
   $('repeat').textContent = task && state.days[day]?.[task.id]
     ? 'Bugünkü ödülünü aldın. Ödül, zorluk ve yetenek değişikliği sonraki tamamlamada geçerli.'
     : 'Saati boş bırakırsan görev gün içinde istediğin zaman yapılabilir.';
+  for (const radio of $('efforts').querySelectorAll('input')){
+    radio.parentElement.querySelector('small').textContent=payoff({gold:1,effort:radio.value}).xp+' XP';
+  }
   $('editor').showModal();
   $('editor').scrollTop = 0;
 }
 $('add').onclick = () => openEditor();
+$('defer').onclick=()=>{
+  if(!editing || day!==dayKey() || state.days[day]?.[editing.id])return;
+  editing.extra=tomorrowKey();
+  $('editor').close();
+  skipForToday(editing);
+  toast('Yarına ertelendi · '+shortDate(editing.extra));
+};
 $('skipToday').onclick = () => {
   if (!editing) return;
   $('editor').close();
@@ -956,7 +1011,20 @@ $('taskForm').onsubmit = event => {
   const time = $('taskTime').value;
   const note = $('taskNote').value.trim();
   const target = Math.max(1, Math.min(99, Math.round($('taskTarget').valueAsNumber || 1)));
+  const steps=[...new Set($('subInput').value.split(/\n/).map(x=>x.trim()).filter(Boolean))];
+  const weekly=once?0:Number($('weekGoal').value);
+  if(steps.length>12 || weekly>days.length){
+    $('advanced').open=true;
+    const field=steps.length>12?$('subInput'):$('weekGoal');
+    field.setCustomValidity(steps.length>12?'En çok 12 alt görev eklenebilir.':'Hedef seçili gün sayısını aşamaz.');
+    field.reportValidity();
+    field.setCustomValidity('');
+    return;
+  }
+  if (JSON.stringify(steps)!==JSON.stringify(task.steps||[]) && state.subticks[day]) delete state.subticks[day][task.id];
   Object.assign(task,{
+    steps:steps.length?steps:undefined,weekly:weekly||undefined,
+    deadline:once?$('deadline').value||undefined:undefined,
     name, time, gold:$('taskGold').valueAsNumber,
     skill:$('taskSkill').value, effort:$('taskForm').elements.effort.value,
     icon:$('taskForm').elements.icon.value, required:$('taskRequired').checked,
@@ -980,6 +1048,7 @@ $('taskForm').onsubmit = event => {
 // Deleting a task also returns today's award. Otherwise adding it again would pay twice.
 $('remove').onclick = () => {
   const {id,name,icon,skill,created} = editing;
+  if(lockedHit(id))return ask('Bugün silinemez','Bu görevin hasarıyla bir sandık açtın. Yarın silebilirsin.','Tamam',()=>{});
   const gold = state.days[day]?.[id] || 0;
   const bonus = gold ? state.bonuses[day] : null;
   const needed = gold + (bonus?.gold || 0);
@@ -1137,7 +1206,7 @@ function renderShop() {
 $('openShop').onclick = () => {
   resetRewardForm();
   renderShop();
-  $('shop').showModal();
+  window.scrollTo(0,0);
 };
 $('cancelReward').onclick = resetRewardForm;
 $('rewardForm').onsubmit = event => {
@@ -1164,6 +1233,7 @@ function refreshDay() {
   selectedDay = day;
   persistPassive();
   render();
+  window.dispatchEvent(new Event('questsave'));
 }
 window.addEventListener('storage',event=>{
   if (event.key !== KEY && event.key !== null) return;
