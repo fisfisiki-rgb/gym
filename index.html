@@ -146,6 +146,12 @@ svg{display:block}
   letter-spacing:.02em;
 }
 .brandTools{display:flex;align-items:center;gap:7px}
+.questLink{
+  display:inline-flex;align-items:center;gap:5px;padding:7px 10px;
+  font-size:.77rem;font-weight:800;text-decoration:none;
+  color:var(--accent);background:var(--accent-soft);border-radius:10px;
+}
+.questLink:focus-visible{outline:2px solid var(--accent)}
 .brandTools .iconBtn{width:32px;height:32px}
 .nav{
   display:grid;
@@ -1012,6 +1018,7 @@ svg{display:block}
       <span class="brandText"><strong>SetTrack</strong></span>
     </div>
     <div class="brandTools">
+      <a class="questLink" href="quest.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg>Görevler</a>
       <span class="syncDot" id="syncDot" aria-hidden="true"></span>
       <button class="iconBtn" id="menuBtn" aria-label="Menü"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
     </div>

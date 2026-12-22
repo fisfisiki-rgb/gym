@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10101c">
+  <title>LifeQuest · Günlük görevler</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="quest.css">
+</head>
+<body>
+  <header>
+    <div class="wrap toolbar">
+      <div class="brand"><canvas data-art="sword" aria-hidden="true"></canvas>Life<span>Quest</span></div>
+      <a href="index.html" title="Antrenman günlüğü" aria-label="Antrenman günlüğü">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2m4 0h8m4 0h2M4 7v10m4-13v16M16 4v16m4-13v10"/></svg>
+        <span>Antrenman</span>
+      </a>
+      <div class="gold" title="Altın bakiyesi"><canvas data-art="coin" aria-hidden="true"></canvas><b id="wallet">0</b><span class="sr">altın</span></div>
+      <button class="shop" id="openShop" aria-label="Dükkan"><canvas data-art="chest" aria-hidden="true"></canvas><span>Dükkan</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-label="Oyuncu durumu">
+      <canvas id="scene" width="384" height="96" aria-hidden="true"></canvas>
+      <div class="stats">
+        <div class="level"><canvas data-art="star" aria-hidden="true"></canvas>Seviye <span id="level">1</span></div>
+        <div class="xp"><span id="xp">0 / 100 XP</span><span id="next">Seviye 2</span></div>
+        <progress id="bar" max="100" value="0" aria-label="Seviye ilerlemesi"></progress>
+        <div class="summary">
+          <canvas data-art="flag" aria-hidden="true"></canvas><span id="progress"></span>
+          <i></i><canvas data-art="fire" aria-hidden="true"></canvas><span id="streak"></span>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="title">
+      <div class="heading">
+        <div>
+          <div class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><time id="today"></time></div>
+          <h1 id="title">Günlük görevler</h1>
+        </div>
+        <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Görev ekle</button>
+      </div>
+      <div id="tasks"></div>
+      <p id="note"></p>
+    </section>
+    <p id="storageError" role="alert" hidden>İlerleme kaydedilemiyor. Tarayıcıda site verilerine izin ver.</p>
+  </main>
+  <template id="row">
+    <div class="row">
+      <label>
+        <input type="checkbox">
+        <canvas aria-hidden="true"></canvas>
+        <span class="details">
+          <strong></strong>
+          <span class="schedule">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <time></time><span>·</span>Her gün
+          </span>
+        </span>
+      </label>
+      <span class="reward"><canvas data-art="coin" aria-hidden="true"></canvas><b></b><span class="sr">altın</span></span>
+      <button class="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-1L21 6a2 2 0 0 0-4-4L4 15z"/></svg></button>
+    </div>
+  </template>
+  <dialog id="editor" aria-labelledby="editTitle">
+    <form id="taskForm">
+      <div class="modalHead"><h2 id="editTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <label>Görev adı<input id="taskName" required maxlength="60" placeholder="Örn. 15 dakika kitap oku" autocomplete="off"></label>
+      <div class="fields">
+        <label>Saat<input id="taskTime" type="time" required></label>
+        <label>Altın ödülü<input id="taskGold" type="number" inputmode="numeric" required min="1" max="999"></label>
+      </div>
+      <fieldset><legend>Simge</legend><div id="symbols"></div></fieldset>
+      <p id="repeat"></p>
+      <div class="actions"><button class="danger" id="remove" type="button">Görevi sil</button><button class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="shop" aria-labelledby="shopTitle">
+    <div class="modalHead"><h2 id="shopTitle">Dükkan</h2><button class="close" aria-label="Kapat">×</button></div>
+    <p id="balance"></p>
+    <div id="items"></div>
+    <form id="rewardForm">
+      <h3>Kendi ödülünü ekle</h3>
+      <div class="prizeFields">
+        <input id="prize" aria-label="Ödül adı" placeholder="Ödül adı" maxlength="40" required>
+        <input id="price" type="number" inputmode="numeric" aria-label="Bedel (altın)" placeholder="Altın" min="1" max="9999" required>
+        <button class="primary">Ekle</button>
+      </div>
+    </form>
+    <details><summary>Alışveriş geçmişi</summary><div id="history"></div></details>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="prompt">
+    <h2 id="prompt"></h2><p id="hint"></p>
+    <div class="actions"><button class="close">Vazgeç</button><button id="accept" class="primary"></button></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="art.js"></script>
+  <script src="quest.js"></script>
+</body>
+</html>
