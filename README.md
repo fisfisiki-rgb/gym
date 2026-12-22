@@ -4,7 +4,7 @@
 
 SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken saatini, simgesini ve kaç altın kazandıracağını seç. [Bildirimler](https://fisfisiki-rgb.github.io/gym/quest.html#bildirimler) için zil simgesine dokun.
 
-- Tamamladığın her görevden altın ve XP kazanırsın. Kolay görev 5, orta görev 10, zor görev 25 XP verir. Her 100 XP'de bir seviye atlarsın. Zorluk seçeneğinden önce kazanılan her tik 10 XP olarak kalır.
+- Tamamladığın her görevden altın ve XP kazanırsın. Kolay görev 5, orta görev 10, zor görev 25 XP verir. İlk seviye 100 XP ister, sonraki her seviye bir öncekinden 20 XP fazlasını. Eğri değişmeden önceki kayıtlar seviyesini korur. Zorluk seçeneğinden önce kazanılan her tik 10 XP olarak kalır.
 - Gün yerel saatle 04.00'te biter ve kutular o saatte sıfırlanır. Gece 00.10'da attığın tik bir önceki güne yazılır. Saati 04.00'ten önce olan görevler de önceki günün gecesine sayılır.
 - Görev düzenlerken **Tekrarlayan** (belirli günler veya **Her gün / Hafta içi / Hafta sonu**) ya da **Tek seferlik** görev seçebilir, kısa not ekleyebilir ve **Hedef adet** (örneğin 8 bardak su) tanımlayarak satır içindeki `− / +` sayacıyla adım adım ilerleyebilirsin. Tamamlanmayan tek seferlik görevler ertesi güne devreder, tamamlananlar ertesi gün arşive taşınır.
 - Saat alanı isteğe bağlıdır; saatsiz görevler gün içinde istediğin zaman yapılabilir. Saatli görevlerde **Bu görev için bildirim gönder** seçeneğini kapatarak tek tek görevleri susturabilirsin. Bugün yapamayacağın bir görevi düzenleyiciden **Bugün atla** ile bugünün listesinden kaldırıp istersen **Geri al** ile döndürebilirsin.
@@ -12,7 +12,7 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - **Hazır görevlerden ekle** düğmesi altı yeteneğe ayrılmış görev kütüphanesini açar. İstediklerini tek tek veya paket olarak seçip bugün ya da yarın başlayacak şekilde ekle. Pencere, seçimin seri hedefini nasıl değiştireceğini eklemeden önce gösterir. Görevler `library.js` dosyasındadır.
 - Her gün dört **yan görev** çekilir (ikisi kolay, ikisi orta). Altın ve XP kazandırır ama seriye, tam gün bonusuna ve bildirimlere etki etmez. Beğenmediğin görevi günde en fazla üç kez değiştirebilirsin.
 - Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla (zorunlu görev varsa yalnızca zorunlulara bakılır). En az 2 planlı görevin olduğu bir günde hepsini bitirirsen **Tam Gün Bonusu** (+15 altın, +20 XP) kazanırsın.
-- Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 50 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
+- Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
 ## Karakter, yetenekler ve geçmiş
@@ -25,8 +25,8 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 
 | Tür | Seviye / Dükkân |
 |---|---|
-| Zırh | Çelik Şövalye 1, Buz Şövalyesi 3, Altın Muhafız 5, Yıldız Şampiyonu 10, Kor Şövalyesi 15, Gölge Lordu 25 · Dükkân: Zümrüt Şövalye (150), Kraliyet Şövalyesi (300) |
-| Manzara | Gün Batımı 1, Yıldızlı Gece 4, Kar Vadisi 7, Bahar Sabahı 12, Yanardağ 20 · Dükkân: Kuzey Işıkları (180), Ay Bahçesi (260) |
+| Zırh | Çelik Şövalye 1, Buz Şövalyesi 3, Altın Muhafız 5, Yıldız Şampiyonu 10, Kor Şövalyesi 15, Gölge Lordu 25 · Dükkân: Zümrüt Şövalye (600), Kraliyet Şövalyesi (2000) |
+| Manzara | Gün Batımı 1, Yıldızlı Gece 4, Kar Vadisi 7, Bahar Sabahı 12, Yanardağ 20 · Dükkân: Kuzey Işıkları (800), Ay Bahçesi (1200) |
 | Unvan | Çırak 1, Gezgin 2, Kâşif 6, Kahraman 9, Usta 14, Efsane 18, Ölümsüz 30 |
 
 ## Bulut kaydı

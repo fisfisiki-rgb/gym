@@ -1,10 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'lifequest.v1';
-const XP_PER_LEVEL = 100;
 const STREAK_PERCENT = 60;
 const DAY_START = 4;
-const FREEZE_COST = 50;
+const FREEZE_COST = 150;
 const MAX_FREEZES = 3;
 const FULL_DAY_GOLD = 15;
 const FULL_DAY_XP = 20;
@@ -285,7 +284,7 @@ function totals() {
     xp += bonus.xp || 0;
   }
   for (const purchase of state.purchases) gold -= purchase.gold;
-  return {gold, totalXP:xp, xp:xp % XP_PER_LEVEL, level:1 + Math.floor(xp / XP_PER_LEVEL)};
+  return {gold, totalXP:xp, ...levelAt(xp + state.headStart)};
 }
 
 // Undo today's award for a task, including the records that belong to it.
@@ -704,13 +703,13 @@ function render() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
     if (settled.froze) toast('Seri koruma kullanıldı · serin bozulmadı!');
   }
-  const {gold, totalXP, xp, level} = totals();
+  const {gold, totalXP, xp, level, need} = totals();
   renderCharacter(level);
   $('wallet').textContent = gold;
-  $('xp').textContent = xp + ' / ' + XP_PER_LEVEL + ' XP';
+  $('xp').textContent = xp + ' / ' + need + ' XP';
   $('level').textContent = level;
   $('next').textContent = 'Seviye ' + (level+1);
-  $('bar').max = XP_PER_LEVEL;
+  $('bar').max = need;
   $('bar').value = xp;
   $('streak').textContent = streak() + ' günlük seri';
   const awards = state.days[day] || {};

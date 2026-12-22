@@ -399,6 +399,7 @@
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (validDate(raw.seen)) data.seen = raw.seen;
+    if (Number.isInteger(raw.headStart) && raw.headStart>=0 && raw.headStart<=1000000) data.headStart = raw.headStart;
     const side = raw.side;
     if (isObject(side) && validDate(side.day) && Array.isArray(side.ids) && side.ids.length===SIDE_COUNT &&
         new Set(side.ids).size===SIDE_COUNT && side.ids.every(id=>library.some(i=>i.id===id && i.side)))

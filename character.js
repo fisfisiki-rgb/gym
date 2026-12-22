@@ -13,13 +13,13 @@ const collection = {
     {id:'steel',level:1,name:'Çelik Şövalye'},{id:'ice',level:3,name:'Buz Şövalyesi'},
     {id:'gold',level:5,name:'Altın Muhafız'},{id:'star',level:10,name:'Yıldız Şampiyonu'},
     {id:'flame',level:15,name:'Kor Şövalyesi'},{id:'shadow',level:25,name:'Gölge Lordu'},
-    {id:'emerald',price:150,name:'Zümrüt Şövalye'},{id:'royal',price:300,name:'Kraliyet Şövalyesi'}
+    {id:'emerald',price:600,name:'Zümrüt Şövalye'},{id:'royal',price:2000,name:'Kraliyet Şövalyesi'}
   ],
   scene: [
     {id:'dusk',level:1,name:'Gün Batımı'},{id:'night',level:4,name:'Yıldızlı Gece'},
     {id:'snow',level:7,name:'Kar Vadisi'},{id:'spring',level:12,name:'Bahar Sabahı'},
     {id:'ember',level:20,name:'Yanardağ'},
-    {id:'aurora',price:180,name:'Kuzey Işıkları'},{id:'sakura',price:260,name:'Ay Bahçesi'}
+    {id:'aurora',price:800,name:'Kuzey Işıkları'},{id:'sakura',price:1200,name:'Ay Bahçesi'}
   ],
   title: [
     {id:'apprentice',level:1,name:'Çırak'},{id:'wanderer',level:2,name:'Gezgin'},
@@ -33,6 +33,25 @@ const skillStep = 50;
 const efforts = {easy:['Kolay',5], mid:['Orta',10], hard:['Zor',25]};
 // Every award was worth this much before tasks had an effort.
 const LEGACY_XP = 10;
+// The first level takes this much XP. Every later one takes a bit more than the last.
+const LEVEL_XP = 100;
+const LEVEL_GROWTH = 20;
+const levelCost = level => LEVEL_XP + (level-1) * LEVEL_GROWTH;
+function levelAt(xp) {
+  let level = 1;
+  while (xp >= levelCost(level)) xp -= levelCost(level++);
+  return {level, xp, need:levelCost(level)};
+}
+// Every level used to take 100 XP. Return the XP an older save needs on top of its own
+// to keep its level and its progress in that level on the steeper curve.
+function headStart(data) {
+  let xp = 0;
+  for (const [date,awards] of Object.entries(data.days))
+    for (const id of Object.keys(awards)) xp += data.earnedXP[date]?.[id] ?? LEGACY_XP;
+  for (const bonus of Object.values(data.bonuses)) xp += bonus.xp || 0;
+  const done = Math.floor(xp / LEVEL_XP);
+  return LEVEL_GROWTH * done * (done-1) / 2;
+}
 const select = document.getElementById('taskSkill');
 for (const [key,[name]] of Object.entries(skills)) select.add(new Option(name,key));
 
@@ -48,6 +67,7 @@ function withSkills(data) {
   data.freezes ??= 0;
   data.counts ??= {};
   data.skipped ??= {};
+  data.headStart ??= headStart(data);
   const assigned = {water:'health',walk:'health',creatine:'power',gym:'power',book:'mind'};
   const icons = {water:'health',shoes:'health',book:'mind',gym:'power',potion:'power'};
   for (const task of data.tasks) {
