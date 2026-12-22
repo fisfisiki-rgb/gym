@@ -68,6 +68,7 @@
   };
   $('bell').onclick = () => {
     $('instructions').open = false;
+    $('testResult').textContent = '';
     $('alertList').replaceChildren(...state.tasks.map(task=>{
       const row = document.createElement('label');
       const input = document.createElement('input');
@@ -83,6 +84,7 @@
     $('alertList').onchange();
     refresh();
     prepare();
+    loadStatus();
     $('calendarOption').open = false;
     $('alerts').showModal();
     $('alerts').scrollTop = 0;
@@ -97,7 +99,7 @@
   const supported = 'Notification' in window && 'PushManager' in window &&
     'serviceWorker' in navigator && 'caches' in window && !needsInstall;
   const button = $('enableAlerts');
-  let ready, publicKey, busy = false, failed = false;
+  let ready, publicKey, meta = null, busy = false, failed = false;
   let queue = Promise.resolve();
   function enabled() {
     try {return localStorage.getItem(flag)==='on';} catch {return false;}
@@ -115,6 +117,36 @@
     if (!res.ok) throw new Error(String(res.status));
     return res.json();
   }
+  function formatWhen(ms) {
+    const date = new Date(ms);
+    const time = date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+    const today = new Date();
+    const key = dayKey(date);
+    if (key === dayKey(today)) return 'Bugün ' + time;
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate()+1);
+    if (key === dayKey(tomorrow)) return 'Yarın ' + time;
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate()-1);
+    if (key === dayKey(yesterday)) return 'Dün ' + time;
+    return date.toLocaleString('tr-TR',{weekday:'long',hour:'2-digit',minute:'2-digit'});
+  }
+  function renderMeta(on, denied) {
+    const el = $('pushMeta');
+    if (!el) return;
+    if (!on || !supported || denied || !meta) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    const parts = [meta.next ? 'Sonraki bildirim: ' + formatWhen(meta.next) : 'Planlı bildirim yok'];
+    if (meta.last?.at) {
+      parts.push('Son gönderim: ' + formatWhen(meta.last.at) +
+        (meta.last.accepted ? ' (iletildi)' : ' (iletilemedi)'));
+    }
+    el.textContent = parts.join(' · ');
+    el.hidden = false;
+  }
   function refresh() {
     const on = enabled();
     const denied = supported && Notification.permission==='denied';
@@ -126,6 +158,7 @@
       on && failed ? 'Bildirimler güncellenemedi. Bağlantını kontrol edip yeniden dene.' :
       on ? 'Bildirimler açık. Uygulama kapalıyken de tamamlamadığın görevleri saatinde hatırlatırız.' :
       'Uygulama kapalıyken de görev saatinde telefonuna bildirim gelsin. Takvim gerekmez.';
+    renderMeta(on, denied);
     button.hidden = !supported || (denied && !on);
     button.disabled = busy;
     button.textContent = on ? 'Bildirimleri kapat' : 'Bildirimleri aç';
@@ -151,6 +184,26 @@
       $('testResult').textContent = 'Sunucuya ulaşılamadı. Tekrar denemek için bildirimleri aç.';
     } finally {busy=false;refresh();}
   }
+  async function loadStatus() {
+    if (!supported || !enabled() || Notification.permission==='denied') return;
+    try {
+      await queue;
+      if (!enabled()) return;
+      const info = await api('/status');
+      if (!enabled()) return;
+      meta = {next:info.next??null,last:info.last??null};
+    } catch (error) {
+      if (error.message==='409') {
+        localStorage.removeItem(flag);
+        meta = null;
+        failed = false;
+        publicKey = null;
+        $('testResult').textContent = 'Aboneliği yenilemek için bildirimleri tekrar aç.';
+        await prepare();
+        return;
+      }
+    } finally {refresh();}
+  }
   async function worker() {
     await navigator.serviceWorker.register('./reminder.js',{scope:'./quest.html',updateViaCache:'none'});
     return navigator.serviceWorker.ready;
@@ -173,16 +226,32 @@
       ]);
       const info = await api('/sync',{subscription:sub.toJSON(),slots,zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
       failed = false;
+      meta = {next:info.next??null,last:meta?.last??null};
       return info;
     } catch (error) {
-      failed = true;
       if (error.message==='missing' || error.message==='409') {
         localStorage.removeItem(flag);
+        meta = null;
+        failed = false;
         $('testResult').textContent = 'Aboneliği yenilemek için bildirimleri tekrar aç.';
         publicKey = null;
         await prepare();
-      } else if (!$('alerts').open) {
-        toast('Bildirim güncellenemedi. Zil simgesinden tekrar dene.');
+      } else if (error.message==='400') {
+        localStorage.removeItem(flag);
+        meta = null;
+        failed = false;
+        publicKey = null;
+        try {
+          const reg = ready ||= await worker();
+          await (await reg.pushManager.getSubscription())?.unsubscribe();
+        } catch { /* Subscription may already be gone. */ }
+        $('testResult').textContent = 'Bu tarayıcının bildirim aboneliği desteklenmiyor. Alternatif olarak takvime aktarabilirsin.';
+        if (!$('alerts').open) toast('Bildirim aboneliği desteklenmiyor.');
+      } else {
+        failed = true;
+        if (!$('alerts').open) {
+          toast('Bildirim güncellenemedi. Zil simgesinden tekrar dene.');
+        }
       }
     } finally {refresh();}
   }
@@ -198,24 +267,44 @@
     try {
       if (enabled()) {
         await queue;
-        await api('/disable');
+        let remoteCleaned = true;
+        try {
+          await api('/disable');
+        } catch {
+          remoteCleaned = false;
+        }
         localStorage.removeItem(flag);
         localStorage.removeItem(tokenKey);
         publicKey = null;
-        const reg = ready ||= await worker();
-        await (await reg.pushManager.getSubscription())?.unsubscribe();
-        await caches.delete('lifequest-notifications');
-        $('testResult').textContent = 'Abonelik silindi.';
+        meta = null;
+        failed = false;
+        try {
+          const reg = ready ||= await worker();
+          await (await reg.pushManager.getSubscription())?.unsubscribe();
+        } catch { /* Subscription may already be gone. */ }
+        try {
+          await caches.delete('lifequest-notifications');
+        } catch { /* Ignore cache cleanup errors. */ }
+        $('testResult').textContent = remoteCleaned
+          ? 'Abonelik silindi.'
+          : 'Sunucuya ulaşılamadı; bu cihazda bildirimler kapatıldı.';
       } else {
         // Subscribe directly inside the tap handler, as required by mobile Safari.
         await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
         localStorage.setItem(flag,'on');
         const result = await update();
-        if (result?.next) $('testResult').textContent = 'Sonraki uyarı · ' +
-          new Date(result.next).toLocaleString('tr-TR',{weekday:'long',hour:'2-digit',minute:'2-digit'});
+        if (result) {
+          $('testResult').textContent = result.next
+            ? 'Bildirimler açıldı.'
+            : 'Bildirimler açıldı. Saatli görev eklediğinde planlanır.';
+        }
       }
     } catch {
-      $('testResult').textContent = 'İşlem tamamlanamadı. Normal bir sekmede internet bağlantını ve bildirim iznini kontrol et.';
+      if (Notification.permission === 'denied') {
+        $('testResult').textContent = '';
+      } else {
+        $('testResult').textContent = 'İşlem tamamlanamadı. Normal bir sekmede internet bağlantını ve bildirim iznini kontrol et.';
+      }
     } finally {busy=false;refresh();}
   };
   $('testAlert').onclick = async () => {
@@ -231,8 +320,15 @@
   };
   window.addEventListener('questsave',update);
   window.addEventListener('online',update);
-  window.addEventListener('storage',e=>{if (e.key===flag) refresh();});
+  window.addEventListener('storage',e=>{
+    if (e.key!==flag) return;
+    if (!enabled()) meta = null;
+    refresh();
+  });
   document.addEventListener('visibilitychange',()=>{if (!document.hidden) update();});
+  if ('serviceWorker' in navigator) {
+    worker().then(reg=>{ready ||= reg;}).catch(()=>{});
+  }
   refresh();
   update();
   if (location.hash === '#bildirimler') {

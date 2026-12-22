@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { nextAlarm } from './schedule.js';
+import { validatePlan } from './validate.js';
 
 const origin = 'https://fisfisiki-rgb.github.io';
 const cors = {
@@ -29,27 +30,6 @@ export default {
     }
   }
 };
-
-function validate(plan) {
-  const {subscription:sub,slots,zone} = plan;
-  const url = new URL(sub.endpoint);
-  const allowed = ['fcm.googleapis.com','web.push.apple.com','updates.push.services.mozilla.com'];
-  if (url.protocol!=='https:' || !allowed.includes(url.hostname) || url.port ||
-      url.username || url.password || sub.endpoint.length>2048 ||
-      !/^[A-Za-z0-9_-]{87}$/.test(sub.keys.p256dh) || !/^[A-Za-z0-9_-]{22}$/.test(sub.keys.auth))
-    throw new Error('Subscription');
-  if (typeof zone!=='string' || zone.length>80 || !Array.isArray(slots) || slots.length>128)
-    throw new Error('Plan');
-  new Intl.DateTimeFormat('en',{timeZone:zone});
-  const times = new Set();
-  for (const [time,skip] of slots) {
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || times.has(time) ||
-      (skip!==null && !/^\d{4}-\d{2}-\d{2}$/.test(skip))) throw new Error('Slot');
-    times.add(time);
-  }
-  slots.sort(([a],[b])=>a<b?-1:1);
-  return {subscription:sub,slots,zone};
-}
 
 async function createVapid() {
   const pair = await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
@@ -89,7 +69,7 @@ export class Device extends DurableObject {
     if (!keys) return response({},409);
     if (path==='/sync') {
       let plan;
-      try {plan = validate(await req.json());} catch {return response({},400);}
+      try {plan = validatePlan(await req.json());} catch {return response({},400);}
       const previous = await db.get('plan');
       if (previous && previous.subscription.endpoint!==plan.subscription.endpoint) return response({},409);
       const next = nextAlarm(plan,Date.now());
@@ -138,8 +118,13 @@ export class Device extends DurableObject {
     const keys = await db.get('keys');
     // Keep tomorrow's reminders even if today's push service is unavailable.
     const next = nextAlarm(plan,now);
-    await db.put('next',next);
-    await db.setAlarm(next.at);
+    if (next) {
+      await db.put('next',next);
+      await db.setAlarm(next.at);
+    } else {
+      await db.delete('next');
+      await db.deleteAlarm();
+    }
     if (now-due.at>=300000) return;
     let accepted = false;
     try {
