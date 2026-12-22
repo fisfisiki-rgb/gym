@@ -442,3 +442,78 @@ code {user-select:all;color:var(--gold)}
   #buyFreeze {grid-column:1/-1;width:100%}
 }
 
+/* Görevler sekmesi: hedef kartı, filtreler, sayaç, notlar, seri rozeti ve hızlı şablonlar */
+#goal.goalCard {display:grid;gap:9px;padding:12px 15px;margin-bottom:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.goalHead {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#goalText {margin-right:auto}
+#goalMeta {font-size:12px;font-weight:650;color:var(--accent);white-space:nowrap}
+#goalBar {height:7px;border-color:#ffffff22}
+#goal.met {border-color:#5a4a2c;background:linear-gradient(120deg,#252024,var(--card));color:var(--gold)}
+#goal.met #goalBar::-webkit-progress-value {background:linear-gradient(#ffe699,#f1b94c)}
+#goal.met #goalBar::-moz-progress-bar {background:var(--gold)}
+#goal.full {border-color:#3a7a63;background:linear-gradient(120deg,#1a302b,var(--card));color:#8ff2ca}
+#goal.full #goalMeta {color:#8ff2ca}
+#goal.full #goalBar::-webkit-progress-value {background:linear-gradient(#9ef7d4,#4dc998)}
+#goal.full #goalBar::-moz-progress-bar {background:#70dfb3}
+
+.filters {display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;margin-bottom:12px}
+.filters::-webkit-scrollbar {display:none}
+.filters button {flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font-size:13px;font-weight:600;gap:6px}
+.filters button i {width:8px;height:8px;border-radius:50%;flex:none}
+.filters button[aria-pressed=true] {border-color:var(--accent);background:#2b2548;color:var(--ink)}
+.filterEmpty {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 20px;border-radius:16px;border:1px dashed var(--line);background:#161627;color:var(--dim);font-size:14px}
+.filterEmpty button {color:var(--accent);font-size:14px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #484363;background:#24213a}
+
+.row {position:relative;overflow:hidden}
+.row.nextUp {border-color:#6857a8;background:linear-gradient(100deg,#252142,var(--card) 55%)}
+.row.overdue time,.row.overdue .schedule svg {color:#ffad85}
+.row.overdue time {font-weight:650}
+.row.pop {animation:taskPop .32s ease-out}
+@keyframes taskPop {0%{transform:scale(1)}40%{transform:scale(1.015);border-color:#70dfb3}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.row.pop{animation:none}}
+.taskNote {font-size:13px;color:#a29fc0;line-height:1.35;overflow-wrap:anywhere}
+.done .taskNote {opacity:.65}
+.nextTag {color:#9de8ff;font-weight:650}
+.onceTag {color:#f8c471;font-weight:600}
+.taskStreak {display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:#31261b;border:1px solid #5c4327;color:var(--gold);font-size:11px;font-weight:700;margin-left:2px}
+
+.stepper {display:inline-flex;align-items:center;gap:2px;margin-right:12px;padding:3px;border-radius:11px;background:#141425;border:1px solid #42405d;flex:none}
+.stepper button {width:30px;height:30px;border-radius:8px;background:#25233d;color:var(--ink);font-size:18px;line-height:1}
+.stepper .stepInc {background:#362d5c;color:#e4daff}
+.stepper .stepVal {min-width:34px;text-align:center;font-size:13px;font-weight:700;color:var(--ink);padding:0 3px}
+.done .stepper {opacity:.75;border-color:#2d4a4f}
+.stepBar {position:absolute;left:0;right:0;bottom:0;height:3px;background:#121222;pointer-events:none}
+.stepBar::after {content:"";display:block;height:100%;width:var(--pct,0%);background:linear-gradient(90deg,#8b6af5,#70dfb3);transition:width .25s ease}
+
+.unskipBtn {min-height:34px;padding:0 11px;margin-right:4px;border-radius:9px;border:1px solid #4d476c;background:#24213b;color:var(--accent);font-size:13px;white-space:nowrap;flex:none}
+.row.skipped {border-style:dashed}
+
+.templateRow {display:grid;gap:7px;margin-bottom:15px}
+.templateRow>span {font-size:12px;font-weight:650;color:var(--dim)}
+#taskTemplates {display:flex;flex-wrap:wrap;gap:6px}
+#taskTemplates button {font-size:12px;font-weight:650;color:#dcd2ff;border:1px solid #484363;background:#24213a;padding:6px 10px;border-radius:999px;min-height:32px}
+.noteField {margin:14px 0}
+.modeSwitch {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}
+.modeSwitch label {position:relative;display:grid;place-items:center;height:42px;cursor:pointer;color:var(--dim);font-size:14px}
+.modeSwitch input {appearance:none;position:absolute;inset:0;margin:0;cursor:pointer;border-radius:10px;border:1px solid #454461}
+.modeSwitch input:checked {border:2px solid var(--accent);background:#b9a3ff22}
+.modeSwitch label:has(:checked) {color:var(--ink)}
+.timeField {margin:0 0 14px}
+#editor .fields {margin:0 0 12px}
+.skipAction {color:var(--accent);font-size:14px;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid #484363;background:#24213a}
+#editor .actions {flex-wrap:wrap;gap:10px}
+
+@media(hover:hover){
+  .filters button:hover,#taskTemplates button:hover,.unskipBtn:hover,.skipAction:hover {border-color:var(--accent);color:var(--ink)}
+  .stepper button:hover:not(:disabled) {background:#443970}
+}
+@media(max-width:650px){
+  #goal.goalCard {padding:10px 12px;font-size:13px}
+  .taskNote {font-size:12px}
+  .row:has(.stepper:not([hidden])) {flex-wrap:wrap}
+  .row:has(.stepper:not([hidden])) .stepper {order:4;width:calc(100% - 26px);margin:0 13px 12px;justify-content:space-between;padding:4px 6px}
+  .row:has(.stepper:not([hidden])) .stepper button {width:42px;height:32px}
+  .unskipBtn {padding:0 9px;font-size:12px;min-height:32px}
+}
+
+
