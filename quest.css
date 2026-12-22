@@ -377,7 +377,7 @@ code {user-select:all;color:var(--gold)}
 .specialCard p {font-size:12px;line-height:1.45;margin-top:2px}
 #freezeStock {color:var(--gold);font-weight:650}
 #buyFreeze {color:var(--gold);min-height:38px;padding:0 12px;border-radius:9px;background:#39302d;white-space:nowrap;font-size:14px}
-.cosmeticItem canvas.armor {width:32px}
+.cosmeticItem canvas.armor {width:46px;margin:0;padding:0;border:0;border-radius:0;background:none}
 .cosmeticItem canvas.scene {width:46px;border-radius:6px}
 .cosmeticItem span {font-size:14px}
 .item button.iconAction {background:none;color:var(--dim);min-width:30px;padding:0 4px;font-size:18px}
