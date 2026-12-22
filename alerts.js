@@ -75,18 +75,19 @@
   $('bell').onclick = () => {
     $('instructions').open = false;
     $('testResult').textContent = '';
-    $('alertList').replaceChildren(...state.tasks.map(task=>{
+    const timed = state.tasks.filter(task=>task.time);
+    $('alertList').replaceChildren(...timed.map(task=>{
       const row = document.createElement('label');
       const input = document.createElement('input');
       input.type = 'checkbox';
-      input.checked = true;
+      input.checked = task.notify !== false;
       input.value = task.id;
       const time = document.createElement('time');
       time.textContent = task.days ? repeatText(task) + ' ' + task.time : task.time;
       row.append(input,task.name,time);
       return row;
     }));
-    if (!state.tasks.length) $('alertList').textContent = 'Önce bir görev ekle.';
+    if (!timed.length) $('alertList').textContent = 'Önce saatli bir görev ekle.';
     $('alertList').onchange();
     refresh();
     prepare();
@@ -221,9 +222,11 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
-      const tasks = state.tasks.map(({id,name,time,gold,days})=>({
-        id,name,time,gold,days,done:state.days[date]?.[id]?date:null
-      }));
+      const tasks = state.tasks
+        .filter(t=>t.time && t.notify!==false)
+        .map(({id,name,time,gold,days})=>({
+          id,name,time,gold,days,done:state.days[date]?.[id]?date:null
+        }));
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');
       await cache.put('./push-labels',Response.json(tasks));

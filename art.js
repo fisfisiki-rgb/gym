@@ -9,6 +9,7 @@ const pixelArt = (() => {
   };
   const sprites = {
     heart:['..rrr...rrr..','.rpppr.rrrrr.','rpwwprrrrrrrr','rpwprrrrrrrrr','rprrrrrrrrrrr','rrrrrrrrrrrrd','.rrrrrrrrrrd.','..rrrrrrrrd..','...rrrrrrd...','....rrrrd....','.....rrd.....','......d......','.............'],
+    shield:['.............','..cccccccccc.','.cwwccccccct.','.cwccccccctt.','.cwccwcccctt.','.cwccwwccctt.','.cwccwcccctt.','..cccccccct..','..ccccccccu..','...ccccccu...','....ccccu....','.....ccu.....','......u......'],
     bolt:['.......yyyo..','......yyyo...','.....yyyo....','....yyyo.....','...yyyo......','..yyyyyyyyyo.','.oooooooooo..','.....oyyyo...','....oyyyo....','...oyyyo.....','..oyyo.......','.oyo.........','.o...........'],
     jewel:['.............','...mmmmmmm...','..mllmlvvlm..','.mlvmlmlvvlm.','mmmmmmlmmmmmm','fllvlmmmlvvvf','.flvlmmlvvvf.','..flvmlvvvf..','...flmlvvf...','....fmlvf....','.....flf.....','......f......','.............'],
     coin:[
@@ -112,11 +113,25 @@ const pixelArt = (() => {
       wall:['#251424','#96403a','#150b18','#130a16','#ffc23d'],keep:['#1f1120','#ffb52e'],flag:['#0f0812','#ffb52e'],
       near:['#2c1221','#632833'],trees:['#1d0e1b','#220f1f','#0f070f','#130914','#170b17'],
       ground:['#120912','#2b1521','#3d1d24','#64302a','#ea6a2c','#8a3b2a','#ffb52e','#ff6f2c','#46212c'],
-      volcano:['#33152a','#7a2f33','#ffd34f','#f0591f'],specks:['#ffb550',70]}
+      volcano:['#33152a','#7a2f33','#ffd34f','#f0591f'],specks:['#ffb550',70]},
+    aurora:{sky:['#060d24','#0a1938','#0e2c52','#154a68','#1e7076','#32958a'],star:'#f4fffa',flare:'#b9ffe8aa',
+      glow:['#69ffca66','#69ffca00'],sun:['#f0fff8','#b8f5e0'],cloud:['#315b7844','#68b8b055','#4c969c55'],
+      far:['#1b3559','#4ca09d'],mid:['#142848','#31757c'],lake:['#1d5568','#6bf4c8','#b794ff'],
+      wall:['#182a4c','#5db0b8','#111e39','#0f1a33','#a8ffdf'],keep:['#142342','#a8ffdf'],flag:['#0d1830','#70ffd0'],
+      near:['#11203c','#2e5c78'],trees:['#0c1a32','#10213c','#071122','#0a162b','#0c1931'],cap:'#b8f8eb',
+      ground:['#081224','#142846','#1b4f62','#2e867c','#6ce6b8','#3da68e','#9efce0','#d4b5ff','#1e3758'],
+      aurora:['#54ffbe66','#8e7dff55','#7afff044'],specks:['#b2ffe6',65]},
+    sakura:{sky:['#160f30','#2b1b52','#4b2a72','#7e448e','#bf6fa3','#f4a6be'],star:'#fff6fb',flare:'#ffd7eeaa',
+      glow:['#ffe4f588','#ffb8df00'],sun:['#fff8fc','#ffdcee'],cloud:['#8a528a55','#e89bc077','#d98bb266'],
+      far:['#482d68','#b06ea2'],mid:['#332152','#80508c'],lake:['#5c3d7a','#f4a9cb','#ffe4f2'],
+      wall:['#2f1f4c','#d28eb8','#5e2c5d','#482048','#ffdf91'],keep:['#2a1b45','#ffdf91'],flag:['#201336','#ff77a8'],
+      near:['#291c44','#69427c'],trees:['#e68bb2','#f4a7c8','#b55884','#d475a0','#eb96bc'],blossom:'#ffe0ee',
+      ground:['#18112b','#302045','#2c4a52','#4b8c76','#96d68c','#5cb07c','#ffb3d4','#ffe49e','#48305e'],
+      craters:'#e8c6dc',specks:['#ffc7e0',95]}
   };
   function landscape(canvas,scene='dusk',tier=null) {
     const ctx=canvas.getContext('2d');
-    const c=scenes[scene];
+    const c=scenes[scene] || scenes.dusk;
     let seed=7385;
     function rand(n) {
       seed=seed*16807%2147483647;
@@ -130,6 +145,12 @@ const pixelArt = (() => {
     const sky=ctx.createLinearGradient(0,0,0,75);
     c.sky.forEach((color,i)=>sky.addColorStop(i/5,color));
     rect(0,0,384,96,sky);
+    if (c.aurora) for(let x=0;x<384;x+=2){
+      const y=11+Math.round(Math.sin(x/26)*7+Math.cos(x/14)*3);
+      rect(x,y,2,18,c.aurora[0]);
+      rect(x,y+5,2,13,c.aurora[1]);
+      rect(x,y+12,2,8,c.aurora[2]);
+    }
     for(let i=0;i<135;i++){
       const x=rand(384),y=rand(38);
       if(i%13===0) {rect(x-1,y,3,1,c.flare);rect(x,y-1,1,3,c.flare)}
@@ -269,11 +290,13 @@ const pixelArt = (() => {
       {a:'y',s:'o',n:'b',r:'g',d:'j',o:'h',c:'w'},
       {a:'l',s:'v',n:'f',r:'c',d:'u',o:'t',c:'y'},
       {a:'r',s:'d',n:'q',r:'o',d:'b',o:'y',c:'y'},
-      {a:'i',s:'x',n:'z',r:'v',d:'f',o:'l',c:'r',b:'z'}
-    ][tier];
+      {a:'i',s:'x',n:'z',r:'v',d:'f',o:'l',c:'r',b:'z'},
+      {a:'g',s:'h',n:'j',r:'y',d:'o',o:'w',c:'y',b:'j'},
+      {a:'w',s:'y',n:'o',r:'r',d:'d',o:'p',c:'c',b:'d'}
+    ][tier] || {};
     paint(ctx,rows.map(row=>row.replace(/[a-z]/g,key=>swaps[key]||key)),x,y);
     if (tier>=1) paint(ctx,['..w..','.wcw.','..w..'],x+27,y+14);
-    if (tier===2 || tier===3) paint(ctx,['y...y...y','yy.yyy.yy','oyyyyyyyo','ooyoroyoo'],x+11,y+3);
+    if (tier===2 || tier===3 || tier===7) paint(ctx,['y...y...y','yy.yyy.yy','oyyyyyyyo','ooyoroyoo'],x+11,y+3);
     if (tier===3) paint(ctx,['..m....','..am...','...wam.','ma.wwam','.mawwa.','..mawa.','...maa.','....mm.'],x+3,y+6);
     if (tier===4) {
       paint(ctx,['w....','wy...','wyo..','.yoo.','..ood'],x+6,y+4);
@@ -282,6 +305,13 @@ const pixelArt = (() => {
     if (tier===5) {
       paint(ctx,['r...r...r','rx.xrx.xr','xxxxxxxxx','.xrxrxrx.'],x+11,y+3);
       paint(ctx,['f.......','ff.f....','fvffvf..','.fvvvvf.','.ffvffvf','..fvf.ff','..ff...f','...f....'],x+1,y+5);
+    }
+    if (tier===6) {
+      paint(ctx,['..g...g..','.ggh.hgg.','..hjjjh..'],x+11,y+4);
+      paint(ctx,['.g.','gyg','.g.'],x+27,y+14);
+    }
+    if (tier===7) {
+      paint(ctx,['..y....','..wy...','...ywy.','yw.wwyw','.ywwyw.','..ywy..','...yy..'],x+3,y+6);
     }
   }
   function portrait(canvas,tier) {

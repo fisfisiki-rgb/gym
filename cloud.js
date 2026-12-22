@@ -147,7 +147,8 @@
   function describe(data) {
     const count = Object.values(data.days).reduce((n,d)=>n+Object.keys(d).length,0);
     const today = data.tasks.filter(t=>data.days[dayKey()]?.[t.id]).map(t=>t.name);
-    const earned = Object.values(data.days).reduce((n,d)=>n+Object.values(d).reduce((a,b)=>a+b,0),0);
+    const earned = Object.values(data.days).reduce((n,d)=>n+Object.values(d).reduce((a,b)=>a+b,0),0) +
+      Object.values(data.bonuses||{}).reduce((n,b)=>n+(b?.gold||0),0);
     const gold = data.purchases.reduce((n,p)=>n-p.gold,earned);
     const completed = today.length ? 'Bugün tamamlananlar · '+today.slice(0,4).join(', ')+(today.length>4?'…':'') : 'Bugün tamamlanan görev yok';
     return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.';
@@ -248,16 +249,18 @@
     const tasks = raw.tasks.map(t=>{
       if (!isObject(t) || !safeId(t.id) || taskIds.has(t.id)) throw new Error('invalid');
       const name = typeof t.name==='string' ? t.name.trim() : '';
-      if (!name || name.length>60 || typeof t.time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time))
+      const time = t.time == null ? '' : t.time;
+      if (!name || name.length>60 || typeof time!=='string' || (time!=='' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)))
         throw new Error('invalid');
       const gold = Number(t.gold);
       if (!Number.isInteger(gold) || gold<1 || gold>999) throw new Error('invalid');
       taskIds.add(t.id);
       const task = {
-        id:t.id, name, time:t.time, gold,
+        id:t.id, name, time, gold,
         icon:typeof t.icon==='string' && Object.hasOwn(symbols,t.icon) ? t.icon : 'water',
         required:Boolean(t.required)
       };
+      if (time && t.notify === false) task.notify = false;
       if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
       if (typeof t.effort==='string' && Object.hasOwn(efforts,t.effort)) task.effort = t.effort;
       if (validDate(t.created)) task.created = t.created;
@@ -297,7 +300,13 @@
       const gold = Number(p.gold);
       if (!name || name.length>60 || !Number.isFinite(gold) || gold<=0 || !validDate(p.date))
         throw new Error('invalid');
-      return {id:safeId(p.id) ? p.id : makeId(), name, gold, date:p.date};
+      const item = {id:safeId(p.id) ? p.id : makeId(), name, gold, date:p.date};
+      if (p.used === false) item.used = false;
+      else if (p.used === true) item.used = true;
+      if (validDate(p.usedDate)) item.usedDate = p.usedDate;
+      if (p.kind === 'freeze' || p.kind === 'cosmetic') item.kind = p.kind;
+      if (safeId(p.rewardId)) item.rewardId = p.rewardId;
+      return item;
     });
     let kept;
     if (raw.kept == null) {
@@ -305,7 +314,7 @@
     } else if (isObject(raw.kept)) {
       kept = {};
       for (const [date,val] of Object.entries(raw.kept)) {
-        if (validDate(date) && val) kept[date] = val==='free' ? 'free' : true;
+        if (validDate(date) && val) kept[date] = val==='free' ? 'free' : val==='frozen' ? 'frozen' : true;
       }
     } else {
       throw new Error('invalid');
@@ -344,11 +353,23 @@
         };
       }
     }
+    const bonuses = {};
+    if (isObject(raw.bonuses)) {
+      for (const [date,b] of Object.entries(raw.bonuses)) {
+        if (!validDate(date) || !isObject(b)) continue;
+        const g = Number(b.gold), x = Number(b.xp);
+        if (Number.isInteger(g) && g>0 && g<=500 && Number.isInteger(x) && x>0 && x<=500)
+          bonuses[date] = {gold:g, xp:x};
+      }
+    }
+    const shopIds = new Set(['armor','scene'].flatMap(k=>collection[k].filter(i=>i.price).map(i=>i.id)));
+    const owned = Array.isArray(raw.owned) ? [...new Set(raw.owned.filter(id=>shopIds.has(id)))] : [];
+    const freezes = Number.isInteger(raw.freezes) && raw.freezes>=0 ? Math.min(MAX_FREEZES, raw.freezes) : 0;
     const look = {};
-    for (const kind of ['armor','scene'])
+    for (const kind of ['armor','scene','title'])
       if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
-    const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, look};
+    const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, owned, freezes, look};
     if (validDate(raw.seen)) data.seen = raw.seen;
     return withSkills(data);
   }

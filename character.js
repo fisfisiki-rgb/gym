@@ -7,21 +7,25 @@ const skills = {
   money: ['Finans','coin','#ffe27c','Birikim yap'],
   charm: ['Karizma','jewel','#d5abff','Bir arkadaşını ara']
 };
-// Everything a level can open. The order inside each list follows the level.
+// Everything a level or shop purchase can open.
 const collection = {
   armor: [
     {id:'steel',level:1,name:'Çelik Şövalye'},{id:'ice',level:3,name:'Buz Şövalyesi'},
     {id:'gold',level:5,name:'Altın Muhafız'},{id:'star',level:10,name:'Yıldız Şampiyonu'},
-    {id:'flame',level:15,name:'Kor Şövalyesi'},{id:'shadow',level:25,name:'Gölge Lordu'}
+    {id:'flame',level:15,name:'Kor Şövalyesi'},{id:'shadow',level:25,name:'Gölge Lordu'},
+    {id:'emerald',price:150,name:'Zümrüt Şövalye'},{id:'royal',price:300,name:'Kraliyet Şövalyesi'}
   ],
   scene: [
     {id:'dusk',level:1,name:'Gün Batımı'},{id:'night',level:4,name:'Yıldızlı Gece'},
     {id:'snow',level:7,name:'Kar Vadisi'},{id:'spring',level:12,name:'Bahar Sabahı'},
-    {id:'ember',level:20,name:'Yanardağ'}
+    {id:'ember',level:20,name:'Yanardağ'},
+    {id:'aurora',price:180,name:'Kuzey Işıkları'},{id:'sakura',price:260,name:'Ay Bahçesi'}
   ],
   title: [
-    {level:1,name:'Çırak'},{level:2,name:'Gezgin'},{level:6,name:'Kâşif'},{level:9,name:'Kahraman'},
-    {level:14,name:'Usta'},{level:18,name:'Efsane'},{level:30,name:'Ölümsüz'}
+    {id:'apprentice',level:1,name:'Çırak'},{id:'wanderer',level:2,name:'Gezgin'},
+    {id:'explorer',level:6,name:'Kâşif'},{id:'hero',level:9,name:'Kahraman'},
+    {id:'master',level:14,name:'Usta'},{id:'legend',level:18,name:'Efsane'},
+    {id:'immortal',level:30,name:'Ölümsüz'}
   ]
 };
 const kinds = {armor:'zırh', scene:'manzara', title:'unvan'};
@@ -39,6 +43,9 @@ function withSkills(data) {
   data.look ??= {};
   data.earnedXP ??= {};
   data.archive ??= {};
+  data.bonuses ??= {};
+  data.owned ??= [];
+  data.freezes ??= 0;
   const assigned = {water:'health',walk:'health',creatine:'power',gym:'power',book:'mind'};
   const icons = {water:'health',shoes:'health',book:'mind',gym:'power',potion:'power'};
   for (const task of data.tasks) {
@@ -64,10 +71,14 @@ function skillTotals() {
   return xp;
 }
 
-// Wear the picked item. Without a valid pick, the newest unlocked one is shown.
+function isUnlocked(item, level) {
+  return item.price ? state.owned.includes(item.id) : item.level <= level;
+}
+// Wear the picked item. Without a valid pick, the newest level-unlocked one is shown.
 function wearing(kind, level) {
-  const open = collection[kind].filter(item=>item.level<=level);
-  return open.find(item=>item.id && item.id===state.look[kind]) || open.at(-1);
+  const open = collection[kind].filter(item=>isUnlocked(item,level));
+  return open.find(item=>item.id && item.id===state.look[kind]) ||
+    open.filter(item=>!item.price).at(-1) || open[0];
 }
 const tierOf = armor => collection.armor.indexOf(armor);
 // Return what a new best level opens and put it on. Regained levels stay silent.
@@ -78,7 +89,7 @@ function unlock(level) {
   const items = [];
   for (const kind of Object.keys(kinds)) {
     for (const item of collection[kind]) {
-      if (item.level <= best || item.level > level) continue;
+      if (item.price || item.level <= best || item.level > level) continue;
       delete state.look[kind];
       items.push({kind,...item});
     }
@@ -105,6 +116,22 @@ function celebrate(items) {
   }));
   $('unlock').showModal();
 }
+function buyCosmetic(kind, item) {
+  if (state.owned.includes(item.id)) return;
+  if (totals().gold < item.price) {
+    toast(item.price + ' altın gerekli.');
+    return;
+  }
+  ask(item.name, item.price + ' altın harcayıp bu ' + kinds[kind] + ' görünümünü açmak istiyor musun?', 'Satın al', () => {
+    if (totals().gold < item.price || state.owned.includes(item.id)) return;
+    state.owned.push(item.id);
+    state.look[kind] = item.id;
+    state.purchases.push({id:makeId(), name:'Koleksiyon · ' + item.name, gold:item.price, date:dayKey(), kind:'cosmetic', used:true});
+    if ($('shop').open) $('shop').close();
+    save();
+    toast(item.name + ' açıldı! −' + item.price + ' altın');
+  });
+}
 const cards = [];
 for (const kind of ['armor','scene']) {
   for (const item of collection[kind]) {
@@ -119,6 +146,7 @@ for (const kind of ['armor','scene']) {
     const status = document.createElement('small');
     card.append(canvas,name,status);
     card.onclick = () => {
+      if (item.price && !state.owned.includes(item.id)) return buyCosmetic(kind,item);
       state.look[kind] = item.id;
       save();
     };
@@ -126,27 +154,50 @@ for (const kind of ['armor','scene']) {
     cards.push({kind,item,card,status});
   }
 }
+const titleButtons = [];
+for (const item of collection.title) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  const name = document.createElement('b');
+  name.textContent = item.name;
+  const status = document.createElement('small');
+  button.append(name,status);
+  button.onclick = () => {
+    state.look.title = item.id;
+    save();
+  };
+  document.getElementById('titleList').append(button);
+  titleButtons.push({item,button,status});
+}
 
 let dressed = '';
 function renderCharacter(level) {
   state.look.best = Math.max(state.look.best || 1, level);
-  const armor = wearing('armor',level), scene = wearing('scene',level);
+  const armor = wearing('armor',level), scene = wearing('scene',level), title = wearing('title',level);
   const look = armor.id + scene.id;
   if (look!==dressed) {
     pixelArt.landscape($('scene'),scene.id,tierOf(armor));
     pixelArt.portrait($('portrait'),tierOf(armor));
     dressed = look;
   }
-  $('armorLevel').textContent = 'Seviye ' + level + ' · ' + wearing('title',level).name;
+  $('armorLevel').textContent = 'Seviye ' + level + ' · ' + title.name;
   $('charTitle').textContent = armor.name;
   const next = Object.keys(kinds).flatMap(kind=>collection[kind].map(item=>({kind,...item})))
-    .filter(item=>item.level>level).sort((a,b)=>a.level-b.level)[0];
-  $('upgrade').textContent = next ? next.level+'. seviyede açılacak '+kinds[next.kind]+': '+next.name : 'Bütün ödülleri açtın!';
+    .filter(item=>!item.price && item.level>level).sort((a,b)=>a.level-b.level)[0];
+  $('upgrade').textContent = next ? next.level+'. seviyede açılacak '+kinds[next.kind]+': '+next.name : 'Tüm seviye ödüllerini açtın!';
   for (const {kind,item,card,status} of cards) {
-    const open = item.level<=level, on = item===(kind==='armor' ? armor : scene);
-    card.disabled = !open;
+    const open = isUnlocked(item,level), on = item===(kind==='armor' ? armor : scene);
+    card.disabled = !open && !item.price;
+    card.classList.toggle('locked',!open);
     card.setAttribute('aria-pressed',on);
-    status.textContent = on ? 'Kullanılıyor' : open ? 'Seç' : 'Seviye '+item.level;
+    status.textContent = on ? 'Kullanılıyor' : open ? 'Seç' :
+      item.price ? item.price + ' altın' : 'Seviye ' + item.level;
+  }
+  for (const {item,button,status} of titleButtons) {
+    const open = item.level <= level, on = item === title;
+    button.disabled = !open;
+    button.setAttribute('aria-pressed',on);
+    status.textContent = on ? 'Seçili' : open ? 'Seç' : 'Sv. ' + item.level;
   }
   const skillXP = skillTotals();
   $('abilities').replaceChildren(...Object.entries(skills).map(([key,[name,icon,color,example]])=>{
@@ -175,12 +226,13 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#karakter','#bulut'].includes(location.hash) ? location.hash : '#gorevler';
+  const tab = ['#karakter','#gecmis','#bulut'].includes(location.hash) ? location.hash : '#gorevler';
   document.querySelectorAll('.pages a').forEach(a=>{
     if (a.hash===tab) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
   document.getElementById('character').hidden = tab!=='#karakter';
+  document.getElementById('historyPage').hidden = tab!=='#gecmis';
   document.getElementById('cloudPage').hidden = tab!=='#bulut';
   document.getElementById('daily').hidden = tab!=='#gorevler';
   if (tab!=='#bulut') {
