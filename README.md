@@ -5,7 +5,7 @@
 SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken saatini, simgesini ve kaç altın kazandıracağını seç. [Bildirimler](https://fisfisiki-rgb.github.io/gym/quest.html#bildirimler) için zil simgesine dokun.
 
 - Tamamladığın her görevden altın ve 10 XP kazanırsın. Her 100 XP'de bir seviye atlarsın.
-- Yerel saatle gece yarısında kutular sıfırlanır. Her gün en az bir görev tamamlayarak serini sürdürebilirsin.
+- Yerel saatle gece yarısında kutular sıfırlanır. Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla. Görev düzenlerken **Seri için zorunlu** seçeneğini işaretlersen seri yalnızca zorunlu görevlerin tamamlanmasına bakar.
 - Dükkânda kendi ödüllerini oluşturup altın harcayabilirsin. Tikini geri aldığında o görevin altını ve XP'si geri alınır. Bunun için yeterli altın gerekir.
 
 Görev adları, ödüller ve oyun ilerlemesi kullandığın tarayıcıda saklanır. Cihazlar arasında eşitlenmez. Site verilerini silersen ilerlemen de silinir.

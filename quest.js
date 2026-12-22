@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'lifequest.v1';
 const XP_PER_TASK = 10;
 const XP_PER_LEVEL = 100;
+const STREAK_PERCENT = 60;
 const symbols = {water:'Su', shoes:'Ayakkabı', potion:'İksir', gym:'Ağırlık', book:'Kitap', moon:'Ay'};
 const makeId = () => crypto.randomUUID();
 function initialState() {
@@ -19,6 +20,7 @@ function initialState() {
       {id:'film', name:'Film gecesi', gold:75}
     ],
     days: {},
+    kept: {},
     purchases: []
   };
 }
@@ -27,12 +29,28 @@ function initialState() {
 function dayKey(date = new Date()) {
   return [date.getFullYear(), date.getMonth()+1, date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 }
+// Required tasks decide the day on their own. Without any, a share of the list does.
+function dayGoal() {
+  const awards = state.days[day] || {};
+  const required = state.tasks.filter(t=>t.required);
+  const pool = required.length ? required : state.tasks;
+  const need = required.length || Math.ceil(pool.length * STREAK_PERCENT / 100);
+  const left = Math.max(0,need - pool.filter(t=>awards[t.id]).length);
+  return {left, required:required.length > 0, met:need > 0 && !left};
+}
+// Store the verdict while the day is live. Later task edits never rewrite an old streak.
+function recordDay() {
+  if (day !== dayKey()) return;
+  if (dayGoal().met) state.kept[day] = true;
+  else delete state.kept[day];
+}
 function streak() {
   const date = new Date();
   let count = 0;
   const previous = () => date.setDate(date.getDate()-1);
-  if (!state.days[dayKey(date)]) previous();
-  while (state.days[dayKey(date)]) {
+  const kept = () => dayKey(date) === day ? dayGoal().met : state.kept[dayKey(date)];
+  if (!kept()) previous();
+  while (kept()) {
     count++;
     previous();
   }
@@ -40,7 +58,12 @@ function streak() {
 }
 function load() {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || initialState();
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (!saved) return initialState();
+    // Days finished before the streak goal existed counted with a single task.
+    saved.kept ??= Object.fromEntries(Object.keys(saved.days)
+      .filter(date=>date < dayKey()).map(date=>[date,true]));
+    return saved;
   } catch {
     $('storageError').hidden = false;
     return initialState();
@@ -49,6 +72,7 @@ function load() {
 let state = load();
 let day = dayKey();
 function save() {
+  recordDay();
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     $('storageError').hidden = true;
@@ -87,6 +111,7 @@ function toggle(task) {
   }
   const awards = state.days[day] ??= {};
   const before = totals();
+  const counted = dayGoal().met;
   let message;
   if (awards[task.id]) {
     const amount = awards[task.id];
@@ -102,7 +127,8 @@ function toggle(task) {
     awards[task.id] = task.gold;
     const level = totals().level;
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
-      '+' + task.gold + ' altın · +' + XP_PER_TASK + ' XP';
+      '+' + task.gold + ' altın · +' + XP_PER_TASK + ' XP' +
+      (!counted && dayGoal().met ? ' · Seriye sayıldı' : '');
   }
   save();
   toast(message);
@@ -113,12 +139,13 @@ function taskRow(task, earned) {
   row.classList.toggle('done', Boolean(earned));
   row.querySelector('strong').textContent = task.name;
   row.querySelector('time').textContent = task.time;
+  row.querySelector('.must').hidden = !task.required;
   row.querySelector('b').textContent = '+' + (earned || task.gold);
   pixelArt.icon(row.querySelector('label canvas'), task.icon);
   pixelArt.icon(row.querySelector('.reward canvas'), 'coin');
   const checkbox = row.querySelector('input');
   checkbox.checked = Boolean(earned);
-  checkbox.setAttribute('aria-label', task.name + ', ' + task.time);
+  checkbox.setAttribute('aria-label', task.name + ', ' + task.time + (task.required ? ', zorunlu' : ''));
   checkbox.onchange = () => {
     toggle(task);
     const index = state.tasks.indexOf(task);
@@ -138,6 +165,11 @@ function render() {
   $('bar').max = XP_PER_LEVEL;
   $('bar').value = xp;
   $('streak').textContent = streak() + ' günlük seri';
+  const goal = dayGoal();
+  $('goal').hidden = !state.tasks.length;
+  $('goal').classList.toggle('met',goal.met);
+  $('goalText').textContent = goal.met ? 'Bugün seriye sayıldı' :
+    'Seri için bugün ' + goal.left + (goal.required ? ' zorunlu' : '') + ' görev daha';
   $('today').dateTime = day;
   $('today').textContent = new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   const awards = state.days[day] || {};
@@ -182,6 +214,7 @@ function openEditor(task) {
   $('taskTime').value = task?.time ?? '17:00';
   $('taskGold').value = task?.gold ?? 10;
   $('taskForm').elements.icon.value = task?.icon ?? 'water';
+  $('taskRequired').checked = Boolean(task?.required);
   $('remove').hidden = !task;
   $('repeat').textContent = task && state.days[day]?.[task.id]
     ? 'Bugünkü ödülünü aldın. Yeni tutar bir sonraki tamamlamada geçerli.'
@@ -195,7 +228,7 @@ $('taskForm').onsubmit = event => {
   if (!name) return $('taskName').focus();
   const task = editing || {id:makeId()};
   Object.assign(task,{name,time:$('taskTime').value,gold:$('taskGold').valueAsNumber,
-    icon:$('taskForm').elements.icon.value});
+    icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked});
   if (!editing) state.tasks.push(task);
   $('editor').close();
   save();

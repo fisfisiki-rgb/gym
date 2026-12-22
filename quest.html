@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=3">
+  <link rel="stylesheet" href="quest.css?v=4">
 </head>
 <body>
   <header>
@@ -50,6 +50,7 @@
           <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Görev ekle</button>
         </div>
       </div>
+      <p id="goal"><canvas data-art="fire" aria-hidden="true"></canvas><span id="goalText"></span></p>
       <div id="tasks"></div>
       <p id="note"></p>
     </section>
@@ -64,7 +65,7 @@
           <strong></strong>
           <span class="schedule">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time></time><span>·</span>Her gün
+            <time></time><span>·</span>Her gün<span class="must" hidden>· Zorunlu</span>
           </span>
         </span>
       </label>
@@ -111,6 +112,8 @@
         <label>Altın ödülü<input id="taskGold" type="number" inputmode="numeric" required min="1" max="999"></label>
       </div>
       <fieldset><legend>Simge</legend><div id="symbols"></div></fieldset>
+      <label class="check"><input id="taskRequired" type="checkbox" aria-describedby="requiredHint">Seri için zorunlu</label>
+      <p id="requiredHint">Zorunlu görev varsa seri yalnızca onlara bakar. Hiç yoksa görevlerin en az %60’ı yeter.</p>
       <p id="repeat"></p>
       <div class="actions"><button class="danger" id="remove" type="button">Görevi sil</button><button class="primary">Kaydet</button></div>
     </form>
@@ -135,7 +138,7 @@
   </dialog>
   <div id="toast" role="status"></div>
   <script src="art.js"></script>
-  <script src="quest.js?v=3"></script>
+  <script src="quest.js?v=4"></script>
   <script src="alerts.js?v=3"></script>
 </body>
 </html>

@@ -194,3 +194,11 @@ summary {cursor:pointer;padding:6px 0}
 #calendarOption {margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
 #calendarOption>summary {font-weight:600;color:var(--accent);margin-bottom:6px}
 #testResult {color:var(--gold)}
+
+#goal {display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--dim)}
+#goal canvas {width:20px;filter:grayscale(1);opacity:.7}
+#goal.met {color:var(--gold)}
+#goal.met canvas {filter:none;opacity:1}
+.must {color:var(--accent);font-weight:650}
+dialog .check {display:flex;align-items:center;gap:10px;cursor:pointer}
+#requiredHint {margin:6px 0 14px;font-size:13px}
