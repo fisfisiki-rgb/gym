@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=10">
+  <link rel="stylesheet" href="quest.css?v=11">
 </head>
 <body>
   <header>
@@ -56,7 +56,15 @@
           <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Görev ekle</button>
         </div>
       </div>
-      <p id="goal"><canvas data-art="fire" aria-hidden="true"></canvas><span id="goalText"></span></p>
+      <div id="goal" class="goalCard">
+        <div class="goalHead">
+          <canvas data-art="fire" aria-hidden="true"></canvas>
+          <span id="goalText"></span>
+          <small id="goalMeta"></small>
+        </div>
+        <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
+      </div>
+      <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
       <div id="tasks"></div>
       <p id="note"></p>
       <details id="later" hidden>
@@ -191,17 +199,24 @@
         <canvas aria-hidden="true"></canvas>
         <span class="details">
           <strong></strong>
+          <span class="taskNote" hidden></span>
           <span class="schedule">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time></time><span>·</span><span class="skillTag"></span><span class="repeat" hidden></span><span class="mutedTag" hidden>· Sessiz</span><span class="must" hidden>· Zorunlu</span>
+            <time></time><span>·</span><span class="skillTag"></span><span class="repeat" hidden></span><span class="mutedTag" hidden>· Sessiz</span><span class="must" hidden>· Zorunlu</span><span class="nextTag" hidden>· Sıradaki</span><span class="taskStreak" hidden></span>
           </span>
         </span>
       </label>
+      <div class="stepper" hidden>
+        <button type="button" class="stepDec">−</button>
+        <span class="stepVal"></span>
+        <button type="button" class="stepInc">+</button>
+      </div>
       <span class="gain">
         <span class="reward"><canvas data-art="coin" aria-hidden="true"></canvas><b></b><span class="sr">altın</span></span>
         <small class="xpTag"></small>
       </span>
       <button class="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-1L21 6a2 2 0 0 0-4-4L4 15z"/></svg></button>
+      <span class="stepBar" hidden></span>
     </div>
   </template>
   <dialog id="alerts" aria-labelledby="alertTitle">
@@ -238,21 +253,34 @@
   <dialog id="editor" aria-labelledby="editTitle">
     <form id="taskForm">
       <div class="modalHead"><h2 id="editTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <div id="templateRow" class="templateRow">
+        <span>Hızlı şablon</span>
+        <div id="taskTemplates"></div>
+      </div>
       <label>Görev adı<input id="taskName" required maxlength="60" placeholder="Örn. 15 dakika kitap oku" autocomplete="off"></label>
+      <label class="noteField">Kısa not (opsiyonel)<input id="taskNote" maxlength="120" placeholder="Örn. Telefonu sessize al" autocomplete="off"></label>
+      <fieldset>
+        <legend>Görev türü</legend>
+        <div id="taskModes" class="modeSwitch">
+          <label><input type="radio" name="mode" value="repeat" checked>Tekrarlayan</label>
+          <label><input type="radio" name="mode" value="once">Tek seferlik</label>
+        </div>
+      </fieldset>
+      <label class="timeField">Saat (opsiyonel)
+        <span class="timeRow">
+          <input id="taskTime" type="time">
+          <button type="button" id="clearTime" class="clearBtn" title="Saati temizle" aria-label="Saati temizle">×</button>
+        </span>
+      </label>
       <div class="fields">
-        <label>Saat (opsiyonel)
-          <span class="timeRow">
-            <input id="taskTime" type="time">
-            <button type="button" id="clearTime" class="clearBtn" title="Saati temizle" aria-label="Saati temizle">×</button>
-          </span>
-        </label>
         <label>Altın ödülü<input id="taskGold" type="number" inputmode="numeric" required min="1" max="999"></label>
+        <label>Hedef adet<input id="taskTarget" type="number" inputmode="numeric" required min="1" max="99" value="1"></label>
       </div>
       <label class="check notifyCheck"><input id="taskNotify" type="checkbox">Bu görev için bildirim gönder</label>
       <p id="lateHint" hidden>Gün 04.00’te biter. Bu saat bir önceki günün gecesine sayılır.</p>
       <fieldset><legend>Zorluk</legend><div id="efforts"></div></fieldset>
       <label class="pick">Gelişen yetenek<select id="taskSkill"></select></label>
-      <fieldset>
+      <fieldset id="daysGroup">
         <div class="legendRow">
           <legend>Günler</legend>
           <div id="dayPresets" class="presets">
@@ -267,7 +295,11 @@
       <label class="check"><input id="taskRequired" type="checkbox" aria-describedby="requiredHint">Seri için zorunlu</label>
       <p id="requiredHint">O gün zorunlu görevin varsa seri yalnızca onlara bakar. Yoksa o günkü görevlerin en az %60’ı yeter.</p>
       <p id="repeat"></p>
-      <div class="actions"><button class="danger" id="remove" type="button">Görevi sil</button><button class="primary">Kaydet</button></div>
+      <div class="actions">
+        <button class="danger" id="remove" type="button">Görevi sil</button>
+        <button class="skipAction" id="skipToday" type="button" hidden>Bugün atla</button>
+        <button class="primary">Kaydet</button>
+      </div>
     </form>
   </dialog>
   <dialog id="shop" aria-labelledby="shopTitle">
@@ -313,9 +345,9 @@
   </dialog>
   <div id="toast" role="status"></div>
   <script src="art.js?v=8"></script>
-  <script src="character.js?v=9"></script>
-  <script src="quest.js?v=10"></script>
-  <script src="cloud.js?v=10"></script>
-  <script src="alerts.js?v=6"></script>
+  <script src="character.js?v=10"></script>
+  <script src="quest.js?v=11"></script>
+  <script src="cloud.js?v=11"></script>
+  <script src="alerts.js?v=7"></script>
 </body>
 </html>

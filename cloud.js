@@ -261,10 +261,14 @@
         required:Boolean(t.required)
       };
       if (time && t.notify === false) task.notify = false;
+      if (typeof t.note==='string' && t.note.trim() && t.note.trim().length<=120) task.note = t.note.trim();
+      if (Number.isInteger(t.target) && t.target>=2 && t.target<=99) task.target = t.target;
       if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
       if (typeof t.effort==='string' && Object.hasOwn(efforts,t.effort)) task.effort = t.effort;
       if (validDate(t.created)) task.created = t.created;
-      if (t.days != null) {
+      if (validDate(t.once)) {
+        task.once = t.once;
+      } else if (t.days != null) {
         const days = Array.isArray(t.days) ? [...new Set(t.days)].sort() : [];
         if (!days.length || days.some(d=>!Number.isInteger(d) || d<0 || d>6)) throw new Error('invalid');
         if (days.length<7) task.days = days;
@@ -362,6 +366,28 @@
           bonuses[date] = {gold:g, xp:x};
       }
     }
+    const counts = {};
+    if (isObject(raw.counts)) {
+      for (const [date,map] of Object.entries(raw.counts)) {
+        if (!validDate(date) || !isObject(map)) continue;
+        const entries = {};
+        for (const [id,n] of Object.entries(map)) {
+          if (safeId(id) && Number.isInteger(n) && n>=1 && n<=99) entries[id] = n;
+        }
+        if (Object.keys(entries).length) counts[date] = entries;
+      }
+    }
+    const skipped = {};
+    if (isObject(raw.skipped)) {
+      for (const [date,map] of Object.entries(raw.skipped)) {
+        if (!validDate(date) || !isObject(map)) continue;
+        const entries = {};
+        for (const [id,v] of Object.entries(map)) {
+          if (safeId(id) && v) entries[id] = true;
+        }
+        if (Object.keys(entries).length) skipped[date] = entries;
+      }
+    }
     const shopIds = new Set(['armor','scene'].flatMap(k=>collection[k].filter(i=>i.price).map(i=>i.id)));
     const owned = Array.isArray(raw.owned) ? [...new Set(raw.owned.filter(id=>shopIds.has(id)))] : [];
     const freezes = Number.isInteger(raw.freezes) && raw.freezes>=0 ? Math.min(MAX_FREEZES, raw.freezes) : 0;
@@ -369,7 +395,7 @@
     for (const kind of ['armor','scene','title'])
       if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
-    const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, owned, freezes, look};
+    const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (validDate(raw.seen)) data.seen = raw.seen;
     return withSkills(data);
   }

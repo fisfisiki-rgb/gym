@@ -1,13 +1,13 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v6';
+const APP_CACHE = 'lifequest-app-v7';
 const SHELL = [
   './quest.html',
-  './quest.css?v=10',
+  './quest.css?v=11',
   './art.js?v=8',
-  './quest.js?v=10',
-  './character.js?v=9',
-  './cloud.js?v=10',
-  './alerts.js?v=6',
+  './quest.js?v=11',
+  './character.js?v=10',
+  './cloud.js?v=11',
+  './alerts.js?v=7',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'
@@ -90,7 +90,7 @@ self.addEventListener('push',event=>{
         const day = new Date(details.date+'T12:00Z');
         if (details.time < '04:00') day.setUTCDate(day.getUTCDate()-1);
         const key = day.toISOString().slice(0,10);
-        tasks = list.filter(t=>t.time===details.time && t.done!==key && (!t.days || t.days.includes(day.getUTCDay())));
+        tasks = list.filter(t=>t.time===details.time && t.done!==key && (t.once ? t.once<=key : (!t.days || t.days.includes(day.getUTCDay()))));
         known = true;
       } catch { /* A cleared cache still needs a visible reminder. */ }
       options.tag = 'lifequest-'+details.date+'-'+details.time;

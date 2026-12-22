@@ -46,6 +46,8 @@ function withSkills(data) {
   data.bonuses ??= {};
   data.owned ??= [];
   data.freezes ??= 0;
+  data.counts ??= {};
+  data.skipped ??= {};
   const assigned = {water:'health',walk:'health',creatine:'power',gym:'power',book:'mind'};
   const icons = {water:'health',shoes:'health',book:'mind',gym:'power',potion:'power'};
   for (const task of data.tasks) {

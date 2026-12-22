@@ -32,17 +32,25 @@
       const [hour,minute] = task.time.split(':').map(Number);
       const start = new Date(now);
       start.setHours(hour,minute,0,0);
-      while (start <= now || !runsOn(task,dayKey(start)) || state.days[dayKey(start)]?.[task.id])
-        start.setDate(start.getDate()+1);
+      if (task.once) {
+        if (state.days[dayKey(now)]?.[task.id]) continue;
+        if (start <= now) start.setDate(start.getDate()+1);
+      } else {
+        while (start <= now || !runsOn(task,dayKey(start)) || state.days[dayKey(start)]?.[task.id])
+          start.setDate(start.getDate()+1);
+      }
       // Floating times keep recurring habits on the phone's local clock.
       const date = calendarKey(start).replace(/-/g,'') + 'T' + task.time.replace(':','') + '00';
-      const rule = task.days ? 'WEEKLY;BYDAY=' + clockDays(task).map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join() : 'DAILY';
       const summary = escapeText('LifeQuest · ' + task.name);
       const url = new URL('quest.html', location.href);
       url.hash = 'task-' + task.id;
       lines.push('BEGIN:VEVENT','UID:lifequest-' + task.id + '@fisfisiki-rgb.github.io',
-        'DTSTAMP:' + stamp,'DTSTART:' + date,'DURATION:PT1M','RRULE:FREQ=' + rule,
-        'SUMMARY:' + summary,'TRANSP:TRANSPARENT','CLASS:PRIVATE','URL:' + url.href,
+        'DTSTAMP:' + stamp,'DTSTART:' + date,'DURATION:PT1M');
+      if (!task.once) {
+        const rule = task.days ? 'WEEKLY;BYDAY=' + clockDays(task).map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join() : 'DAILY';
+        lines.push('RRULE:FREQ=' + rule);
+      }
+      lines.push('SUMMARY:' + summary,'TRANSP:TRANSPARENT','CLASS:PRIVATE','URL:' + url.href,
         'DESCRIPTION:LifeQuest’te görevi aç\\n' + url.href,
         'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:' + summary,
         'END:VALARM','END:VEVENT');
@@ -83,7 +91,7 @@
       input.checked = task.notify !== false;
       input.value = task.id;
       const time = document.createElement('time');
-      time.textContent = task.days ? repeatText(task) + ' ' + task.time : task.time;
+      time.textContent = task.days || task.once ? repeatText(task) + ' ' + task.time : task.time;
       row.append(input,task.name,time);
       return row;
     }));
@@ -224,8 +232,8 @@
       const date = dayKey();
       const tasks = state.tasks
         .filter(t=>t.time && t.notify!==false)
-        .map(({id,name,time,gold,days})=>({
-          id,name,time,gold,days,done:state.days[date]?.[id]?date:null
+        .map(({id,name,time,gold,days,once})=>({
+          id,name,time,gold,days,once,done:(state.days[date]?.[id] || state.skipped[date]?.[id])?date:null
         }));
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');
@@ -238,7 +246,7 @@
         if (next <= new Date()) next.setDate(next.getDate()+1);
         const key = dayKey(next);
         // Skip the next occurrence if nothing is left to do or planned then.
-        slots.push([time,group.some(t=>runsOn(t,key) && t.done!==key) ? null : calendarKey(next)]);
+        slots.push([time,group.some(t=>(t.once ? t.once <= key : runsOn(t,key)) && t.done!==key) ? null : calendarKey(next)]);
         const days = [...new Set(group.flatMap(clockDays))].sort();
         if (days.length<7) repeat[time] = days;
       }
