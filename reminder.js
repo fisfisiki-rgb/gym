@@ -12,3 +12,27 @@ self.addEventListener('notificationclick',event=>{
     if (id) await page.navigate(url.href);
   })());
 });
+
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('push',event=>{
+  event.waitUntil((async()=>{
+    const details = event.data?.json() || {};
+    const options = {icon:'./quest192.png',tag:'lifequest-test',body:'Bildirimlerin çalışıyor!'};
+    let title = 'LifeQuest';
+    if (!details.test) {
+      let tasks = [];
+      try {
+        const cache = await caches.open('lifequest-notifications');
+        const list = await (await cache.match('./push-labels')).json();
+        tasks = list.filter(t=>t.time===details.time && t.done!==details.date);
+      } catch { /* A cleared cache still needs a visible reminder. */ }
+      options.tag = 'lifequest-'+details.date+'-'+details.time;
+      title = tasks.length===1 ? 'LifeQuest · '+tasks[0].name : 'LifeQuest · Görev zamanı';
+      options.body = tasks.length===1 ? details.time+' · Tamamla, '+tasks[0].gold+' altın kazan!' :
+        tasks.map(t=>t.name).join(' · ') || 'Günlük görevlerine göz at.';
+      if (tasks.length) options.data = {id:tasks[0].id};
+    }
+    await self.registration.showNotification(title,options);
+  })());
+});

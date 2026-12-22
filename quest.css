@@ -172,7 +172,7 @@ summary {cursor:pointer;padding:6px 0}
 #instructions summary,#instructions a {color:var(--accent);font-weight:650}
 #instructions p {margin:7px 0}
 #instructions a {display:inline;text-decoration:underline}
-#browserOption {margin-top:16px;padding-top:16px;border-top:1px solid #46415e}
+
 .webActions button {color:var(--accent);font-size:14px;margin-top:8px;border:1px solid #50496c;border-radius:10px;min-height:42px;padding:0 12px}
 .row:target {border-color:var(--accent);scroll-margin-top:24px}
 @media(max-width:650px){
@@ -187,3 +187,10 @@ summary {cursor:pointer;padding:6px 0}
   #bell {width:36px}
   .taskActions {gap:4px}
 }
+#direct .webActions {flex-wrap:wrap;margin:9px 0 15px}
+#direct .primary {color:#21153f;margin:0}
+#direct #testAlert {margin:0}
+#direct .privacy {margin-top:16px;font-size:13px}
+#calendarOption {margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+#calendarOption>summary {font-weight:600;color:var(--accent);margin-bottom:6px}
+#testResult {color:var(--gold)}

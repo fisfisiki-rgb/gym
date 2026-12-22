@@ -8,14 +8,22 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Yerel saatle gece yarısında kutular sıfırlanır. Her gün en az bir görev tamamlayarak serini sürdürebilirsin.
 - Dükkânda kendi ödüllerini oluşturup altın harcayabilirsin. Tikini geri aldığında o görevin altını ve XP'si geri alınır. Bunun için yeterli altın gerekir.
 
-LifeQuest verileri kullandığın tarayıcının yerel depolama alanında tutulur. Cihazlar arasında eşitlenmez. Site verilerini silersen ilerlemen de silinir.
+Görev adları, ödüller ve oyun ilerlemesi kullandığın tarayıcıda saklanır. Cihazlar arasında eşitlenmez. Site verilerini silersen ilerlemen de silinir.
 
 ## Geliştirme
 
 Derleme adımı yok. Depo kökünde bir statik HTTP sunucusu başlat (örneğin `python3 -m http.server 8000`) ve `http://localhost:8000/quest.html` adresini aç. Görevler ve dükkân `quest.js`, piksel çizimleri `art.js`, görünüm `quest.css` dosyasındadır.
 
-## Telefona bildirim kurma
+## Telefon bildirimleri
 
-- **Sayfa kapalıyken** zil simgesine dokun, görevleri seç ve LifeQuest.ics dosyasını telefonunla eşitlenen takvime aktar. Takvim bildirimlerini aç ve uyarı zamanının “Etkinlik saatinde” olduğunu doğrula. Dosya cihazında oluşturulur. Her görev bir dakikalık, günlük tekrarlanan ve takvimde zamanı meşgul göstermeyen bir etkinliktir. Bugün tamamlanan veya saati geçen görevler yarın başlar.
-- Takvim içe aktarımı tek seferliktir. İleride değiştirdiğin veya sildiğin görevleri takvimde de güncelle. Erken tamamlanan görevler için takvim uyarısı kendiliğinden iptal olmaz.
-- **Sayfa açıkken** desteklenen tarayıcılarda bildirimlere izin verip test gönderebilirsin. Bu seçenek yalnızca tamamlanmamış görevler içindir. Kontrol sayfa çalışırken yapılır. Sayfa kapalıysa veya tarayıcı arka planda duraklatılırsa bildirim kaçabilir. İki yöntem birlikte kullanılırsa çift bildirim gelebilir.
+1. Android'de Chrome ile LifeQuest'i aç. iPhone'da (iOS 16.4 ve sonrası) Safari'den **Paylaş → Ana Ekrana Ekle** seçeneğini kullan ve uygulamayı yeni simgeden aç. Ana ekran uygulamasının kayıt alanı Safari'den ayrı olabilir.
+2. Zil simgesine dokun, **Bildirimleri aç** düğmesine bas ve izin ver.
+3. **Test gönder** ile dene. Çift uyarı almamak için daha önce içe aktardığın takvim hatırlatmalarını ayrıca kaldır.
+
+Web Push sayfa kapalıyken de çalışır. Cihazın internet bağlantısı, güç tasarrufu ve odak modu teslimatı etkileyebilir. Görevin saatini değiştirince veya erkenden tamamlayınca yeni plan bağlantı varsa otomatik olarak iletilir. Çevrimdışı değişiklik yaptıysan çevrimiçi olduğunda uygulamayı tekrar aç. Aynı saatteki görevler tek bildirimde gruplanır.
+
+### Bildirim sunucusu
+
+Cloudflare Worker her cihaz için ayrı bir Durable Object kullanır. Cihazın bildirim aboneliği, saat dilimi, görev saatleri ve tamamlanan saatler için atlanacak gün tutulur. Görev adları cihazda kalır. **Bildirimleri kapat** seçeneği sunucudaki cihaz kaydını ve yerel bildirim önbelleğini siler. Yalnızca tarayıcı iznini geri alırsan sunucu geçersiz abonelik yanıtı aldığında kaydı temizler.
+
+Sunucu kodu `push/` altında. Zamanlama testleri için `node --test push/schedule.test.js` çalıştır. Sunucuyu güncellemek için bu dizinde `pnpm install --frozen-lockfile` ve yetkili hesapla `pnpm exec wrangler deploy` kullan. GitHub Pages yalnızca ön yüzü dağıtır. Farklı bir adrese taşırken `alerts.js` içindeki sunucu adresini ve `push/worker.js` içindeki izinli kaynağı güncelle.

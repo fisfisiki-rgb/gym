@@ -1,0 +1,15 @@
+{
+  "id":"./quest.html",
+  "start_url":"./quest.html",
+  "scope":"./",
+  "display":"standalone",
+  "name":"LifeQuest",
+  "short_name":"LifeQuest",
+  "lang":"tr",
+  "theme_color":"#10101c",
+  "background_color":"#10101c",
+  "icons":[
+    {"src":"quest192.png","sizes":"192x192","type":"image/png"},
+    {"src":"quest512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

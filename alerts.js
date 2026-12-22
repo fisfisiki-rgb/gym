@@ -1,18 +1,6 @@
 'use strict';
 
 (() => {
-  const prefKey = KEY + '.notifications';
-  const sentKey = KEY + '.sent';
-  const supported = 'Notification' in window && 'serviceWorker' in navigator &&
-    typeof ServiceWorkerRegistration.prototype.showNotification === 'function';
-  function enabled() {
-    try {
-      return supported && Notification.permission === 'granted' && localStorage.getItem(prefKey) === 'on';
-    } catch {
-      return false;
-    }
-  }
-
   // Fold iCalendar lines by UTF-8 byte count without splitting Turkish characters.
   function fold(line) {
     const encoder = new TextEncoder();
@@ -94,96 +82,159 @@
     if (!state.tasks.length) $('alertList').textContent = 'Önce bir görev ekle.';
     $('alertList').onchange();
     refresh();
+    prepare();
+    $('calendarOption').open = false;
     $('alerts').showModal();
     $('alerts').scrollTop = 0;
   };
 
-  // System notifications here are best effort while the page runs. No remote push or polling server.
+  const server = 'https://lifequest-push-8f3e0d.lifequest-notifications.workers.dev';
+  const tokenKey = KEY + '.device';
+  const flag = KEY + '.push';
+  const needsInstall = (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)) &&
+    !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  const supported = 'Notification' in window && 'PushManager' in window &&
+    'serviceWorker' in navigator && 'caches' in window && !needsInstall;
+  const button = $('enableAlerts');
+  let ready, publicKey, busy = false, failed = false;
+  let queue = Promise.resolve();
+  function enabled() {
+    try {return localStorage.getItem(flag)==='on';} catch {return false;}
+  }
+  async function api(path, data={}) {
+    let token = localStorage.getItem(tokenKey);
+    if (!token) {
+      token = crypto.randomUUID();
+      localStorage.setItem(tokenKey,token);
+    }
+    const res = await fetch(server+path,{
+      method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify(data),signal:AbortSignal.timeout(15000),keepalive:true
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }
   function refresh() {
     const on = enabled();
-    const denied = supported && Notification.permission === 'denied';
-    $('bell').classList.toggle('enabled',on);
-    $('enableAlerts').hidden = !supported || denied;
-    $('enableAlerts').textContent = on ? 'Bildirimleri kapat' : 'Bildirimleri aç';
-    $('testAlert').hidden = !on;
-    $('webStatus').textContent = !supported ? 'Bu tarayıcıda web bildirimi kullanılamıyor. Telefon takvimini kullanabilirsin.' :
-      denied ? 'Bildirimler engellendi. İzni tarayıcının site ayarlarından açabilirsin.' :
-      'Tamamlanmamış tüm görevler için web bildirimi ' + (on ? 'açık.' : 'kapalı.') +
-      ' Tarayıcı uykuya geçerse bildirim gelmeyebilir. Çift uyarı almamak için tek yöntem seç.';
+    const denied = supported && Notification.permission==='denied';
+    $('bell').classList.toggle('enabled',on && !failed && !denied);
+    $('webStatus').textContent = needsInstall ?
+      'iPhone’da Safari’den Paylaş → Ana Ekrana Ekle’yi seç. LifeQuest’i yeni simgesinden açıp zile dokun.' :
+      !supported ? 'Bu tarayıcı Web Push desteklemiyor. Telefonunda Safari veya Chrome ile aç.' :
+      denied ? 'Bildirim izni kapalı. Cihaz ayarlarından LifeQuest bildirimlerine izin ver.' :
+      on && failed ? 'Bildirimler güncellenemedi. Bağlantını kontrol edip yeniden dene.' :
+      on ? 'Bildirimler açık. Uygulama kapalıyken de tamamlamadığın görevleri saatinde hatırlatırız.' :
+      'Uygulama kapalıyken de görev saatinde telefonuna bildirim gelsin. Takvim gerekmez.';
+    button.hidden = !supported || (denied && !on);
+    button.disabled = busy;
+    button.textContent = on ? 'Bildirimleri kapat' : 'Bildirimleri aç';
+    $('testAlert').hidden = !on || !supported || denied;
+    $('testAlert').textContent = failed ? 'Yeniden dene' : 'Test gönder';
   }
-  let registration;
+  async function prepare() {
+    if (!supported || enabled() || busy || Notification.permission==='denied') return;
+    busy = true;
+    refresh();
+    $('testResult').textContent = 'Bağlantı hazırlanıyor…';
+    try {
+      const [reg,info] = await Promise.all([worker(),api('/key')]);
+      ready = reg;
+      publicKey = Uint8Array.from(atob(info.key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+      const old = await ready.pushManager.getSubscription();
+      if (old && String(new Uint8Array(old.options.applicationServerKey))!==String(publicKey)) {
+        await old.unsubscribe();
+      }
+      $('testResult').textContent = '';
+    } catch {
+      publicKey = null;
+      $('testResult').textContent = 'Sunucuya ulaşılamadı. Tekrar denemek için bildirimleri aç.';
+    } finally {busy=false;refresh();}
+  }
   async function worker() {
-    if (!registration) {
-      await navigator.serviceWorker.register('./reminder.js',{scope:'./quest.html'});
-      registration = await navigator.serviceWorker.ready;
-    }
-    return registration;
+    await navigator.serviceWorker.register('./reminder.js',{scope:'./quest.html',updateViaCache:'none'});
+    return navigator.serviceWorker.ready;
   }
-  $('enableAlerts').onclick = async () => {
-    const button = $('enableAlerts');
-    button.disabled = true;
+  async function sync() {
+    if (!enabled()) return;
+    try {
+      const reg = ready ||= await worker();
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub || Notification.permission!=='granted') throw new Error('missing');
+      const date = dayKey();
+      const tasks = state.tasks.map(({id,name,time,gold})=>({
+        id,name,time,gold,done:state.days[date]?.[id]?date:null
+      }));
+      // Only clock times leave the device. The worker retrieves labels from the shared local cache.
+      const cache = await caches.open('lifequest-notifications');
+      await cache.put('./push-labels',Response.json(tasks));
+      const slots = [...new Set(tasks.map(t=>t.time))].map(time=>[
+        time,tasks.some(t=>t.time===time && !t.done)?null:date
+      ]);
+      const info = await api('/sync',{subscription:sub.toJSON(),slots,zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      failed = false;
+      return info;
+    } catch (error) {
+      failed = true;
+      if (error.message==='missing' || error.message==='409') {
+        localStorage.removeItem(flag);
+        $('testResult').textContent = 'Aboneliği yenilemek için bildirimleri tekrar aç.';
+        publicKey = null;
+        await prepare();
+      } else if (!$('alerts').open) {
+        toast('Bildirim güncellenemedi. Zil simgesinden tekrar dene.');
+      }
+    } finally {refresh();}
+  }
+  function update() {
+    if (supported && enabled()) queue = queue.catch(()=>{}).then(sync);
+    return queue;
+  }
+  button.onclick = async () => {
+    if (!enabled() && !publicKey) return prepare();
+    busy = true;
+    refresh();
+    $('testResult').textContent = '';
     try {
       if (enabled()) {
-        localStorage.removeItem(prefKey);
-      } else if (await Notification.requestPermission() === 'granted') {
-        await worker();
-        localStorage.setItem(prefKey,'on');
+        await queue;
+        await api('/disable');
+        localStorage.removeItem(flag);
+        localStorage.removeItem(tokenKey);
+        publicKey = null;
+        const reg = ready ||= await worker();
+        await (await reg.pushManager.getSubscription())?.unsubscribe();
+        await caches.delete('lifequest-notifications');
+        $('testResult').textContent = 'Abonelik silindi.';
+      } else {
+        // Subscribe directly inside the tap handler, as required by mobile Safari.
+        await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+        localStorage.setItem(flag,'on');
+        const result = await update();
+        if (result?.next) $('testResult').textContent = 'Sonraki uyarı · ' +
+          new Date(result.next).toLocaleString('tr-TR',{weekday:'long',hour:'2-digit',minute:'2-digit'});
       }
-      refresh();
-      checkTime();
     } catch {
-      $('webStatus').textContent = 'Bildirim ayarı kaydedilemedi. Telefon takvimini kullanabilirsin.';
-    } finally {
-      button.disabled = false;
-    }
+      $('testResult').textContent = 'İşlem tamamlanamadı. Normal bir sekmede internet bağlantını ve bildirim iznini kontrol et.';
+    } finally {busy=false;refresh();}
   };
   $('testAlert').onclick = async () => {
+    $('testAlert').disabled = true;
     try {
-      const sw = await worker();
-      await sw.showNotification('LifeQuest', {body:'Görev bildirimleri açık!',tag:'lifequest-test'});
-      $('webStatus').textContent = 'Test bildirimi gönderildi. Görünmüyorsa cihazının bildirim ayarlarını kontrol et.';
-    } catch {
-      $('webStatus').textContent = 'Test gönderilemedi. Tarayıcının bildirim iznini kontrol et.';
-    }
+      $('testResult').textContent = 'Gönderiliyor…';
+      if (!await update()) throw new Error('sync');
+      await api('/test');
+      $('testResult').textContent = 'Test gönderildi. Telefonunun bildirimlerini kontrol et.';
+    } catch (error) {
+      $('testResult').textContent = error.message==='429' ? 'Yeni test için 15 saniye bekle.' : 'Test gönderilemedi. Aboneliği kapatıp tekrar açmayı dene.';
+    } finally {$('testAlert').disabled=false;}
   };
-  async function sendDue() {
-    if (!enabled()) return;
-    const now = new Date();
-    const today = dayKey(now);
-    const time = now.toTimeString().slice(0,5);
-    const due = state.tasks.filter(t=>t.time === time && !state.days[today]?.[t.id]);
-    if (!due.length) return;
-    const sw = await worker();
-    const sent = JSON.parse(localStorage.getItem(sentKey) || '{}');
-    const ids = sent.date === today ? sent.ids : [];
-    for (const task of due) {
-      if (!enabled() || ids.includes(task.id) || state.days[today]?.[task.id]) continue;
-      await sw.showNotification('LifeQuest · ' + task.name, {
-        body:task.time + ' · Görevi tamamla, ' + task.gold + ' altın kazan!',
-        tag:'lifequest-' + today + '-' + task.id, data:{id:task.id}
-      });
-      ids.push(task.id);
-      localStorage.setItem(sentKey,JSON.stringify({date:today,ids}));
-    }
-  }
-  async function checkTime() {
-    if (!enabled()) return;
-    try {
-      if (navigator.locks) await navigator.locks.request(sentKey,sendDue);
-      else await sendDue();
-    } catch {
-      $('webStatus').textContent = 'Bildirim gönderilemedi. İzinlerini kontrol et.';
-    }
-  }
-  window.addEventListener('storage',event=>{
-    if (event.key === prefKey) refresh();
-  });
-  document.addEventListener('visibilitychange',()=>{
-    if (!document.hidden) {refresh();checkTime();}
-  });
+  window.addEventListener('questsave',update);
+  window.addEventListener('online',update);
+  window.addEventListener('storage',e=>{if (e.key===flag) refresh();});
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden) update();});
   refresh();
-  checkTime();
-  setInterval(checkTime,5000);
+  update();
   if (location.hash === '#bildirimler') {
     history.replaceState(null,'',location.pathname + location.search);
     $('bell').click();

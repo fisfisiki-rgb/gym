@@ -56,6 +56,7 @@ function save() {
     $('storageError').hidden = false;
   }
   render();
+  window.dispatchEvent(new Event("questsave"));
 }
 
 // Store the actual award at completion. Editing a task never rewrites past earnings.
