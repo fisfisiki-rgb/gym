@@ -4,15 +4,16 @@
 
 SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken saatini, simgesini ve kaç altın kazandıracağını seç. [Bildirimler](https://fisfisiki-rgb.github.io/gym/quest.html#bildirimler) için zil simgesine dokun.
 
-- Tamamladığın her görevden altın ve 10 XP kazanırsın. Her 100 XP'de bir seviye atlarsın.
+- Tamamladığın her görevden altın ve XP kazanırsın. Kolay görev 5, orta görev 10, zor görev 25 XP verir. Her 100 XP'de bir seviye atlarsın. Zorluk seçeneğinden önce kazanılan her tik 10 XP olarak kalır.
 - Gün yerel saatle 04.00'te biter ve kutular o saatte sıfırlanır. Gece 00.10'da attığın tik bir önceki güne yazılır. Saati 04.00'ten önce olan görevler de önceki günün gecesine sayılır.
 - Görev düzenlerken **Günler** satırından hangi günler tekrarlanacağını seç. O gün planlı olmayan görevler listenin altındaki **Bugün olmayan görevler** bölümünde durur, seri ve bildirim hesabına girmez. Hiç görevin olmadığı günler seriyi uzatmaz ama bozmaz da.
 - Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla. Görev düzenlerken **Seri için zorunlu** seçeneğini işaretlersen seri o gün yalnızca zorunlu görevlerin tamamlanmasına bakar.
 - Dükkânda kendi ödüllerini oluşturup altın harcayabilirsin. Tikini geri aldığında o görevin altını ve XP'si geri alınır. Bunun için yeterli altın gerekir.
+- Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
 ## Karakter ve yetenekler
 
-[Karakter](https://fisfisiki-rgb.github.io/gym/quest.html#karakter) ekranında Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma seviyelerini takip edebilirsin. Yetenek kartındaki **+** o yetenek için görev oluşturur. Kalem simgesiyle bir görevin yeteneğini değiştirebilirsin. Her tik genel seviyen için 10 XP kazandırır ve bu ilerleme seçili yeteneğe de işlenir. Her 50 XP’de yeteneğin seviye atlar.
+[Karakter](https://fisfisiki-rgb.github.io/gym/quest.html#karakter) ekranında Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma seviyelerini takip edebilirsin. Yetenek kartındaki **+** o yetenek için görev oluşturur. Kalem simgesiyle bir görevin yeteneğini değiştirebilirsin. Her tik zorluğuna göre genel seviyene XP kazandırır ve aynı XP seçili yeteneğe de işlenir. Her 50 XP’de yeteneğin seviye atlar.
 
 - Eski görevler kimlik veya simgelerine göre eşlenir. Bilinmeyen veya daha önce silinmiş özel görevler Disiplin’e sayılır. Görev düzenlemek geçmiş XP dağılımını değiştirmez. Tiki geri alırsan o gün kazandığın yetenek XP’si de geri alınır.
 - Seviye ödülleri `character.js` içindeki `collection` listesindedir. Açılan ödül kendiliğinden takılır, istersen **Koleksiyon** bölümünden başka bir zırh veya manzara seçersin.

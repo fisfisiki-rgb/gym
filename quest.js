@@ -1,7 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'lifequest.v1';
-const XP_PER_TASK = 10;
 const XP_PER_LEVEL = 100;
 const STREAK_PERCENT = 60;
 const DAY_START = 4;
@@ -134,14 +133,23 @@ function save() {
 // Store the actual award at completion. Editing a task never rewrites past earnings.
 function totals() {
   let gold = 0, xp = 0;
-  for (const awards of Object.values(state.days)) {
-    for (const award of Object.values(awards)) {
+  for (const [date,awards] of Object.entries(state.days)) {
+    for (const [id,award] of Object.entries(awards)) {
       gold += award;
-      xp += XP_PER_TASK;
+      xp += xpOf(date,id);
     }
   }
   for (const purchase of state.purchases) gold -= purchase.gold;
   return {gold, xp:xp % XP_PER_LEVEL, level:1 + Math.floor(xp / XP_PER_LEVEL)};
+}
+
+// Undo today's award for a task, including the records that belong to it.
+function takeBack(id) {
+  for (const book of [state.days,state.earnedSkills,state.earnedXP]) {
+    if (!book[day]) continue;
+    delete book[day][id];
+    if (!Object.keys(book[day]).length) delete book[day];
+  }
 }
 
 let toastTimer;
@@ -168,21 +176,22 @@ function toggle(task) {
       render();
       return;
     }
-    const key = state.earnedSkills[day][task.id];
-    delete state.earnedSkills[day][task.id];
-    if (!Object.keys(state.earnedSkills[day]).length) delete state.earnedSkills[day];
-    delete awards[task.id];
-    if (!Object.keys(awards).length) delete state.days[day];
-    message = 'Geri alındı · −' + amount + ' altın · −' + XP_PER_TASK + ' XP · ' + skills[key][0];
+    message = 'Geri alındı · −' + amount + ' altın · −' + xpOf(day,task.id) + ' XP · ' +
+      skills[state.earnedSkills[day][task.id]][0];
+    takeBack(task.id);
   } else {
+    const xp = efforts[task.effort][1];
     awards[task.id] = task.gold;
     (state.earnedSkills[day] ??= {})[task.id] = task.skill;
-    const skillXP = skillCounts()[task.skill] * XP_PER_TASK;
-    const skillNotice = skills[task.skill][0] + (skillXP%skillStep===0 ? ' Sv. '+(skillXP/skillStep+1)+'!' : '');
+    (state.earnedXP[day] ??= {})[task.id] = xp;
+    const skillXP = skillTotals()[task.skill];
+    const skillLevel = Math.floor(skillXP / skillStep);
+    const skillNotice = skills[task.skill][0] +
+      (skillLevel > Math.floor((skillXP - xp) / skillStep) ? ' Sv. ' + (skillLevel+1) + '!' : '');
     const level = totals().level;
     unlocked = unlock(level);
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
-      '+' + task.gold + ' altın · +' + XP_PER_TASK + ' XP · ' + skillNotice +
+      '+' + task.gold + ' altın · +' + xp + ' XP · ' + skillNotice +
       (!counted && dayGoal().met ? ' · Seriye sayıldı' : '');
   }
   save();
@@ -202,6 +211,7 @@ function taskRow(task, earned) {
   row.querySelector('.repeat').textContent = '· ' + repeatText(task);
   row.querySelector('.must').hidden = !task.required;
   row.querySelector('b').textContent = '+' + (earned || task.gold);
+  row.querySelector('.xpTag').textContent = (earned ? xpOf(day,task.id) : efforts[task.effort][1]) + ' XP';
   pixelArt.icon(row.querySelector('label canvas'), task.icon);
   pixelArt.icon(row.querySelector('.reward canvas'), 'coin');
   const checkbox = row.querySelector('input');
@@ -255,7 +265,7 @@ function render() {
   $('note').textContent = !state.tasks.length ? 'Başlamak için ilk günlük görevini ekle.' :
     !total ? 'Bugün için planlı görevin yok.' :
     count === total ? 'Bugünün tüm görevlerini tamamladın!' :
-    'Her görev +' + XP_PER_TASK + ' XP kazandırır. Görevler saat 04.00’te yenilenir.';
+    'Zor görev daha çok XP kazandırır. Görevler saat 04.00’te yenilenir.';
   if ($('shop').open) renderShop();
 }
 
@@ -270,6 +280,17 @@ for (const [value,name] of Object.entries(symbols)) {
   pixelArt.icon(canvas,value);
   label.append(radio,canvas);
   $('symbols').append(label);
+}
+for (const [value,[name,xp]] of Object.entries(efforts)) {
+  const label = document.createElement('label');
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = 'effort';
+  radio.value = value;
+  const amount = document.createElement('small');
+  amount.textContent = xp + ' XP';
+  label.append(radio,name,amount);
+  $('efforts').append(label);
 }
 for (const d of [1,2,3,4,5,6,0]) {
   const label = document.createElement('label');
@@ -310,13 +331,14 @@ function openEditor(task,skill='focus') {
   $('taskTime').value = task?.time ?? '17:00';
   $('taskGold').value = task?.gold ?? 10;
   $('taskForm').elements.icon.value = task?.icon ?? 'water';
+  $('taskForm').elements.effort.value = task?.effort ?? 'mid';
   $('taskRequired').checked = Boolean(task?.required);
   for (const box of $('weekdays').querySelectorAll('input')) box.checked = !task?.days || task.days.includes(Number(box.value));
   checkDays();
   lateHint();
   $('remove').hidden = !task;
   $('repeat').textContent = task && state.days[day]?.[task.id]
-    ? 'Bugünkü ödülünü aldın. Ödül ve yetenek değişikliği sonraki tamamlamada geçerli.'
+    ? 'Bugünkü ödülünü aldın. Ödül, zorluk ve yetenek değişikliği sonraki tamamlamada geçerli.'
     : 'Bildirimler için görev listesindeki zil simgesine dokun.';
   $('editor').showModal();
 }
@@ -325,10 +347,10 @@ $('taskForm').onsubmit = event => {
   event.preventDefault();
   const name = $('taskName').value.trim();
   if (!name) return $('taskName').focus();
-  const task = editing || {id:makeId()};
+  const task = editing || {id:makeId(),created:day};
   const days = pickedDays();
   Object.assign(task,{name,time:$('taskTime').value,gold:$('taskGold').valueAsNumber,
-    skill:$('taskSkill').value,icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked,
+    skill:$('taskSkill').value,effort:$('taskForm').elements.effort.value,icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked,
     days:days.length===7 ? undefined : days});
   if (!editing) state.tasks.push(task);
   $('editor').close();
@@ -336,12 +358,27 @@ $('taskForm').onsubmit = event => {
   if (!todayTasks().includes(task)) toast('Kaydedildi · ' + repeatText(task) + '. Bugün listede yok.');
   else if (!editing && location.hash==='#karakter') toast('Görev eklendi · '+skills[task.skill][0]);
 };
-$('remove').onclick = () => ask('Görev silinsin mi?',editing.name +
-  ' günlük listeden kaldırılacak. Kazandığın altın ve XP sende kalacak.','Sil',()=>{
-    state.tasks = state.tasks.filter(t=>t.id!==editing.id);
-    $('editor').close();
-    save();
-  });
+// Deleting a task also returns today's award. Otherwise adding it again would pay twice.
+$('remove').onclick = () => {
+  const {id,name,icon,skill,created} = editing;
+  const gold = state.days[day]?.[id];
+  if (gold > totals().gold) {
+    ask('Bu görev bugün silinemez','Bugün bu görevden kazandığın ' + gold +
+      ' altını harcadın. Saat 04.00’ten sonra silebilirsin.','Tamam',()=>{});
+    return;
+  }
+  // Keep what a history view needs. A task without any past is just a mistake.
+  const past = created < day || Object.keys(state.days).some(date=>date!==day && state.days[date][id]);
+  ask('Görev silinsin mi?',name + ' listeden kaldırılacak.' +
+    (gold ? ' Bugün kazandığın ' + gold + ' altın ve ' + xpOf(day,id) + ' XP geri alınacak.' : '') +
+    (past ? ' Önceki günlerin kazancı sende kalır, adı geçmiş kayıtlarında saklanır.' : ''),'Sil',()=>{
+      takeBack(id);
+      if (past) state.archive[id] = {name,icon,skill,created,deleted:day};
+      state.tasks = state.tasks.filter(t=>t.id!==id);
+      $('editor').close();
+      save();
+    });
+};
 
 function buy(reward) {
   ask(reward.name, reward.gold + ' altın harcayıp bu ödülü almak istiyor musun?', 'Satın al', () => {

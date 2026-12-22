@@ -26,18 +26,27 @@ const collection = {
 };
 const kinds = {armor:'zırh', scene:'manzara', title:'unvan'};
 const skillStep = 50;
+const efforts = {easy:['Kolay',5], mid:['Orta',10], hard:['Zor',25]};
+// Every award was worth this much before tasks had an effort.
+const LEGACY_XP = 10;
 const select = document.getElementById('taskSkill');
 for (const [key,[name]] of Object.entries(skills)) select.add(new Option(name,key));
 
-// Older saves contain only gold. Freeze the inferred skill for each existing award.
+// Older saves contain only gold. Freeze the inferred skill for each existing award
+// and fill in the fields that later versions added to tasks.
 function withSkills(data) {
   data.earnedSkills ??= {};
   data.look ??= {};
+  data.earnedXP ??= {};
+  data.archive ??= {};
   const assigned = {water:'health',walk:'health',creatine:'power',gym:'power',book:'mind'};
   const icons = {water:'health',shoes:'health',book:'mind',gym:'power',potion:'power'};
   for (const task of data.tasks) {
     task.skill ??= assigned[task.id] || icons[task.icon] || 'focus';
     assigned[task.id] = task.skill;
+    task.effort ??= {water:'easy',walk:'mid',creatine:'easy',gym:'hard',book:'mid'}[task.id] ||
+      (task.gold < 10 ? 'easy' : task.gold < 25 ? 'mid' : 'hard');
+    task.created ??= Object.keys(data.days).filter(date=>data.days[date][task.id]).sort()[0] || dayKey();
   }
   for (const [date,awards] of Object.entries(data.days)) {
     const earned = data.earnedSkills[date] ??= {};
@@ -46,12 +55,13 @@ function withSkills(data) {
   return data;
 }
 
-function skillCounts() {
-  const counts = Object.fromEntries(Object.keys(skills).map(key=>[key,0]));
-  for (const earned of Object.values(state.earnedSkills)) {
-    for (const skill of Object.values(earned)) counts[skill]++;
+const xpOf = (date, id) => state.earnedXP[date]?.[id] ?? LEGACY_XP;
+function skillTotals() {
+  const xp = Object.fromEntries(Object.keys(skills).map(key=>[key,0]));
+  for (const [date,earned] of Object.entries(state.earnedSkills)) {
+    for (const [id,skill] of Object.entries(earned)) xp[skill] += xpOf(date,id);
   }
-  return counts;
+  return xp;
 }
 
 // Wear the picked item. Without a valid pick, the newest unlocked one is shown.
@@ -138,9 +148,9 @@ function renderCharacter(level) {
     card.setAttribute('aria-pressed',on);
     status.textContent = on ? 'Kullanılıyor' : open ? 'Seç' : 'Seviye '+item.level;
   }
-  const counts = skillCounts();
+  const skillXP = skillTotals();
   $('abilities').replaceChildren(...Object.entries(skills).map(([key,[name,icon,color,example]])=>{
-    const xp = counts[key]*XP_PER_TASK;
+    const xp = skillXP[key];
     const level = 1+Math.floor(xp/skillStep);
     const tasks = state.tasks.filter(t=>t.skill===key);
     const item = document.createElement('div');

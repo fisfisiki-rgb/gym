@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=8">
+  <link rel="stylesheet" href="quest.css?v=9">
 </head>
 <body>
   <header>
@@ -79,7 +79,7 @@
       <h3>Manzaralar</h3>
       <div id="sceneList" class="looks"></div>
       <h2 class="next">Yetenekler</h2>
-      <p>Her görev bir yeteneğe 10 XP kazandırır. Her 50 XP’de o yetenek seviye atlar.</p>
+      <p>Her görev zorluğuna göre bir yeteneğe 5, 10 veya 25 XP kazandırır. Her 50 XP’de o yetenek seviye atlar.</p>
       <div id="abilities"></div>
     </section>
     <section id="cloudPage" hidden aria-labelledby="cloudTitle">
@@ -155,7 +155,10 @@
           </span>
         </span>
       </label>
-      <span class="reward"><canvas data-art="coin" aria-hidden="true"></canvas><b></b><span class="sr">altın</span></span>
+      <span class="gain">
+        <span class="reward"><canvas data-art="coin" aria-hidden="true"></canvas><b></b><span class="sr">altın</span></span>
+        <small class="xpTag"></small>
+      </span>
       <button class="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-1L21 6a2 2 0 0 0-4-4L4 15z"/></svg></button>
     </div>
   </template>
@@ -198,6 +201,7 @@
         <label>Saat<input id="taskTime" type="time" required></label>
         <label>Altın ödülü<input id="taskGold" type="number" inputmode="numeric" required min="1" max="999"></label>
       </div>
+      <fieldset><legend>Zorluk</legend><div id="efforts"></div></fieldset>
       <label class="pick">Gelişen yetenek<select id="taskSkill"></select></label>
       <p id="lateHint" hidden>Gün 04.00’te biter. Bu saat bir önceki günün gecesine sayılır.</p>
       <fieldset><legend>Günler</legend><div id="weekdays"></div></fieldset>
@@ -233,9 +237,9 @@
   </dialog>
   <div id="toast" role="status"></div>
   <script src="art.js?v=7"></script>
-  <script src="character.js?v=7"></script>
-  <script src="quest.js?v=8"></script>
-  <script src="cloud.js?v=8"></script>
+  <script src="character.js?v=8"></script>
+  <script src="quest.js?v=9"></script>
+  <script src="cloud.js?v=9"></script>
   <script src="alerts.js?v=5"></script>
 </body>
 </html>

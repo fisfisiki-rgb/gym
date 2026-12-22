@@ -259,6 +259,8 @@
         required:Boolean(t.required)
       };
       if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
+      if (typeof t.effort==='string' && Object.hasOwn(efforts,t.effort)) task.effort = t.effort;
+      if (validDate(t.created)) task.created = t.created;
       if (t.days != null) {
         const days = Array.isArray(t.days) ? [...new Set(t.days)].sort() : [];
         if (!days.length || days.some(d=>!Number.isInteger(d) || d<0 || d>6)) throw new Error('invalid');
@@ -320,11 +322,33 @@
         if (Object.keys(cleanMap).length) earnedSkills[date] = cleanMap;
       }
     }
+    const earnedXP = {};
+    if (isObject(raw.earnedXP)) {
+      for (const [date,map] of Object.entries(raw.earnedXP)) {
+        if (!validDate(date) || !isObject(map) || !days[date]) continue;
+        const values = Object.entries(map).filter(([id,xp])=>
+          safeId(id) && days[date][id] && Object.values(efforts).some(e=>e[1]===xp));
+        if (values.length) earnedXP[date] = Object.fromEntries(values);
+      }
+    }
+    const archive = {};
+    if (isObject(raw.archive)) {
+      for (const [id,item] of Object.entries(raw.archive)) {
+        if (!safeId(id) || !isObject(item) || typeof item.name!=='string' || !item.name.trim() ||
+            item.name.length>60 || !validDate(item.created) || !validDate(item.deleted)) continue;
+        archive[id] = {
+          name:item.name.trim(),
+          icon:Object.hasOwn(symbols,String(item.icon)) ? item.icon : 'water',
+          skill:Object.hasOwn(skills,String(item.skill)) ? item.skill : 'focus',
+          created:item.created, deleted:item.deleted
+        };
+      }
+    }
     const look = {};
     for (const kind of ['armor','scene'])
       if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
-    const data = {tasks, rewards, days, kept, purchases, earnedSkills, look};
+    const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, look};
     if (validDate(raw.seen)) data.seen = raw.seen;
     return withSkills(data);
   }
