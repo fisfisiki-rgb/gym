@@ -7,6 +7,9 @@ const pixelArt = (() => {
     c:'#59e8ff', t:'#338afd', u:'#2750bd', g:'#9eeb65', h:'#39b879', j:'#217360'
   };
   const sprites = {
+    heart:['..rrr...rrr..','.rpppr.rrrrr.','rpwwprrrrrrrr','rpwprrrrrrrrr','rprrrrrrrrrrr','rrrrrrrrrrrrd','.rrrrrrrrrrd.','..rrrrrrrrd..','...rrrrrrd...','....rrrrd....','.....rrd.....','......d......','.............'],
+    bolt:['.......yyyo..','......yyyo...','.....yyyo....','....yyyo.....','...yyyo......','..yyyyyyyyyo.','.oooooooooo..','.....oyyyo...','....oyyyo....','...oyyyo.....','..oyyo.......','.oyo.........','.o...........'],
+    jewel:['.............','...mmmmmmm...','..mllmlvvlm..','.mlvmlmlvvlm.','mmmmmmlmmmmmm','fllvlmmmlvvvf','.flvlmmlvvvf.','..flvmlvvvf..','...flmlvvf...','....fmlvf....','.....flf.....','......f......','.............'],
     coin:[
       '...oooooo...','..oyyyyyyo..','.oywwyyyyyo.','oywyooyyyoyo','oyyoyyyoyoyo',
       'oyyoyyyoyoyo','oyyoyyyoyoyo','oyyoyyyoyoyo','oyyyoooyyoyo','.oyyyyyyyob.',
@@ -73,7 +76,7 @@ const pixelArt = (() => {
     canvas.width=canvas.height=rows.length;
     paint(canvas.getContext('2d'),rows,0,0);
   }
-  function landscape(canvas) {
+  function landscape(canvas,tier=0) {
     const ctx=canvas.getContext('2d');
     let seed=7385;
     function rand(n) {
@@ -158,8 +161,10 @@ const pixelArt = (() => {
       if(rand(7)===1){rect(x,y-5,1,5,'#63b968');rect(x,y-5,2,2,rand(2)?'#ffcc65':'#ff91b1')}
       if(rand(3)===1)rect(x,y+8+rand(9),2,2,'#44305f');
     }
-    // A little knight, facing the castle
-    paint(ctx,[
+    knight(ctx,309,46,tier);
+  }
+  function knight(ctx,x,y,tier) {
+    const rows = [
       '..................kkkkkk.......',
       '................kkrrrrrrkk.....',
       '...............krrooorrdrdk....',
@@ -188,9 +193,26 @@ const pixelArt = (() => {
       '......kkkkknnnkksssk...........',
       '..........kbbbk.kbbbk..........',
       '.........kkkkkk.kkkkkk.........'
-    ],309,46);
+    ];
+    const swaps = [
+      {},{a:'c',s:'t',n:'u',r:'l',d:'f',o:'m',c:'y'},
+      {a:'y',s:'o',n:'b',r:'g',d:'j',o:'h',c:'w'},
+      {a:'l',s:'v',n:'f',r:'c',d:'u',o:'t',c:'y'}
+    ][tier];
+    paint(ctx,rows.map(row=>row.replace(/[a-z]/g,key=>swaps[key]||key)),x,y);
+    if (tier>=1) paint(ctx,['..w..','.wcw.','..w..'],x+27,y+14);
+    if (tier>=2) paint(ctx,['y...y...y','yy.yyy.yy','oyyyyyyyo','ooyoroyoo'],x+11,y+3);
+    if (tier===3) paint(ctx,['..m....','..am...','...wam.','ma.wwam','.mawwa.','..mawa.','...maa.','....mm.'],x+3,y+6);
   }
-  landscape(document.getElementById('scene'));
+  function dress(tier) {
+    landscape(document.getElementById('scene'),tier);
+    const ctx = document.getElementById('portrait').getContext('2d');
+    ctx.clearRect(0,0,42,38);
+    ctx.fillStyle='#16132a';
+    ctx.fillRect(9,32,22,2);
+    knight(ctx,5,5,tier);
+  }
+
   document.querySelectorAll('[data-art]').forEach(c=>icon(c,c.dataset.art));
-  return {icon};
+  return {icon,dress};
 })();

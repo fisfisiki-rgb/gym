@@ -8,7 +8,24 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Yerel saatle gece yarısında kutular sıfırlanır. Bir günün seriye sayılması için o günkü görevlerin en az %60'ını tamamla. Görev düzenlerken **Seri için zorunlu** seçeneğini işaretlersen seri yalnızca zorunlu görevlerin tamamlanmasına bakar.
 - Dükkânda kendi ödüllerini oluşturup altın harcayabilirsin. Tikini geri aldığında o görevin altını ve XP'si geri alınır. Bunun için yeterli altın gerekir.
 
-Görev adları, ödüller ve oyun ilerlemesi kullandığın tarayıcıda saklanır. Cihazlar arasında eşitlenmez. Site verilerini silersen ilerlemen de silinir.
+## Karakter ve yetenekler
+
+[Karakter](https://fisfisiki-rgb.github.io/gym/quest.html#karakter) ekranında Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma seviyelerini takip edebilirsin. Yetenek kartındaki **+** o yetenek için görev oluşturur. Kalem simgesiyle bir görevin yeteneğini değiştirebilirsin. Her tik genel seviyen için 10 XP kazandırır ve bu ilerleme seçili yeteneğe de işlenir. Her 50 XP’de yeteneğin seviye atlar.
+
+- Eski görevler kimlik veya simgelerine göre eşlenir. Bilinmeyen veya daha önce silinmiş özel görevler Disiplin’e sayılır. Görev düzenlemek geçmiş XP dağılımını değiştirmez. Tiki geri alırsan o gün kazandığın yetenek XP’si de geri alınır.
+- Başlangıçta Çelik Şövalye, 3. seviyede Buz Şövalyesi, 5. seviyede Altın Muhafız, 10. seviyede Yıldız Şampiyonu görünür.
+
+## Bulut kaydı
+
+Oyun verilerin varsayılan olarak yalnızca tarayıcında saklanır. Eşitlemeyi açmadan site verilerini silersen ilerlemeni kaybedersin.
+
+1. İlerlemenin bulunduğu cihazda [Bulut](https://fisfisiki-rgb.github.io/gym/quest.html#bulut) sekmesini açıp **Bulut kaydını aç** düğmesine dokun. Son yedek tarihini kontrol et.
+2. Kurtarma kodunu güvenli bir yere kaydet. Kodu bilen herkes kaydı okuyabilir, değiştirebilir ve silebilir. Kodu paylaşma. Kaybolursa bağlı cihazdan yeniden görüntüleyebilirsin. Bağlı cihazın da yoksa kurtarılamaz.
+3. Diğer cihazda **Mevcut kaydı aç** alanına aynı kodu yapıştır. Onayladığında o cihazın yerel oyun verileri buluttakiyle değişir. Bildirim izinleri ve abonelikler eşitlenmez.
+4. Açık uygulama değişikliklerini anında göndermeyi dener. Bağlantı geri geldiğinde, uygulamaya döndüğünde ve görünürken 30 saniyede bir yeniden kontrol eder. İki cihaz çevrimdışıyken değişiklik yaptıysa **Kayıtları karşılaştır** ile birini seç. Bulutta son iki sürüm tutulur.
+
+**Bu cihazı ayır** yerel ilerlemeyi koruyup eşitlemeyi durdurur. **Buluttan sil** iki uzak sürümü de siler. Veriler tarayıcıda Web Crypto ile AES-GCM kullanılarak şifrelenir. Şifreleme anahtarı kurtarma kodudur ve sunucuya iletilmez. Bulut sunucusu ayrı bir Cloudflare Worker'dır. Kod ve dağıtım yapılandırması `cloud/` dizininde.
+
 
 ## Geliştirme
 
@@ -24,6 +41,6 @@ Web Push sayfa kapalıyken de çalışır. Cihazın internet bağlantısı, gü�
 
 ### Bildirim sunucusu
 
-Cloudflare Worker her cihaz için ayrı bir Durable Object kullanır. Cihazın bildirim aboneliği, saat dilimi, görev saatleri ve tamamlanan saatler için atlanacak gün tutulur. Görev adları cihazda kalır. **Bildirimleri kapat** seçeneği sunucudaki cihaz kaydını ve yerel bildirim önbelleğini siler. Yalnızca tarayıcı iznini geri alırsan sunucu geçersiz abonelik yanıtı aldığında kaydı temizler.
+Cloudflare Worker her cihaz için ayrı bir Durable Object kullanır. Cihazın bildirim aboneliği, saat dilimi, görev saatleri ve tamamlanan saatler için atlanacak gün tutulur. Bildirim sunucusu görev adlarını almaz. **Bildirimleri kapat** seçeneği sunucudaki cihaz kaydını ve yerel bildirim önbelleğini siler. Yalnızca tarayıcı iznini geri alırsan sunucu geçersiz abonelik yanıtı aldığında kaydı temizler.
 
 Sunucu kodu `push/` altında. Testler için `node --test push/*.test.js` çalıştır. Sunucuyu güncellemek için bu dizinde `pnpm install --frozen-lockfile` ve yetkili hesapla `pnpm exec wrangler deploy` kullan. GitHub Pages yalnızca ön yüzü dağıtır. Farklı bir adrese taşırken `alerts.js` içindeki sunucu adresini ve `push/worker.js` içindeki izinli kaynağı güncelle.

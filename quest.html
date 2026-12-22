@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=5">
+  <link rel="stylesheet" href="quest.css?v=6">
 </head>
 <body>
   <header>
@@ -37,7 +37,12 @@
         </div>
       </div>
     </section>
-    <section aria-labelledby="title">
+    <nav class="pages" aria-label="LifeQuest">
+      <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Görevler</a>
+      <a href="#karakter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9-3 9 3v6q0 7-9 11-9-4-9-11zM12 7v9M9 10h6"/></svg>Karakter</a>
+      <a href="#bulut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 14 1 4.5 4.5 0 0 1-1 9z"/></svg>Bulut<span id="cloudDot" hidden></span></a>
+    </nav>
+    <section id="daily" aria-labelledby="title">
       <div class="heading">
         <div>
           <div class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><time id="today"></time></div>
@@ -54,6 +59,58 @@
       <div id="tasks"></div>
       <p id="note"></p>
     </section>
+    <section id="character" aria-labelledby="charTitle" hidden>
+      <div class="armor">
+        <canvas id="portrait" width="42" height="38" aria-hidden="true"></canvas>
+        <div>
+          <small id="armorLevel"></small>
+          <h1 id="charTitle"></h1>
+          <p id="upgrade"></p>
+        </div>
+      </div>
+      <h2>Yetenekler</h2>
+      <p>Her görev bir yeteneğe 10 XP kazandırır. Her 50 XP’de o yetenek seviye atlar.</p>
+      <div id="abilities"></div>
+    </section>
+    <section id="cloudPage" hidden aria-labelledby="cloudTitle">
+      <h1 id="cloudTitle">Bulut kaydı</h1>
+      <p id="cloudMessage" role="status"></p>
+      <div id="offlineProfile" class="cloudGrid">
+        <div class="box">
+          <h2>Bu cihazı yedekle</h2>
+          <p>Görevlerin, karakterin ve dükkânın bu cihazda şifrelenip Cloudflare’a kaydedilir. Bundan sonraki değişiklikler otomatik eşitlenir.</p>
+          <button id="createProfile" class="primary">Bulut kaydını aç</button>
+        </div>
+        <form class="box" id="signIn">
+          <h2>Mevcut kaydı aç</h2>
+          <label for="codeIn">Diğer cihazındaki kurtarma kodunu gir.</label>
+          <input id="codeIn" type="password" autocomplete="off" spellcheck="false" maxlength="80" required placeholder="LQ-…">
+          <button class="secondary">Kaydı bul</button>
+        </form>
+      </div>
+      <div id="onlineProfile" class="cloudGrid" hidden>
+        <div class="box">
+          <h2 id="profileState">Otomatik kayıt açık</h2>
+          <p id="lastSave"></p>
+          <button id="syncNow" class="primary">Şimdi eşitle</button>
+          <button id="previous" class="secondary">Önceki yedeğe dön</button>
+        </div>
+        <div class="box">
+          <h2>Kurtarma kodun</h2>
+          <p>Başka bir cihazda aynı profili açmak için bu kodu güvenli bir yere kaydet. Kodu bilen herkes kaydına erişebilir. Kaybolursa sıfırlanamaz.</p>
+          <code id="secretCode" hidden></code>
+          <div class="codeButtons">
+            <button class="secondary" id="reveal">Kodu göster</button>
+            <button class="secondary" id="copy">Kopyala</button>
+          </div>
+        </div>
+        <div class="accountActions">
+          <button id="unlink">Bu cihazı ayır</button>
+          <button id="erase">Buluttan sil</button>
+        </div>
+      </div>
+      <p class="footnote">Bildirim izni her cihazda ayrı verilir. Eşitlemek için uygulamayı internet bağlantısıyla aç.</p>
+    </section>
     <p id="storageError" role="alert" hidden>İlerleme kaydedilemiyor. Tarayıcıda site verilerine izin ver.</p>
   </main>
   <template id="row">
@@ -65,7 +122,7 @@
           <strong></strong>
           <span class="schedule">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time></time><span>·</span>Her gün<span class="must" hidden>· Zorunlu</span>
+            <time></time><span>·</span><span class="skillTag"></span><span class="must" hidden>· Zorunlu</span>
           </span>
         </span>
       </label>
@@ -87,7 +144,7 @@
         <button id="testAlert" hidden>Test gönder</button>
       </div>
       <p id="testResult" role="status"></p>
-      <p class="privacy">Açtığında görev saatleri, saat dilimi ve cihaz aboneliğin Cloudflare’a kaydedilir. Görev adların bu cihazda kalır.</p>
+      <p class="privacy">Açtığında görev saatleri, saat dilimi ve cihaz aboneliğin Cloudflare’a kaydedilir. Bildirim sunucusuna görev adların gönderilmez.</p>
     </section>
     <details id="calendarOption">
     <summary>Alternatif olarak takvime aktar</summary>
@@ -112,6 +169,7 @@
         <label>Saat<input id="taskTime" type="time" required></label>
         <label>Altın ödülü<input id="taskGold" type="number" inputmode="numeric" required min="1" max="999"></label>
       </div>
+      <label class="pick">Gelişen yetenek<select id="taskSkill"></select></label>
       <fieldset><legend>Simge</legend><div id="symbols"></div></fieldset>
       <label class="check"><input id="taskRequired" type="checkbox" aria-describedby="requiredHint">Seri için zorunlu</label>
       <p id="requiredHint">Zorunlu görev varsa seri yalnızca onlara bakar. Hiç yoksa görevlerin en az %60’ı yeter.</p>
@@ -135,11 +193,13 @@
   </dialog>
   <dialog id="confirm" aria-labelledby="prompt">
     <h2 id="prompt"></h2><p id="hint"></p>
-    <div class="actions"><button class="close">Vazgeç</button><button id="accept" class="primary"></button></div>
+    <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js"></script>
-  <script src="quest.js?v=4"></script>
+  <script src="art.js?v=6"></script>
+  <script src="character.js?v=6"></script>
+  <script src="quest.js?v=6"></script>
+  <script src="cloud.js?v=6"></script>
   <script src="alerts.js?v=4"></script>
 </body>
 </html>

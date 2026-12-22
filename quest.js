@@ -59,20 +59,21 @@ function streak() {
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (!saved) return initialState();
+    if (!saved) return withSkills(initialState());
     // Days finished before the streak goal existed counted with a single task.
     saved.kept ??= Object.fromEntries(Object.keys(saved.days)
       .filter(date=>date < dayKey()).map(date=>[date,true]));
-    return saved;
+    return withSkills(saved);
   } catch {
     $('storageError').hidden = false;
-    return initialState();
+    return withSkills(initialState());
   }
 }
 let state = load();
 let day = dayKey();
 function save() {
   recordDay();
+  if (state._cloud) state._cloud.pending = makeId();
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     $('storageError').hidden = true;
@@ -120,14 +121,20 @@ function toggle(task) {
       render();
       return;
     }
+    const key = state.earnedSkills[day][task.id];
+    delete state.earnedSkills[day][task.id];
+    if (!Object.keys(state.earnedSkills[day]).length) delete state.earnedSkills[day];
     delete awards[task.id];
     if (!Object.keys(awards).length) delete state.days[day];
-    message = 'Geri alındı · −' + amount + ' altın · −' + XP_PER_TASK + ' XP';
+    message = 'Geri alındı · −' + amount + ' altın · −' + XP_PER_TASK + ' XP · ' + skills[key][0];
   } else {
     awards[task.id] = task.gold;
+    (state.earnedSkills[day] ??= {})[task.id] = task.skill;
+    const skillXP = skillCounts()[task.skill] * XP_PER_TASK;
+    const skillNotice = skills[task.skill][0] + (skillXP%skillStep===0 ? ' Sv. '+(skillXP/skillStep+1)+'!' : '');
     const level = totals().level;
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
-      '+' + task.gold + ' altın · +' + XP_PER_TASK + ' XP' +
+      '+' + task.gold + ' altın · +' + XP_PER_TASK + ' XP · ' + skillNotice +
       (!counted && dayGoal().met ? ' · Seriye sayıldı' : '');
   }
   save();
@@ -139,6 +146,9 @@ function taskRow(task, earned) {
   row.classList.toggle('done', Boolean(earned));
   row.querySelector('strong').textContent = task.name;
   row.querySelector('time').textContent = task.time;
+  const skill = skills[state.earnedSkills[day]?.[task.id] ?? task.skill];
+  row.querySelector('.skillTag').textContent = skill[0];
+  row.querySelector('.skillTag').style.color = skill[2];
   row.querySelector('.must').hidden = !task.required;
   row.querySelector('b').textContent = '+' + (earned || task.gold);
   pixelArt.icon(row.querySelector('label canvas'), task.icon);
@@ -158,6 +168,7 @@ function taskRow(task, earned) {
 }
 function render() {
   const {gold, xp, level} = totals();
+  renderCharacter(level);
   $('wallet').textContent = gold;
   $('xp').textContent = xp + ' / ' + XP_PER_LEVEL + ' XP';
   $('level').textContent = level;
@@ -207,7 +218,8 @@ function ask(title,hint,action,callback) {
   $('confirm').showModal();
 }
 let editing;
-function openEditor(task) {
+function openEditor(task,skill='focus') {
+  $('taskSkill').value = task?.skill ?? skill;
   editing = task;
   $('editTitle').textContent = task ? 'Görevi düzenle' : 'Yeni görev';
   $('taskName').value = task?.name ?? '';
@@ -217,7 +229,7 @@ function openEditor(task) {
   $('taskRequired').checked = Boolean(task?.required);
   $('remove').hidden = !task;
   $('repeat').textContent = task && state.days[day]?.[task.id]
-    ? 'Bugünkü ödülünü aldın. Yeni tutar bir sonraki tamamlamada geçerli.'
+    ? 'Bugünkü ödülünü aldın. Ödül ve yetenek değişikliği sonraki tamamlamada geçerli.'
     : 'Her gün tekrarlanır. Bildirimler için görev listesindeki zil simgesine dokun.';
   $('editor').showModal();
 }
@@ -228,10 +240,11 @@ $('taskForm').onsubmit = event => {
   if (!name) return $('taskName').focus();
   const task = editing || {id:makeId()};
   Object.assign(task,{name,time:$('taskTime').value,gold:$('taskGold').valueAsNumber,
-    icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked});
+    skill:$('taskSkill').value,icon:$('taskForm').elements.icon.value,required:$('taskRequired').checked});
   if (!editing) state.tasks.push(task);
   $('editor').close();
   save();
+  if (!editing && location.hash==='#karakter') toast('Görev eklendi · '+skills[task.skill][0]);
 };
 $('remove').onclick = () => ask('Görev silinsin mi?',editing.name +
   ' günlük listeden kaldırılacak. Kazandığın altın ve XP sende kalacak.','Sil',()=>{

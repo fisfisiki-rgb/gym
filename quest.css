@@ -203,3 +203,71 @@ summary {cursor:pointer;padding:6px 0}
 .must {color:var(--accent);font-weight:650}
 dialog .check {display:flex;align-items:center;gap:10px;cursor:pointer}
 #requiredHint {margin:6px 0 14px;font-size:13px}
+
+.hero {margin-bottom:14px}
+.pages {display:flex;gap:5px;margin:0 0 26px;border-bottom:1px solid var(--line)}
+.pages a {flex:1;color:var(--dim);padding:13px 4px;border-bottom:3px solid transparent}
+.pages [aria-current] {color:#cfbdff;border-color:var(--accent);background:linear-gradient(transparent,#ae88ff12)}
+.pages svg {width:19px}
+#cloudDot {width:8px;height:8px;flex:none;border-radius:50%;background:#71e1b5}
+#cloudDot.warn {background:#ffba67}
+.schedule {flex-wrap:wrap}
+.pick {margin:0 0 15px}
+select {width:100%;font:inherit;font-size:16px;color:inherit;border:1px solid #454461;background:#121220;padding:10px;margin-top:5px;border-radius:9px}
+#character,#cloudPage {padding-bottom:40px}
+.armor,.box,.ability {border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.armor {display:flex;align-items:center;gap:20px;padding:10px 25px;background:radial-gradient(circle at 70px 50%,#574583,transparent 145px),linear-gradient(120deg,#2d2352,#1a1b30);margin-bottom:24px}
+#portrait {width:130px}
+.armor small {color:var(--gold);font-size:14px;font-weight:700}
+.armor p {color:#cdcae7;margin-top:3px}
+#abilities,.cloudGrid {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.ability {display:grid;grid-template-columns:auto 1fr auto;align-items:center;padding:19px;gap:16px}
+.ability canvas {width:38px}
+.ability button {color:var(--tint);background:#ffffff09;border-radius:10px;font-size:23px;width:39px;height:42px}
+.skillHead {display:flex;align-items:center;justify-content:space-between;gap:5px}
+.skillHead span {font-size:13px;color:var(--dim)}
+.skillHead strong {color:var(--tint);font-size:16px}
+.ability progress {margin:8px 0;height:9px}
+.ability progress::-webkit-progress-value {background:var(--tint)}
+.ability progress::-moz-progress-bar {background:var(--tint)}
+.ability p {font-size:13px;overflow-wrap:anywhere}
+#cloudMessage {color:var(--gold);margin:6px 0;overflow-wrap:anywhere}
+.box {padding:22px;display:flex;flex-direction:column;gap:15px;align-items:flex-start;min-width:0}
+.box p,.box label,.footnote {font-size:15px;line-height:1.55;color:var(--dim)}
+.box input,code {display:block;min-width:0;width:100%;background:#131322;border:1px solid #464460;border-radius:10px;padding:12px;font-size:16px;overflow-wrap:anywhere}
+code {user-select:all;color:var(--gold)}
+.secondary {padding:10px 13px;min-height:44px;border-radius:12px;color:var(--accent);border:1px solid #575070;font-size:14px}
+.codeButtons,.accountActions {display:flex;gap:12px;flex-wrap:wrap}
+.accountActions {grid-column:1/-1;justify-content:space-between;margin:10px 4px}
+.accountActions button {min-height:44px;color:var(--dim);font-size:14px}
+#erase {color:#ffacac}
+.footnote {margin:16px 0}
+@media(max-width:760px){
+  .hero {margin-bottom:6px}
+  .pages {gap:0;margin-bottom:20px}
+  .pages a {font-size:14px;gap:6px}
+  .pages svg {width:17px}
+  .armor {padding:13px;gap:10px}
+  #portrait {width:86px}
+  .armor h1 {font-size:20px}
+  .armor p {font-size:13px}
+  .ability {padding:15px 12px;gap:12px}
+  .ability canvas {width:32px}
+  #abilities,.cloudGrid {grid-template-columns:1fr;gap:10px}
+  .ability strong {font-size:15px}
+  .box {padding:18px}
+  #character h2 {font-size:20px;margin-bottom:6px}
+}
+@media(max-width:370px){
+  .ability canvas {width:25px}
+  .ability {gap:8px;padding:12px 8px}
+  .pages a {font-size:13px}
+  .ability strong {font-size:14px}
+  .skillHead span {font-size:12px}
+}
+#confirm .actions {flex-wrap:wrap;gap:12px}
+#confirm .actions button {min-height:40px}
+#localChoice {color:var(--accent)}
+#cloudPage input {font:inherit}
+#secretCode {font-size:14px;line-height:1.65}
+#hint {white-space:pre-line}
