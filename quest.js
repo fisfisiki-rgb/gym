@@ -58,19 +58,27 @@ function streak() {
 }
 function load() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    if (!saved) return withSkills(initialState());
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return {data:withSkills(initialState()), migrated:false};
+    const saved = JSON.parse(raw);
+    if (!saved) return {data:withSkills(initialState()), migrated:false};
+    const migrated = saved.kept == null;
     // Days finished before the streak goal existed counted with a single task.
     saved.kept ??= Object.fromEntries(Object.keys(saved.days)
       .filter(date=>date < dayKey()).map(date=>[date,true]));
-    return withSkills(saved);
+    return {data:withSkills(saved), migrated};
   } catch {
     $('storageError').hidden = false;
-    return withSkills(initialState());
+    return {data:withSkills(initialState()), migrated:false};
   }
 }
-let state = load();
+const loaded = load();
+let state = loaded.data;
 let day = dayKey();
+if (loaded.migrated || (dayGoal().met && !state.kept[day])) {
+  recordDay();
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
 function save() {
   recordDay();
   if (state._cloud) state._cloud.pending = makeId();
@@ -317,7 +325,7 @@ function refreshDay() {
 window.addEventListener('storage',event=>{
   if (event.key !== KEY && event.key !== null) return;
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
-  state = load();
+  state = load().data;
   render();
 });
 document.addEventListener('visibilitychange',refreshDay);
