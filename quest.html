@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=6">
+  <link rel="stylesheet" href="quest.css?v=7">
 </head>
 <body>
   <header>
@@ -109,6 +109,25 @@
           <button id="erase">Buluttan sil</button>
         </div>
       </div>
+      <div class="box localBackup">
+        <h2>Yerel yedek (JSON)</h2>
+        <p>Bulut kullanmadan ilerlemeni dosya olarak sakla veya eski bir JSON yedeğini bu cihaza geri yükle. Kurtarma kodu dosyaya dahil edilmez.</p>
+        <div class="codeButtons">
+          <button type="button" class="secondary" id="exportJson">Yedeği indir</button>
+          <button type="button" class="secondary" id="importJson">Dosyadan yükle</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <details id="pasteBackup">
+          <summary>Veya JSON metniyle aktar</summary>
+          <div class="codeButtons">
+            <button type="button" class="secondary" id="copyJson">JSON kopyala</button>
+          </div>
+          <label for="jsonIn">Yedek JSON metnini yapıştır</label>
+          <textarea id="jsonIn" rows="4" spellcheck="false" placeholder='{"tasks":[…]}'></textarea>
+          <button type="button" class="secondary" id="applyJson">Metinden geri yükle</button>
+        </details>
+        <p id="backupStatus" role="status"></p>
+      </div>
       <p class="footnote">Bildirim izni her cihazda ayrı verilir. Eşitlemek için uygulamayı internet bağlantısıyla aç.</p>
     </section>
     <p id="storageError" role="alert" hidden>İlerleme kaydedilemiyor. Tarayıcıda site verilerine izin ver.</p>
@@ -198,8 +217,8 @@
   <div id="toast" role="status"></div>
   <script src="art.js?v=6"></script>
   <script src="character.js?v=6"></script>
-  <script src="quest.js?v=6"></script>
-  <script src="cloud.js?v=6"></script>
+  <script src="quest.js?v=7"></script>
+  <script src="cloud.js?v=7"></script>
   <script src="alerts.js?v=4"></script>
 </body>
 </html>

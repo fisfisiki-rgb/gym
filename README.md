@@ -26,6 +26,8 @@ Oyun verilerin varsayılan olarak yalnızca tarayıcında saklanır. Eşitlemeyi
 
 **Bu cihazı ayır** yerel ilerlemeyi koruyup eşitlemeyi durdurur. **Buluttan sil** iki uzak sürümü de siler. Veriler tarayıcıda Web Crypto ile AES-GCM kullanılarak şifrelenir. Şifreleme anahtarı kurtarma kodudur ve sunucuya iletilmez. Bulut sunucusu ayrı bir Cloudflare Worker'dır. Kod ve dağıtım yapılandırması `cloud/` dizininde.
 
+Bulut kullanmak istemezsen veya kalıcı bir arşiv almak istersen aynı sekmedeki **Yerel yedek (JSON)** kartından ilerlemeni dosya/metin olarak dışa aktarabilir ve başka bir cihaza geri yükleyebilirsin. Kurtarma kodu yerel JSON yedeğine dahil edilmez.
+
 
 ## Geliştirme
 

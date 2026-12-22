@@ -228,13 +228,180 @@
       await request('delete',await credentials(c.code),{rev:c.rev});
       if (state._cloud?.code===c.code) detach();
     })));
+  const backupStatus = $('backupStatus');
+  const isObject = v => Boolean(v) && typeof v==='object' && !Array.isArray(v);
+  const safeId = id => typeof id==='string' && id.trim().length>0 && id.length<=80 &&
+    !['__proto__','constructor','prototype'].includes(id);
+  function validDate(key) {
+    if (typeof key!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+    const [y,m,d] = key.split('-').map(Number);
+    return dayKey(new Date(y,m-1,d)) === key;
+  }
+  function parseBackup(text) {
+    const clean = String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+    if (!clean || clean.length>1500000) throw new Error('size');
+    const raw = JSON.parse(clean);
+    if (!isObject(raw) || !Array.isArray(raw.tasks) || !Array.isArray(raw.rewards) ||
+        !Array.isArray(raw.purchases) || !isObject(raw.days))
+      throw new Error('invalid');
+    const taskIds = new Set();
+    const tasks = raw.tasks.map(t=>{
+      if (!isObject(t) || !safeId(t.id) || taskIds.has(t.id)) throw new Error('invalid');
+      const name = typeof t.name==='string' ? t.name.trim() : '';
+      if (!name || name.length>60 || typeof t.time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time))
+        throw new Error('invalid');
+      const gold = Number(t.gold);
+      if (!Number.isInteger(gold) || gold<1 || gold>999) throw new Error('invalid');
+      taskIds.add(t.id);
+      const task = {
+        id:t.id, name, time:t.time, gold,
+        icon:typeof t.icon==='string' && Object.hasOwn(symbols,t.icon) ? t.icon : 'water',
+        required:Boolean(t.required)
+      };
+      if (typeof t.skill==='string' && Object.hasOwn(skills,t.skill)) task.skill = t.skill;
+      return task;
+    });
+    const rewardIds = new Set();
+    const rewards = raw.rewards.map(r=>{
+      if (!isObject(r)) throw new Error('invalid');
+      const name = typeof r.name==='string' ? r.name.trim() : '';
+      const gold = Number(r.gold);
+      if (!name || name.length>40 || !Number.isInteger(gold) || gold<1 || gold>9999)
+        throw new Error('invalid');
+      let id = safeId(r.id) ? r.id : makeId();
+      if (rewardIds.has(id)) id = makeId();
+      rewardIds.add(id);
+      return {id, name, gold};
+    });
+    const days = {};
+    for (const [date,awards] of Object.entries(raw.days)) {
+      if (!validDate(date) || !isObject(awards)) throw new Error('invalid');
+      const entries = {};
+      for (const [id,amount] of Object.entries(awards)) {
+        const value = Number(amount);
+        if (!safeId(id) || !Number.isFinite(value) || value<=0) throw new Error('invalid');
+        entries[id] = value;
+      }
+      if (Object.keys(entries).length) days[date] = entries;
+    }
+    const purchases = raw.purchases.map(p=>{
+      if (!isObject(p)) throw new Error('invalid');
+      const name = typeof p.name==='string' ? p.name.trim() : '';
+      const gold = Number(p.gold);
+      if (!name || name.length>60 || !Number.isFinite(gold) || gold<=0 || !validDate(p.date))
+        throw new Error('invalid');
+      return {id:safeId(p.id) ? p.id : makeId(), name, gold, date:p.date};
+    });
+    let kept;
+    if (raw.kept == null) {
+      kept = Object.fromEntries(Object.keys(days).filter(d=>d<dayKey()).map(d=>[d,true]));
+    } else if (isObject(raw.kept)) {
+      kept = {};
+      for (const [date,val] of Object.entries(raw.kept)) {
+        if (validDate(date) && val) kept[date] = true;
+      }
+    } else {
+      throw new Error('invalid');
+    }
+    const earnedSkills = {};
+    if (isObject(raw.earnedSkills)) {
+      for (const [date,map] of Object.entries(raw.earnedSkills)) {
+        if (!validDate(date) || !isObject(map) || !days[date]) continue;
+        const cleanMap = {};
+        for (const [id,sk] of Object.entries(map)) {
+          if (safeId(id) && days[date][id] && typeof sk==='string' && Object.hasOwn(skills,sk))
+            cleanMap[id] = sk;
+        }
+        if (Object.keys(cleanMap).length) earnedSkills[date] = cleanMap;
+      }
+    }
+    return withSkills({tasks, rewards, days, kept, purchases, earnedSkills});
+  }
+  function snapshotJson() {
+    recordDay();
+    return JSON.stringify(game(), null, 2);
+  }
+  $('exportJson').onclick = () => {
+    const filename = 'lifequest-' + dayKey() + '.json';
+    const file = new Blob([snapshotJson()], {type:'application/json;charset=utf-8'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    backupStatus.textContent = 'Yedek dosyası indirildi: ' + filename;
+    toast('Yedek indirildi');
+  };
+  $('copyJson').onclick = async () => {
+    const text = snapshotJson();
+    try {
+      await navigator.clipboard.writeText(text);
+      backupStatus.textContent = 'JSON yedeği panoya kopyalandı.';
+      toast('JSON kopyalandı');
+    } catch {
+      $('jsonIn').value = text;
+      $('jsonIn').select();
+      backupStatus.textContent = 'Kopyalanamadı; kutudan seçip elle kopyala.';
+    }
+  };
+  function confirmRestore(text) {
+    backupStatus.textContent = '';
+    let data;
+    try {
+      data = parseBackup(text);
+    } catch (error) {
+      backupStatus.textContent = error.message==='size'
+        ? 'Yedek dosyası çok büyük veya boş.'
+        : 'Geçerli bir LifeQuest JSON yedeği değil.';
+      return;
+    }
+    const key = fingerprint();
+    const hint = 'Yedekte\n' + describe(data) + '\n\nBu cihazda\n' + describe(state) +
+      '\n\nBu cihazdaki ilerleme seçtiğin yedekle değişecek.' +
+      (state._cloud ? ' Bulut kaydın da bu yedekle güncellenecek.' : '');
+    ask('Yerel yedek geri yüklensin mi?', hint, 'Geri yükle', guard(key, () => {
+      state = state._cloud ? {...data, _cloud:state._cloud} : data;
+      day = dayKey();
+      save();
+      $('jsonIn').value = '';
+      $('importFile').value = '';
+      $('pasteBackup').open = false;
+      backupStatus.textContent = 'Yedek geri yüklendi.';
+      toast('Yedek geri yüklendi');
+    }));
+  }
+  $('importJson').onclick = () => {
+    $('importFile').value = '';
+    $('importFile').click();
+  };
+  $('importFile').onchange = async () => {
+    const file = $('importFile').files?.[0];
+    if (!file) return;
+    if (file.size > 1500000) {
+      backupStatus.textContent = 'Yedek dosyası çok büyük.';
+      $('importFile').value = '';
+      return;
+    }
+    try {
+      confirmRestore(await file.text());
+    } catch {
+      backupStatus.textContent = 'Dosya okunamadı.';
+    }
+  };
+  $('applyJson').onclick = () => confirmRestore($('jsonIn').value);
+
   window.addEventListener('questsave',()=>{if (state._cloud?.pending) sync();});
   window.addEventListener('online',sync);
   window.addEventListener('pageshow',sync);
   window.addEventListener('storage',e=>{
     if (e.key===KEY || e.key===null) {conflict=false;issue='';refresh();}
   });
-  window.addEventListener('hashchange',()=>{if (location.hash==='#bulut') {refresh();sync();}});
+  window.addEventListener('hashchange',()=>{
+    if (location.hash==='#bulut') {refresh();sync();}
+    else {$('jsonIn').value='';backupStatus.textContent='';}
+  });
   document.addEventListener('visibilitychange',()=>{if (!document.hidden || state._cloud?.pending) sync();});
   setInterval(()=>{if (!document.hidden && navigator.onLine && !busy) sync();},30000);
   refresh();
