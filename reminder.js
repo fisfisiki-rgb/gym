@@ -1,16 +1,16 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v20';
+const APP_CACHE = 'lifequest-app-v21';
 const SHELL = [
   './quest.html',
-  './adventure.js?v=20',
-  './insights.js?v=20',
-  './quest.css?v=20',
-  './art.js?v=20',
-  './quest.js?v=20',
-  './library.js?v=20',
-  './character.js?v=20',
-  './cloud.js?v=20',
-  './alerts.js?v=20',
+  './adventure.js?v=21',
+  './insights.js?v=21',
+  './quest.css?v=21',
+  './art.js?v=21',
+  './quest.js?v=21',
+  './library.js?v=21',
+  './character.js?v=21',
+  './cloud.js?v=21',
+  './alerts.js?v=21',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'

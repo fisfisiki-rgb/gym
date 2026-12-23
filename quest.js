@@ -66,7 +66,7 @@ function isSkipped(task, key = day) {
 }
 function repeatText(task) {
   if (task.from > day) return shortDate(task.from)+' başlıyor';
-  if (task.extra===day) return 'Ertelendi';
+  if (task.extra===day && task.extra!==task.created) return 'Ertelendi';
   if (task.once) return task.once < day ? 'Dünden kaldı' : 'Tek seferlik';
   if (!task.days) return 'Her gün';
   const picked = [1,2,3,4,5,6,0].filter(d=>task.days.includes(d));
@@ -86,13 +86,18 @@ function todayTasks() {
 function scheduledTodayCount() {
   return state.tasks.filter(t=>t.once ? t.once <= day : runsOn(t, day)).length;
 }
+// Do not move a goal that was already achieved when the main plan arrived.
+function streakTarget(total,key) {
+  const target = Math.ceil(total * STREAK_PERCENT / 100);
+  return state.mainPlan?.start===key && state.mainPlan.need ? Math.min(state.mainPlan.need,target) : target;
+}
 // Required tasks decide the day on their own. Without any, a share of the list does.
 function dayGoal() {
   const awards = state.days[day] || {};
   const tasks = todayTasks();
   const required = tasks.filter(t=>t.required);
   const pool = required.length ? required : tasks;
-  const need = required.length || Math.ceil(pool.length * STREAK_PERCENT / 100);
+  const need = required.length || streakTarget(pool.length,day);
   const doneInPool = pool.filter(t=>awards[t.id]).length;
   const left = Math.max(0,need - doneInPool);
   const skippedAll = !tasks.length && scheduledTodayCount() > 0;
@@ -103,6 +108,10 @@ function dayGoal() {
     free:state.tasks.length > 0 && !tasks.length && !skippedAll,
     skippedAll
   };
+}
+function bonusForTask(id) {
+  const bonus = state.bonuses[day];
+  return bonus?.tasks && !bonus.tasks.includes(id) ? null : bonus;
 }
 function fullDayEligible() {
   const tasks = todayTasks();
@@ -174,6 +183,10 @@ function settleDays() {
     }
     date.setDate(date.getDate()+1);
     state.seen = calendarKey(date);
+    changed = true;
+  }
+  if (installMainPlan()) {
+    recordDay();
     changed = true;
   }
   if (ensureSide()) changed = true;
@@ -342,7 +355,7 @@ function toggle(task, keepCount = 0) {
   if (awards[task.id]) {
     const amount = awards[task.id];
     // Side quests never earned the full-day bonus, so undoing one keeps it.
-    const bonus = task.side ? null : state.bonuses[day];
+    const bonus = task.side ? null : bonusForTask(task.id);
     const bonusGold = bonus?.gold || 0;
     if (before.gold < amount + bonusGold) {
       toast('Altını harcadığın için bu tiki kaldıramazsın.');
@@ -760,7 +773,7 @@ function render() {
   $('goal').classList.toggle('met', goal.met);
   $('goal').classList.toggle('full', Boolean(bonus));
   const freezeNote = state.freezes ? ' · ' + state.freezes + ' koruma' : '';
-  $('goalText').textContent = (bonus ? 'Tam gün tamamlandı! (+' + bonus.gold + ' altın · +' + bonus.xp + ' XP)' :
+  $('goalText').textContent = (bonus ? 'Tam gün bonusu kazanıldı! (+' + bonus.gold + ' altın · +' + bonus.xp + ' XP)' :
     goal.met ? 'Bugün seriye sayıldı' :
     goal.free ? 'Bugün boş gün, serin bozulmaz' :
     goal.skippedAll ? 'Bugünkü tüm görevleri atladın' :
@@ -826,6 +839,7 @@ function render() {
   }));
   $('note').textContent = !state.tasks.length ? 'Başlamak için ilk görevini ekle.' :
     !total ? (goal.skippedAll ? 'Atladığın görevleri aşağıdan geri alabilirsin.' : 'Bugün için planlı görevin yok.') :
+    bonus && count < total ? 'Tam gün bonusun sende. Kalan görevlerden altın ve XP kazanabilirsin.' :
     bonus ? 'Bugünün tüm görevlerini tamamladın! (+' + bonus.gold + ' altın · +' + bonus.xp + ' XP bonus)' :
     count === total ? 'Bugünün tüm görevlerini tamamladın!' :
     total >= 2 ? 'Tüm görevleri tamamla: +' + FULL_DAY_GOLD + ' altın · +' + FULL_DAY_XP + ' XP bonus! Gün 04.00’te yenilenir.' :
@@ -1050,7 +1064,7 @@ $('remove').onclick = () => {
   const {id,name,icon,skill,created} = editing;
   if(lockedHit(id))return ask('Bugün silinemez','Bu görevin hasarıyla bir sandık açtın. Yarın silebilirsin.','Tamam',()=>{});
   const gold = state.days[day]?.[id] || 0;
-  const bonus = gold ? state.bonuses[day] : null;
+  const bonus = gold ? bonusForTask(id) : null;
   const needed = gold + (bonus?.gold || 0);
   if (needed > totals().gold) {
     ask('Bu görev bugün silinemez','Bugün bu görevden kazandığın ' + needed +

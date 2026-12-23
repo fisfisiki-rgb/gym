@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=20">
+  <link rel="stylesheet" href="quest.css?v=21">
 </head>
 <body>
   <header>
@@ -99,7 +99,7 @@
       <div class="heading">
         <div>
           <div class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><time id="today"></time></div>
-          <h1 id="title">Günlük görevler</h1>
+          <h1 id="title">Ana görevler</h1>
         </div>
         <div class="taskActions">
           <button type="button" id="bell" title="Bildirimler" aria-label="Bildirimler" aria-haspopup="dialog">
@@ -126,7 +126,7 @@
       </details>
       <button type="button" id="browse" class="browse">
         <canvas data-art="chest" aria-hidden="true"></canvas>
-        <span><b>Hazır görevlerden ekle</b><small><i class="libraryCount"></i> görev, 6 yetenek, 5 paket</small></span>
+        <span><b>Hazır görevlerden ekle</b><small><i class="libraryCount"></i> görev, 6 yetenek, <i id="packCount"></i> paket</small></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </button>
       <div class="sideHead">
@@ -393,7 +393,7 @@
       <div class="libraryFoot">
         <p id="libraryEffect" role="status"></p>
         <div class="modeSwitch">
-          <label><input type="radio" name="start" value="today">Bugün başla</label>
+          <label><input type="radio" name="start" value="today" checked>Bugün başla</label>
           <label><input type="radio" name="start" value="tomorrow">Yarın başla</label>
         </div>
         <button class="primary" id="libraryAdd"></button>
@@ -411,13 +411,13 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=20"></script>
-  <script src="character.js?v=20"></script>
-  <script src="library.js?v=20"></script>
-  <script src="adventure.js?v=20"></script>
-  <script src="insights.js?v=20"></script>
-  <script src="quest.js?v=20"></script>
-  <script src="cloud.js?v=20"></script>
-  <script src="alerts.js?v=20"></script>
+  <script src="art.js?v=21"></script>
+  <script src="character.js?v=21"></script>
+  <script src="library.js?v=21"></script>
+  <script src="adventure.js?v=21"></script>
+  <script src="insights.js?v=21"></script>
+  <script src="quest.js?v=21"></script>
+  <script src="cloud.js?v=21"></script>
+  <script src="alerts.js?v=21"></script>
 </body>
 </html>

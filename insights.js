@@ -20,7 +20,7 @@ function taskExtras(row,task,earned,off) {
     const overdue=task.deadline<day&&!earned;
     body.append(node('span',overdue?'late':'',(overdue?'Süresi geçti · ':'Son gün · ')+shortDate(task.deadline)));
   }
-  if(task.extra>day) body.append(node('span','','Ertelendi · '+shortDate(task.extra)));
+  if(task.extra>day && task.extra!==task.created) body.append(node('span','','Ertelendi · '+shortDate(task.extra)));
   if(task.steps?.length&&!off) {
     const checks=state.subticks[day]?.[task.id]||[];
     const details=node('details');

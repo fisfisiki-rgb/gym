@@ -371,6 +371,7 @@
         const g = Number(b.gold), x = Number(b.xp);
         if (Number.isInteger(g) && g>0 && g<=500 && Number.isInteger(x) && x>0 && x<=500)
           bonuses[date] = {gold:g, xp:x};
+        if (bonuses[date] && Array.isArray(b.tasks)) bonuses[date].tasks = b.tasks.filter(safeId);
       }
     }
     const counts = {};
@@ -403,6 +404,11 @@
       if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
+    if (validDate(raw.mainPlan?.start)) {
+      data.mainPlan = {start:raw.mainPlan.start};
+      const need = raw.mainPlan.need;
+      if (Number.isSafeInteger(need) && need>0) data.mainPlan.need = need;
+    }
     if (validDate(raw.seen)) data.seen = raw.seen;
     if (Number.isInteger(raw.headStart) && raw.headStart>=0 && raw.headStart<=1000000) data.headStart = raw.headStart;
     data.inventory=Array.isArray(raw.inventory)?[...new Set(raw.inventory.filter(i=>typeof i==='string'&&Object.hasOwn(equipment,i)))]:[];

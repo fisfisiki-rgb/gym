@@ -1,8 +1,55 @@
 'use strict';
-// Ready-made tasks. The fields after the gold are optional: time, days, target and note.
+// Each skill has three recurring quests covering all seven days, one per day.
+// Install these once as normal, editable main tasks, never as side quests.
+const mainQuests = [
+  {id:'balance', skill:'power', icon:'shield', effort:'easy', gold:10, name:'Tek ayak üzerinde dengede kal', days:[1,3,5],
+    steps:['Destek alarak sol ayakta 20 saniye dur','Sağ ayakta tekrarla']},
+  {id:'mobility', skill:'power', icon:'shoes', effort:'easy', gold:10, name:'5 dakika eklem hareketleri yap', days:[2,6],
+    note:'Omuzlarını, kalçanı ve ayak bileklerini rahat bir aralıkta döndür.'},
+  {id:'formcheck', skill:'power', icon:'gym', effort:'mid', gold:15, name:'Bir hareketin tekniğini çalış', days:[4,0],
+    steps:['Bir egzersiz seç ve doğru formunu incele','Ağırlıksız 5 yavaş tekrar yap']},
+
+  {id:'recall', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Hafızanı 3 soruyla sına', days:[1,4],
+    steps:['Çalıştığın konudan 3 soru yaz','Notlarına bakmadan cevapla','Yanıtlarını kontrol et']},
+  {id:'sketch', skill:'mind', icon:'star', effort:'mid', gold:15, name:'Bir fikrin zihin haritasını çiz', days:[2,5,0],
+    note:'Ana fikri ortaya yaz. Üç dal çiz ve her birine bir örnek ekle.'},
+  {id:'puzzle', skill:'mind', icon:'jewel', effort:'easy', gold:10, name:'Bir mantık bulmacası çöz', days:[3,6],
+    note:'Sudoku, satranç problemi veya bir bilmece seç.'},
+
+  {id:'eyes', skill:'health', icon:'heart', effort:'easy', gold:5, name:'Gözlerini dinlendir', target:3, days:[1,3,6],
+    note:'Her molada ekrandan uzaklaş ve 20 saniye uzağa bak.'},
+  {id:'snack', skill:'health', icon:'potion', effort:'easy', gold:10, name:'İki malzemeli bir ara öğün hazırla', days:[2,5],
+    note:'Yoğurt ve meyve ya da salatalık ve peynir deneyebilirsin.'},
+  {id:'winddown', skill:'health', icon:'moon', effort:'easy', gold:10, name:'Uyku ortamını hazırla', days:[4,0],
+    steps:['Odayı havalandır','Işığı azalt','Telefonu sessize al']},
+
+  {id:'clearspace', skill:'focus', icon:'star', effort:'easy', gold:5, name:'5 eşyayı yerine kaldır', target:5, days:[1,4,6],
+    note:'Masandan veya çantandan başla.'},
+  {id:'firststep', skill:'focus', icon:'bolt', effort:'mid', gold:15, name:'Zor bir işe 10 dakika ayır', days:[2,5],
+    steps:['En küçük ilk adımı yaz','10 dakikalık sayaç kur ve başla','Sıradaki adımı not et']},
+  {id:'quiet', skill:'focus', icon:'shield', effort:'easy', gold:5, name:'Dikkatini dağıtan bir bildirimi kapat', days:[3,0],
+    note:'Bir uygulamanın gereksiz uyarılarını veya bir sohbeti sessize al.'},
+
+  {id:'unitprice', skill:'money', icon:'coin', effort:'mid', gold:15, name:'İki ürünün birim fiyatını karşılaştır', days:[1,5],
+    note:'Aynı ürünün farklı paketlerini kilo, litre veya adet başına hesapla.'},
+  {id:'wishlist', skill:'money', icon:'flag', effort:'easy', gold:5, name:'Bir isteğin fiyatını not et', days:[2,4,6],
+    note:'Almadan önce ihtiyacını ve ne sıklıkla kullanacağını düşün.'},
+  {id:'pantry', skill:'money', icon:'coin', effort:'easy', gold:10, name:'Evdekilerle bir öğün planla', days:[3,0],
+    steps:['Önce tüketmen gereken bir malzeme seç','Alışveriş yapmadan hazırlayabileceğin bir yemek yaz']},
+
+  {id:'voice', skill:'charm', icon:'jewel', effort:'easy', gold:10, name:'Bir dakikalık ses kaydıyla konuşmanı çalış', days:[1,4],
+    steps:['Günün bir anını anlatıp kaydet','Dinle ve daha net söyleyebileceğin bir cümleyi tekrarla']},
+  {id:'question', skill:'charm', icon:'heart', effort:'easy', gold:5, name:'Birine açık uçlu bir soru sor', days:[2,5,0],
+    note:'Örneğin “Bugün seni en çok ne güldürdü?” diye sor.'},
+  {id:'memory', skill:'charm', icon:'star', effort:'easy', gold:10, name:'Bir arkadaşınla güzel bir anını paylaş', days:[3,6],
+    note:'Eski bir fotoğraf veya ikinizi güldüren bir olayı hatırlatan bir mesaj gönder.'}
+];
 // Tasks marked with side can also be drawn as a side quest, so they must be doable at any hour.
 const library = [
   // Güç
+  {id:'warmup', skill:'power', icon:'bolt', effort:'easy', gold:10, name:'5 dakikalık ısınma yap', note:'Hafif yürüyüşle başla, kol ve bacaklarını hareket ettir.'},
+  {id:'logset', skill:'power', icon:'book', effort:'easy', gold:5, name:'Son antrenmanındaki setleri kaydet', note:'Hareket, ağırlık ve tekrar sayısını yaz.'},
+  {id:'circuit', skill:'power', icon:'gym', effort:'hard', gold:25, name:'Vücut ağırlığıyla bir tur çalış', target:3, note:'Her turda 8 squat, 5 duvar şınavı ve 20 saniye yerinde yürüyüş yap.'},
   {id:'pushup', skill:'power', icon:'gym', effort:'mid', gold:15, name:'30 şınav çek', note:'Setlere bölebilirsin', side:true},
   {id:'squat', skill:'power', icon:'gym', effort:'mid', gold:15, name:'40 squat yap', note:'Setlere bölebilirsin', side:true},
   {id:'plank', skill:'power', icon:'shield', effort:'easy', gold:10, name:'2 dakika plank yap', side:true},
@@ -14,6 +61,9 @@ const library = [
   {id:'protein', skill:'power', icon:'potion', effort:'mid', gold:15, name:'Her öğünde protein ye'},
   {id:'trainplan', skill:'power', icon:'book', effort:'easy', gold:5, name:'Yarınki antrenmanı planla', time:'21:30'},
   // Zekâ
+  {id:'cards', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Soru kartı hazırla', target:5, note:'Bir yüzüne soruyu, arkasına cevabı yaz.'},
+  {id:'listen', skill:'mind', icon:'star', effort:'mid', gold:15, name:'Bir podcast bölümünden not çıkar', steps:['10 dakika dinle','İki yeni bilgi yaz']},
+  {id:'story', skill:'mind', icon:'book', effort:'hard', gold:25, name:'200 kelimelik bir öykü yaz', note:'İlk cümlede kahramanın kaybettiği bir şeyi anlat.'},
   {id:'study', skill:'mind', icon:'book', effort:'hard', gold:30, name:'1 saat ders çalış', time:'15:00', note:'Telefonu başka odaya koy'},
   {id:'pomodoro', skill:'mind', icon:'bolt', effort:'mid', gold:20, name:'Pomodoro tamamla', target:3, note:'25 dakika çalış, 5 dakika ara'},
   {id:'review', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Günün ders notlarını tekrar et', time:'20:30', days:[1,2,3,4,5]},
@@ -27,6 +77,9 @@ const library = [
   {id:'code', skill:'mind', icon:'bolt', effort:'hard', gold:25, name:'30 dakika kod yaz'},
   {id:'exams', skill:'mind', icon:'flag', effort:'easy', gold:5, name:'Sınav ve teslim tarihlerini kontrol et', time:'10:00', days:[1]},
   // Sağlık
+  {id:'slowmeal', skill:'health', icon:'heart', effort:'easy', gold:10, name:'Bir öğünü ekransız ye'},
+  {id:'bottle', skill:'health', icon:'water', effort:'easy', gold:5, name:'Mataranı yıka ve doldur'},
+  {id:'prepmeal', skill:'health', icon:'heart', effort:'mid', gold:20, name:'Sonraki öğününü hazırla', steps:['Malzemeleri seç','Yemeği hazırla','Uygun bir kapta sakla']},
   {id:'water8', skill:'health', icon:'water', effort:'easy', gold:10, name:'8 bardak su iç', target:8},
   {id:'breakfast', skill:'health', icon:'heart', effort:'easy', gold:10, name:'Kahvaltı yap', time:'09:00'},
   {id:'greens', skill:'health', icon:'heart', effort:'easy', gold:10, name:'Bir öğünde sebze ye', side:true},
@@ -40,6 +93,9 @@ const library = [
   {id:'caffeine', skill:'health', icon:'potion', effort:'mid', gold:15, name:'Akşam kafein alma'},
   {id:'sleep', skill:'health', icon:'moon', effort:'hard', gold:25, name:'Gece yarısından önce yat', time:'23:45'},
   // Disiplin
+  {id:'downloads', skill:'focus', icon:'shield', effort:'easy', gold:5, name:'İndirilenler klasöründe 5 dosyayı düzenle'},
+  {id:'calendar', skill:'focus', icon:'flag', effort:'easy', gold:10, name:'Takviminde odaklanmak için zaman ayır', note:'Tek bir iş seç ve başlangıç ile bitiş saatini belirle.'},
+  {id:'inbox', skill:'focus', icon:'bolt', effort:'mid', gold:15, name:'Bekleyen bir mesaja yanıt ver', target:3},
   {id:'wake', skill:'focus', icon:'bolt', effort:'mid', gold:15, name:'Alarmı ertelemeden kalk', time:'08:00'},
   {id:'bed', skill:'focus', icon:'moon', effort:'easy', gold:5, name:'Yatağını topla', time:'08:15'},
   {id:'top', skill:'focus', icon:'flag', effort:'hard', gold:30, name:'Günün en önemli işini bitir'},
@@ -54,6 +110,9 @@ const library = [
   {id:'photos', skill:'focus', icon:'star', effort:'easy', gold:5, name:'Telefonundan 20 gereksiz fotoğraf sil', days:[0], side:true},
   {id:'laundry', skill:'focus', icon:'water', effort:'mid', gold:15, name:'Çamaşırları yıka', days:[0]},
   // Finans
+  {id:'savinggoal', skill:'money', icon:'flag', effort:'mid', gold:15, name:'Birikim hedefini aylara böl', steps:['Hedef tutarı yaz','Mevcut birikimini çıkar','Kalan tutarı ay sayısına böl']},
+  {id:'freefun', skill:'money', icon:'jewel', effort:'easy', gold:5, name:'Ücretsiz bir etkinlik bul', note:'Parkları, kütüphaneleri veya çevrim içi etkinlikleri araştır.'},
+  {id:'receipt', skill:'money', icon:'coin', effort:'easy', gold:10, name:'Son fişindeki harcamaları gruplandır', note:'İhtiyaçlar ve istekler için ayrı toplamlar çıkar.'},
   {id:'spend', skill:'money', icon:'coin', effort:'easy', gold:10, name:'Günün harcamasını yaz', time:'21:30', side:true},
   {id:'nospend', skill:'money', icon:'shield', effort:'mid', gold:15, name:'Gereksiz harcama yapma'},
   {id:'homefood', skill:'money', icon:'heart', effort:'mid', gold:15, name:'Dışarıdan yemek söyleme'},
@@ -66,6 +125,9 @@ const library = [
   {id:'weekspend', skill:'money', icon:'coin', effort:'mid', gold:15, name:'Son 7 günün harcamasını topla', side:true},
   {id:'project', skill:'money', icon:'bolt', effort:'hard', gold:25, name:'30 dakika kendi projende çalış'},
   // Karizma
+  {id:'intro', skill:'charm', icon:'jewel', effort:'mid', gold:15, name:'30 saniyelik bir tanışma konuşması hazırla', steps:['Kendini ve bir ilgi alanını anlat','Sohbeti açacak bir soru ekle','Sesli prova yap']},
+  {id:'favor', skill:'charm', icon:'heart', effort:'easy', gold:10, name:'Birine küçük bir işte yardım teklif et'},
+  {id:'readaloud', skill:'charm', icon:'book', effort:'easy', gold:10, name:'Bir paragrafı iki farklı tonla sesli oku', note:'İkinci okuyuşta vurguları ve duraklamaları değiştir.'},
   {id:'family', skill:'charm', icon:'heart', effort:'easy', gold:10, name:'Aileni ara', days:[0,3], side:true},
   {id:'friend', skill:'charm', icon:'jewel', effort:'easy', gold:5, name:'Bir arkadaşına hâlini sor', side:true},
   {id:'kind', skill:'charm', icon:'jewel', effort:'easy', gold:10, name:'Birine içten bir iltifat et', side:true},
@@ -76,9 +138,14 @@ const library = [
   {id:'explain', skill:'charm', icon:'star', effort:'mid', gold:15, name:'Bir konuyu 2 dakika sesli anlat', note:'Kaydedip dinle', side:true},
   {id:'present', skill:'charm', icon:'shield', effort:'mid', gold:10, name:'Sohbet ederken telefona bakma'},
   {id:'outfit', skill:'charm', icon:'jewel', effort:'easy', gold:5, name:'Yarının kıyafetini hazırla', time:'22:00', side:true},
-  {id:'skin', skill:'charm', icon:'water', effort:'easy', gold:5, name:'Cilt bakımını yap', time:'22:15', side:true}
+  {id:'skin', skill:'charm', icon:'water', effort:'easy', gold:5, name:'Cilt bakımını yap', time:'22:15', side:true},
+  ...mainQuests
 ];
 const packs = [
+  ['Antrenman günü',['warmup','circuit','logset','bottle']],
+  ['Yaratıcı mola',['listen','cards','story','readaloud']],
+  ['Akıllı alışveriş',['receipt','savinggoal','freefun']],
+  ['İletişim pratiği',['intro','favor','inbox']],
   ['Ders düzeni',['study','review','top','plan']],
   ['Uyku düzeni',['wake','bed','screen','sleep']],
   ['Güç ve beslenme',['train','protein','water8','stretch']],
@@ -91,6 +158,26 @@ const SIDE_PREFIX = 'side-';
 
 const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
 const inList = item => state.tasks.some(t=>t.lib===item.id || sameName(t.name,item.name));
+function libraryTask(item, from, id = makeId()) {
+  const {name,time='',gold,skill,effort,icon,note,target,days,steps} = item;
+  return {id, lib:item.id, name, time, gold, skill, effort, icon, required:false, note, target,
+    days:days && [...days], steps:steps && [...steps], created:from, from};
+}
+
+// Install after settling past days. The marker outlives edits and deletions.
+function installMainPlan() {
+  if (state.mainPlan) return false;
+  const goal = dayGoal();
+  state.mainPlan = {start:day};
+  if (goal.met && !goal.required) state.mainPlan.need = goal.need;
+  if (state.bonuses[day]) state.bonuses[day].tasks = todayTasks().map(t=>t.id);
+  for (const item of mainQuests) {
+    const id = 'main-' + item.id;
+    if (inList(item) || state.tasks.some(t=>t.id===id) || state.archive[id]) continue;
+    state.tasks.push(libraryTask(item,day,id));
+  }
+  return true;
+}
 // Awards of side quests are stored next to the others under a prefixed id.
 function sideQuest(id) {
   const item = id.startsWith(SIDE_PREFIX) && library.find(i=>SIDE_PREFIX+i.id===id);
@@ -179,11 +266,11 @@ function libraryPreview() {
     return;
   }
   const key = startKey();
-  const current = state.tasks.filter(t=>today ? todayTasks().includes(t) : t.once ? t.once<=key && !state.days[day]?.[t.id] : runsOn(t,key));
-  const total = current.length + items.filter(i=>runsOn(i,key)).length;
+  const current = today ? todayTasks() : state.tasks.filter(t=>t.once ? t.once<=key && !state.days[day]?.[t.id] : runsOn(t,key));
+  const total = current.length + items.length;
   $('libraryEffect').textContent = (today ? 'Bugün ' : 'Yarın ') + total + ' görevin olacak. ' +
     (current.some(t=>t.required) ? 'Seri yalnızca zorunlu görevlere bakmaya devam eder.' :
-      'Seri için en az ' + Math.ceil(total * STREAK_PERCENT / 100) + ' tanesi gerekecek.');
+      'Seri için en az ' + streakTarget(total,key) + ' tanesi gerekecek.');
 }
 function renderLibrary() {
   const options = [['all','Tümü'],...Object.entries(skills).map(([key,[name]])=>[key,name])];
@@ -245,12 +332,13 @@ function renderLibrary() {
     pixelArt.icon(icon,item.icon);
     const text = document.createElement('span');
     const name = document.createElement('b');
-    name.textContent = item.name + (item.target ? ' (' + item.target + ' kez)' : '');
+    name.textContent = item.name;
     const info = document.createElement('small');
     const tag = document.createElement('i');
     tag.textContent = skills[item.skill][0];
     tag.style.color = skills[item.skill][2];
-    info.append(tag,['',item.time,item.days && repeatText(item)].filter(x=>x!=null).join(' · '));
+    const details = [item.time,item.days && repeatText(item),item.target && '0/'+item.target,item.steps && item.steps.length+' alt görev'].filter(Boolean);
+    info.append(tag,...details.map(detail=>' · '+detail));
     text.append(name,info);
     const gain = document.createElement('em');
     gain.textContent = owned ? 'Listende' : '+' + item.gold + ' altın';
@@ -265,9 +353,7 @@ function renderLibrary() {
 function openLibrary() {
   picked.clear();
   shelf = 'all';
-  // Late in the day or with the goal already met, new tasks should not cost today's streak.
-  const hour = new Date().getHours();
-  $('libraryForm').elements.start.value = dayGoal().met || hour >= 18 || hour < DAY_START ? 'tomorrow' : 'today';
+  $('libraryForm').elements.start.value = 'today';
   renderLibrary();
   $('library').showModal();
   $('libraryList').scrollTop = 0;
@@ -276,10 +362,13 @@ function addFromLibrary() {
   if (day !== dayKey()) refreshDay();
   const from = startKey(), items = library.filter(i=>picked.has(i.id) && !inList(i));
   if (!items.length) return;
-  for (const {id,name,time='',gold,skill,effort,icon,note,target,days} of items) {
-    state.tasks.push({id:makeId(), lib:id, name, time, gold, skill, effort, icon, required:false,
-      note, target, days:days && [...days], created:from, from:from>day ? from : undefined});
+  for (const item of items) {
+    const task = libraryTask(item,from);
+    // Honor the chosen first day even outside the regular weekly schedule.
+    if (!runsOn(task,from)) task.extra = from;
+    state.tasks.push(task);
   }
+  activeFilter = 'all';
   // The same quest should not wait in both lists.
   state.side.ids.forEach((id,index)=>{
     if (!state.days[day]?.[SIDE_PREFIX+id] && items.some(i=>i.id===id)) replaceSide(index);
@@ -293,6 +382,7 @@ document.getElementById('libraryForm').onsubmit = event => {
   addFromLibrary();
 };
 for (const radio of document.querySelectorAll('#libraryForm input[name=start]')) radio.onchange = libraryPreview;
+document.getElementById('packCount').textContent = packs.length;
 for (const count of document.querySelectorAll('.libraryCount')) count.textContent = library.length;
 document.getElementById('browse').onclick = openLibrary;
 document.getElementById('allTemplates').onclick = () => {
