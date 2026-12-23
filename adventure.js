@@ -648,9 +648,10 @@ let drawFighter=()=>{};
 let getPreferBlade=()=>false;
 let setPreferBlade=()=>{};
 function heroEquip(inBattle=false) {
+  const rank=typeof napoleonStatus==='function'?napoleonStatus().index:0;
   return inBattle
-    ? {...state.equip,hand:getActiveHand()}
-    : (getPreferBlade()&&state.equip.blade?state.equip:{...state.equip,hand:getActiveHand()});
+    ? {...state.equip,hand:getActiveHand(),rank}
+    : (getPreferBlade()&&state.equip.blade?{...state.equip,rank}:{...state.equip,hand:getActiveHand(),rank});
 }
 
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.

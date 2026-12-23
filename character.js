@@ -219,7 +219,11 @@ function renderCharacter(level) {
     pixelArt.portrait($('portrait'),tierOf(armor),eq);
     dressed = look;
   }
-  $('armorLevel').textContent = 'Seviye ' + level + ' · ' + title.name;
+  if (typeof renderNapoleon === 'function') renderNapoleon();
+  const nap = typeof napoleonStatus === 'function' ? napoleonStatus() : null;
+  $('armorLevel').textContent = nap
+    ? 'Napoleon · ' + nap.rank.name + ' · Sv. ' + level
+    : 'Seviye ' + level + ' · ' + title.name;
   $('charTitle').textContent = armor.name;
   const next = Object.keys(kinds).flatMap(kind=>collection[kind].map(item=>({kind,...item})))
     .filter(item=>!item.price && item.level>level).sort((a,b)=>a.level-b.level)[0];

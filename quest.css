@@ -1058,3 +1058,56 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 }
 #campTale {margin-bottom:16px}
 #campSetup .check {display:flex;align-items:center;gap:10px;font-weight:500;color:var(--dim)}
+
+/* Napoleon rütbe sistemi */
+.heroRank {display:inline-flex;align-items:center;justify-content:flex-start;width:max-content;max-width:100%;margin-top:8px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:750;color:#ffe699;background:linear-gradient(120deg,#1c2f61e6,#2f224ce6);border:1px solid #d9b55c88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heroRank:hover {border-color:#ffda76;color:#fff}
+
+.napoleonCard {margin:14px 0 20px;padding:18px;border-radius:18px;border:1px solid #4e5e94;background:linear-gradient(145deg,#182242,#1d1933);display:grid;gap:12px}
+.napoleonHead {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.napoleonHead small {display:block;font-size:12px;font-weight:650;color:#9eb7ff;margin-bottom:2px}
+.napoleonHead h2 {font-size:21px;color:#fff;margin:0}
+.rankBadge {flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:#26345e;border:1px solid #6b88d6;color:#dce6ff;white-space:nowrap}
+.rankBadge.emperor {background:linear-gradient(120deg,#ffd859,#e58b28);border-color:#fff2a8;color:#2e1600;box-shadow:0 0 14px #ffd85966}
+.napoleonMotto {font-size:13px;font-style:italic;color:var(--gold);border-left:3px solid #c99d3b;padding-left:10px;line-height:1.45}
+.napoleonProgress {display:grid;gap:6px}
+.napoleonProgHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#e5e9ff}
+.napoleonProgHead small {color:var(--gold);font-weight:650}
+#napoleonBar {height:12px}
+#napoleonBar::-webkit-progress-value {background:linear-gradient(90deg,#3d6ce6,#c92842,#ffda76)}
+#napoleonBar::-moz-progress-bar {background:#ffda76}
+.napoleonMeta {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.napChip {padding:9px 11px;border-radius:12px;background:#121528;border:1px solid #353e66;display:grid;gap:2px}
+.napChip small {font-size:11px;color:var(--dim);font-weight:600}
+.napChip strong {font-size:14px;color:#fff;overflow-wrap:anywhere}
+.napChip.up {border-color:#3a7a63;background:#172b28}
+.napChip.up strong {color:#8ff2ca}
+.napChip.down {border-color:#9e4250;background:#2f1924}
+.napChip.down strong {color:#ff9fa8}
+.napoleonRules {font-size:12px;color:var(--dim);line-height:1.45}
+
+.rankDrawer {border-top:1px solid #353e66;padding-top:8px}
+.rankDrawer>summary {font-size:13px;font-weight:700;color:#ffda76;padding:4px 0}
+.rankLadder {display:grid;gap:6px;margin-top:10px;max-height:360px;overflow-y:auto;padding-right:2px}
+.rankStep {display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:10px;padding:8px 11px;border-radius:12px;border:1px solid #2f3557;background:#13162a;font-size:13px}
+.rankNum {width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;background:#222847;color:var(--dim)}
+.rankInfo {display:grid;min-width:0}
+.rankInfo strong {font-size:14px;color:var(--ink)}
+.rankInfo small {font-size:11px;color:var(--dim)}
+.rankReq {font-size:12px;font-weight:700;color:#c3cdf0;white-space:nowrap}
+.rankTag {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#202540;color:#9ea5c9;white-space:nowrap}
+.rankStep.reached {border-color:#3a7a63;background:#142624}
+.rankStep.reached .rankNum {background:#235446;color:#9ef5d4}
+.rankStep.reached .rankTag {background:#1e473c;color:#8ff2ca}
+.rankStep.current {border-color:#ffda76;background:linear-gradient(110deg,#252d59,#2b2042);box-shadow:0 0 0 1px #ffda7655}
+.rankStep.current .rankNum {background:#ffda76;color:#281904}
+.rankStep.current .rankTag {background:#594418;color:#ffe494}
+.rankStep.locked {opacity:.62}
+
+@media(max-width:650px){
+  .heroRank {font-size:11px;padding:3px 9px;margin-top:6px}
+  .napoleonMeta {grid-template-columns:1fr;gap:6px}
+  .napChip {display:flex;align-items:center;justify-content:space-between;padding:8px 11px}
+  .rankStep {grid-template-columns:24px 1fr auto;gap:8px;padding:7px 9px}
+  .rankStep .rankReq {display:none}
+}

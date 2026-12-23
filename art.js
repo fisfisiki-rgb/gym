@@ -5,7 +5,8 @@ const pixelArt = (() => {
     y:'#ffe35b', o:'#f49b30', b:'#ad5229', d:'#722f39', r:'#ff5147',
     p:'#ff99ac', v:'#8751ce', l:'#c49aff', f:'#6540ac', m:'#ffdaff',
     c:'#59e8ff', t:'#338afd', u:'#2750bd', g:'#9eeb65', h:'#39b879', j:'#217360',
-    q:'#4a1830', i:'#756c9e', x:'#443c66', z:'#292341'
+    q:'#4a1830', i:'#756c9e', x:'#443c66', z:'#292341',
+    E:'#ffd7b5', S:'#df9f78', N:'#1c2f61', B:'#36559c', R:'#c92842', W:'#f7f3e8', K:'#141224'
   };
   const sprites = {
     crown:['...............','.......y.......','..y...ywy...y..','.ywy..oyo..ywy.','.oyo..oyo..oyo.','..oyyyoyoyyyo..','..oyyyyyyyyyo..','..oyyyrpryyyo..','..oyyyrrryyyo..','..ooooooooooo..','..ywwyyyyyyyy..','..obbbbbbbbbo..','...............','...............','...............'],
@@ -303,81 +304,113 @@ const pixelArt = (() => {
     if (tier!==null) knight(ctx,309,46,tier);
   }
   function knight(ctx,x,y,tier,equip={},phase=0) {
+    const rank = Number.isInteger(equip.rank) ? equip.rank : 0;
     const rows = [
-      '..................kkkkkk.......',
-      '................kkrrrrrrkk.....',
-      '...............krrooorrdrdk....',
-      '..............krrrkkkdrkkk.....',
-      '..............krdk...kk........',
-      '.............kkkkkkk...........',
-      '...........kkaaaaaaakk.........',
-      '..........kawwwwwwaaaak........',
-      '.........kawaaaaaaasassk.......',
-      '.........kwaaaaaaasaaask.......',
-      '.........kaaaaaaaasaassk.......',
-      '.........kaasssssssssssk.......',
-      '.........kassskkkkkkkkkk.......',
-      '.........kassskkkckkckk........',
-      '.........knssskkkckkckk........',
-      '.........knnnnsssssssssk.......',
-      '..kk......knnnnsssssssk........',
-      '..krkkk.kkkddrrrrrrrrk.........',
-      '...krrrkrroorrrrrrddkk....ak...',
-      '....kdrrrdddrdddddaask...kawk..',
-      '...krrdkkkrknnasssaassk.kawk...',
-      '..kddkk.krrknnasssknsk.kawk....',
-      '..kk...krrdkbbbbbbkkkkoywk.....',
-      '.......krdkknnsssskbbbyyo......',
-      '......kdddkknnnssskkkokko......',
-      '......kkkkknnnkksssk...........',
-      '..........kbbbk.kbbbk..........',
-      '.........kkkkkk.kkkkkk.........'
+      '...............................',
+      '.............KKKKK.............',
+      '..........KKKKKKKKKKK..........',
+      '........KKKBBBBBBBBBKKK........',
+      '.......KKBBBBBBBBBBBBKKK.......',
+      '......KKBBBBBBtWrBBBBBKKK......',
+      '......KKBBBBBBtWrBBBBBKKK......',
+      '.......KKKBBBBBBBBBBBKKK.......',
+      '........KKKKKKKKKKKKKKKK.......',
+      '..........KbbbbbbbbbbK.........',
+      '..........KEEEEEEEEEbK.........',
+      '..........KEEKEEEEKEbK.........',
+      '..........KEEEEEEEEEbK.........',
+      '..........KESEEEEEESbK.........',
+      '...........KSEEEEEESK..........',
+      '...........KKKKKKKKKK..........',
+      '........KKRRRRRRRRRRRRKK.......',
+      '.......KBBNNWWWWWWWWNNBBK......',
+      '......KBBNNWWWyWWyWWNNBBK..ak..',
+      '.....KBBNNNWWWWWWWWWWNNNBK.kawk',
+      '.....KBRNNNWWWyWWyWWWNNRBKkawk.',
+      '......KKNNNWWWWWWWWWWNNKKkawk..',
+      '.......KNNWWWyWWyWWyWWNNoywk...',
+      '.......KWWWWWWWWWWWWWWWWyyo....',
+      '.......KRRRRRRRRRRRRRRRRkko....',
+      '........KNNNNK....KNNNNK.......',
+      '........KKKKKK....KKKKKK.......',
+      '........KKKKKK....KKKKKK.......'
     ];
     const customHand=Boolean(equip.hand||equip.blade);
     if (customHand) {
-      rows[18]='...krrrkrroorrrrrrddkk.........';
-      rows[19]='....kdrrrdddrdddddaask.........';
-      rows[20]='...krrdkkkrknnasssaassk........';
-      rows[21]='..kddkk.krrknnasssknsk.........';
-      rows[22]='..kk...krrdkbbbbbbkkkk.........';
-      rows[23]='.......krdkknnsssskbbb.........';
-      rows[24]='......kdddkknnnssskkk..........';
+      rows[18]='......KBBNNWWWyWWyWWNNBBK......';
+      rows[19]='.....KBBNNNWWWWWWWWWWNNNBK.....';
+      rows[20]='.....KBRNNNWWWyWWyWWWNNRBK.....';
+      rows[21]='......KKNNNWWWWWWWWWWNNKK......';
+      rows[22]='.......KNNWWWyWWyWWyWWNNK......';
+      rows[23]='.......KWWWWWWWWWWWWWWWWK......';
+      rows[24]='.......KRRRRRRRRRRRRRRRRK......';
     }
     if (phase===1 || phase===2) {
       rows.splice(24,0,rows[23]);
       y--;
     }
-    if (phase===3) {
-      rows[17]=rows[17].replace('krkkk','..kkk');
-      rows[20]=rows[20].replace('krrd','rrrd');
+    if (phase===3 && !customHand) {
+      rows[20]=rows[20].replace('RBKk','RB.k');
     }
-    const swaps = [
-      {},{a:'c',s:'t',n:'u',r:'l',d:'f',o:'m',c:'y'},
-      {a:'y',s:'o',n:'b',r:'g',d:'j',o:'h',c:'w'},
-      {a:'l',s:'v',n:'f',r:'c',d:'u',o:'t',c:'y'},
-      {a:'r',s:'d',n:'q',r:'o',d:'b',o:'y',c:'y'},
-      {a:'i',s:'x',n:'z',r:'v',d:'f',o:'l',c:'r',b:'z'},
-      {a:'g',s:'h',n:'j',r:'y',d:'o',o:'w',c:'y',b:'j'},
-      {a:'w',s:'y',n:'o',r:'r',d:'d',o:'p',c:'c',b:'d'}
-    ][tier] || {};
-    paint(ctx,rows.map(row=>row.replace(/[a-z]/g,key=>swaps[key]||key)),x,y);
-    if (!customHand && tier>=1) paint(ctx,['..w..','.wcw.','..w..'],x+27,y+14);
-    if (tier===2 || tier===3 || tier===7) paint(ctx,['y...y...y','yy.yyy.yy','oyyyyyyyo','ooyoroyoo'],x+11,y+3);
-    if (tier===3) paint(ctx,['..m....','..am...','...wam.','ma.wwam','.mawwa.','..mawa.','...maa.','....mm.'],x+3,y+6);
-    if (tier===4) {
-      paint(ctx,['w....','wy...','wyo..','.yoo.','..ood'],x+6,y+4);
-      paint(ctx,['....w','...yw','..oyw','.ooy.','doo..'],x+20,y+4);
+    // Flowing general/marshal/emperor cape behind Napoleon
+    if (rank>=12) {
+      paint(ctx,[
+        '.KKKKKK..',
+        'KRRRRRRK.',
+        'KRRRRRWRK',
+        'KRRRRRWRK',
+        'KRRRRRWRK',
+        'KRRRRRWRK',
+        'KRRRRRWRK',
+        'KWWWWWWRK',
+        '.KKKKKKK.'
+      ],x+1,y+16);
+    } else if (rank>=6) {
+      const cape = rank>=10 ? 'R' : 'N';
+      paint(ctx,[
+        '..KKKK..',
+        '.K'+cape+cape+cape+cape+'K.',
+        'K'+cape+cape+cape+cape+cape+'K',
+        'K'+cape+cape+cape+cape+cape+'K',
+        'K'+cape+cape+cape+cape+cape+'K',
+        '.K'+cape+cape+cape+cape+'K',
+        '..KKKK..'
+      ],x+2,y+17);
     }
-    if (tier===5) {
-      paint(ctx,['r...r...r','rx.xrx.xr','xxxxxxxxx','.xrxrxrx.'],x+11,y+3);
-      paint(ctx,['f.......','ff.f....','fvffvf..','.fvvvvf.','.ffvffvf','..fvf.ff','..ff...f','...f....'],x+1,y+5);
+    paint(ctx,rows,x,y);
+    // Subtle gold epaulets from Yüzbaşı+
+    if (rank>=2) {
+      paint(ctx,['yyy','owo'],x+7,y+17);
+      paint(ctx,['yyy','owo'],x+21,y+17);
     }
-    if (tier===6) {
-      paint(ctx,['..g...g..','.ggh.hgg.','..hjjjh..'],x+11,y+4);
-      if (!customHand) paint(ctx,['.g.','gyg','.g.'],x+27,y+14);
+    // Gold bicorne brim trim from Yarbay+
+    if (rank>=4) {
+      paint(ctx,['yyyyyyyyyyyy'],x+9,y+7);
     }
-    if (tier===7) {
-      paint(ctx,['..y....','..wy...','...ywy.','yw.wwyw','.ywwyw.','..ywy..','...yy..'],x+3,y+6);
+    // Gold waist sash buckle from Tuğgeneral+
+    if (rank>=6) {
+      paint(ctx,['yyyy'],x+13,y+24);
+    }
+    // Plumed bicorne crest from Korgeneral+
+    if (rank>=8) {
+      paint(ctx,['..W..','.rWt.','..W..'],x+13,y-2);
+    }
+    // Marshal chest braids from Mareşal+
+    if (rank>=10) {
+      paint(ctx,['y..y','y..y'],x+12,y+18);
+    }
+    // Imperial scarlet consul/emperor trim
+    if (rank>=11) {
+      paint(ctx,['RRRR','RyyR'],x+13,y+16);
+    }
+    // Emperor golden laurel crown above the bicorne
+    if (rank>=12) {
+      paint(ctx,[
+        '..y...y...y..',
+        '.ywy.ywy.ywy.',
+        '..yyyyyyyyy..',
+        '..oyyyyyyyo..'
+      ],x+9,y-3);
     }
     if (equip.hand && sprites[equip.hand.icon]) {
       paint(ctx,sprites[equip.hand.icon],x+21,y+11,equip.hand.swap);
@@ -391,8 +424,8 @@ const pixelArt = (() => {
     } else if (equip.blade) {
       paint(ctx,sprites[equip.blade==='dragon'?'inferno':'sword'],x+21,y+11);
     }
-    if(equip.shield) paint(ctx,sprites.shield,x+7,y+15);
-    if(equip.head) paint(ctx,sprites.crown,x+9,y-3);
+    if(equip.shield) paint(ctx,sprites.shield,x+4,y+16);
+    if(equip.head && rank<12) paint(ctx,sprites.crown,x+8,y-3);
   }
   function portrait(canvas,tier,equip) {
     canvas.width=42;

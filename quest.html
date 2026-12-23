@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=30">
+  <link rel="stylesheet" href="quest.css?v=31">
 </head>
 <body>
   <header>
@@ -29,6 +29,7 @@
       <canvas id="scene" width="384" height="96" aria-hidden="true"></canvas>
       <div class="stats">
         <div class="level"><canvas data-art="star" aria-hidden="true"></canvas>Seviye <span id="level">1</span></div>
+        <a href="#karakter" id="heroRank" class="heroRank"></a>
         <div class="xp"><span id="xp">0 / 100 XP</span><span id="next">Seviye 2</span></div>
         <progress id="bar" max="100" value="0" aria-label="Seviye ilerlemesi"></progress>
         <div class="summary">
@@ -309,6 +310,26 @@
           <p id="upgrade"></p>
         </div>
       </div>
+      <section id="napoleonCard" class="napoleonCard" aria-label="Napoleon rütbe durumu">
+        <div class="napoleonHead">
+          <div>
+            <small id="napoleonEra"></small>
+            <h2 id="napoleonRankTitle"></h2>
+          </div>
+          <span id="napoleonStep" class="rankBadge"></span>
+        </div>
+        <p id="napoleonMotto" class="napoleonMotto"></p>
+        <div class="napoleonProgress">
+          <div class="napoleonProgHead"><span id="napoleonScore"></span><small id="napoleonNext"></small></div>
+          <progress id="napoleonBar" max="100" value="0" aria-label="Sonraki rütbe ilerlemesi"></progress>
+        </div>
+        <div id="napoleonMeta" class="napoleonMeta"></div>
+        <p class="napoleonRules">Disiplinli gün +15..+30 · Tam gün +10 · Kaçırılan gün −20..−50 (rütbe düşebilir) · Seri Koruma rütbeni korur.</p>
+        <details id="rankDrawer" class="rankDrawer">
+          <summary id="rankSummary">Rütbe merdiveni (1 / 13 · Teğmen → İmparator)</summary>
+          <div id="rankLadder" class="rankLadder"></div>
+        </details>
+      </section>
       <div class="preferences"><label><input id="sound" type="checkbox"> Ses</label><label><input id="buzz" type="checkbox"> Titreşim</label><label><input id="autoSky" type="checkbox"> Gün döngüsü</label></div>
       <h2>Envanter</h2><div class="gearGrid" id="gear"></div>
       <h2>Başarımlar <small id="badgeTotal"></small></h2><div id="badges"></div>
@@ -635,16 +656,17 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=30"></script>
-  <script src="character.js?v=30"></script>
-  <script src="library.js?v=30"></script>
-  <script src="adventure.js?v=30"></script>
-  <script src="insights.js?v=30"></script>
-  <script src="tale.js?v=30"></script>
-  <script src="ritual.js?v=30"></script>
-  <script src="quest.js?v=30"></script>
-  <script src="camp.js?v=30"></script>
-  <script src="cloud.js?v=30"></script>
-  <script src="alerts.js?v=30"></script>
+  <script src="art.js?v=31"></script>
+  <script src="character.js?v=31"></script>
+  <script src="napoleon.js?v=31"></script>
+  <script src="library.js?v=31"></script>
+  <script src="adventure.js?v=31"></script>
+  <script src="insights.js?v=31"></script>
+  <script src="tale.js?v=31"></script>
+  <script src="ritual.js?v=31"></script>
+  <script src="quest.js?v=31"></script>
+  <script src="camp.js?v=31"></script>
+  <script src="cloud.js?v=31"></script>
+  <script src="alerts.js?v=31"></script>
 </body>
 </html>
