@@ -25,7 +25,7 @@ function taskExtras(row,task,earned,off) {
     const checks=state.subticks[day]?.[task.id]||[];
     const details=node('details');
     const n=task.steps.length;
-    details.open=!!$('task-'+task.id)?.querySelector('.questExtra details')?.open;
+    details.open=!!$(row.id)?.querySelector('.questExtra details')?.open;
     details.append(node('summary','','Alt görevler · '+(earned?n:checks.length)+'/'+n));
     task.steps.forEach((name,i)=>{
       const label=node('label'), input=node('input');
@@ -36,7 +36,7 @@ function taskExtras(row,task,earned,off) {
         if(day!==dayKey()) return refreshDay();
         (state.subticks[day]??={})[task.id]=input.checked?[...checks,i]:checks.filter(j=>j!==i);
         save();
-        const list=$('task-'+task.id)?.querySelector('.questExtra details');
+        const list=$(row.id)?.querySelector('.questExtra details');
         if(list){
           list.open=true;
           list.querySelectorAll('input')[i].focus({preventScroll:true});

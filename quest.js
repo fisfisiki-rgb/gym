@@ -466,9 +466,9 @@ function currentClockKey() {
   const now = new Date();
   return clockOrder(String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0'));
 }
-function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false} = {}) {
+function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, prefix = 'task-'} = {}) {
   const row = $('row').content.firstElementChild.cloneNode(true);
-  row.id = 'task-' + task.id;
+  row.id = prefix + task.id;
   row.classList.toggle('done', Boolean(earned));
   if (justDoneId === task.id && earned) row.classList.add('pop');
   const overdue = !off && !earned && task.time && nowOrder && clockOrder(task.time) < nowOrder;
@@ -529,7 +529,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false} =
     (target > 1 ? ', ' + taskCount(task) + '/' + target : '') + (task.required ? ', zorunlu' : ''));
   checkbox.onchange = () => {
     toggle(task);
-    $('task-' + task.id)?.querySelector('input')?.focus({preventScroll:true});
+    $(row.id)?.querySelector('input')?.focus({preventScroll:true});
   };
   const edit = row.querySelector('.edit');
   edit.setAttribute('aria-label',task.name + ' görevini düzenle');
@@ -855,6 +855,7 @@ function render() {
   renderHistory(totalXP);
   renderShop();
   renderAdventure(level);
+  window.dispatchEvent(new Event("questrender"));
 }
 
 for (const [value,name] of Object.entries(symbols)) {

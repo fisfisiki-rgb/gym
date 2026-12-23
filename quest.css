@@ -900,3 +900,100 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .bossIdentity b {font-size:15px}
   .bossMeta {justify-content:flex-start}
 }
+
+/* Odak Kampı */
+.campLinks {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.campLinks #miniBoss {margin:0}
+#campLink {gap:12px;background:linear-gradient(105deg,#39293b,#24203e);border:1px solid #60404c;border-radius:15px;padding:9px 14px;min-width:0}
+#campLink canvas {width:34px}
+#campLink span {flex:1;display:grid;min-width:0}
+#campLink b {font-size:14px}
+#campLinkTime,#campWeek {color:#ffcd8d}
+#campHint {font-size:12px;font-weight:500;color:#d5c8e7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#camp {margin-top:20px}
+#camp h1 {font-size:clamp(20px,5vw,27px);margin:0}
+.campHeading,#campSteps,#campControls {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.campHeading {flex-wrap:wrap}
+#campGoalEdit {color:var(--accent);font-size:14px;min-height:40px}
+#campGoalEdit svg {width:15px}
+.campGrid {margin:12px 0 16px;display:grid;grid-template-columns:1.08fr 1fr;align-items:start;gap:16px}
+.campGrid>*,.campPanel>* {min-width:0}
+.campView {position:relative;border-radius:18px;overflow:hidden;border:1px solid #64527c;isolation:isolate}
+#campArt {width:100%}
+.campClock {position:absolute;top:7%;width:100%;display:grid;justify-items:center;text-shadow:0 2px 2px #191434,0 0 15px #191434}
+#campPhase {font-size:clamp(12px,3.3vw,15px);font-weight:650;color:#f8dcff}
+#campTime {font-size:clamp(32px,10.6vw,48px);letter-spacing:-1.6px;line-height:1.1;font-weight:800}
+#campProgress {position:absolute;bottom:0;border:0;height:6px;border-radius:0}
+#campProgress::-webkit-progress-value {background:#ffbe71}
+#campProgress::-moz-progress-bar {background:#ffbe71}
+#campControls {margin-top:12px}
+#campControls button {flex:1}
+#camp.resting .campGrid {display:block;max-width:500px;margin-inline:auto}
+#campRest {text-align:center;margin:16px auto;max-width:360px}
+#campRest p,#campGoalForm p {margin:12px 0}
+.campPanel,#campReview,.campNotebook {display:grid;gap:14px}
+.campPanel {padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.campPanel label,.campPanel legend {font-size:14px;font-weight:650}
+#camp h2 {font-size:18px;margin-bottom:3px}
+.campPanel select,.campPanel textarea,.campPanel input:not([type=checkbox]) {display:block;min-width:0;width:100%;border:1px solid #4b4868;padding:11px;border-radius:10px;font:inherit;font-weight:450;font-size:16px;color:var(--ink);background:#141424;margin-top:6px;resize:vertical}
+.campChoices {display:grid;gap:7px;grid-template-columns:repeat(4,1fr);margin-top:7px}
+.campChoices button {padding:8px 4px;border:1px solid #454461;border-radius:11px;min-height:42px;font-size:14px;color:#d2d0e9;background:#17172a}
+.campChoices button[aria-pressed=true] {background:#392f5e;border-color:#bca8ff;color:#efe8ff}
+#campGuides {grid-template-columns:repeat(2,1fr);margin-top:12px}
+#campGuides button {text-align:left;justify-content:flex-start;padding:10px;font-size:13px}
+#campGuides canvas {width:23px}
+#campPlan summary,#campStep {font-weight:650;color:var(--accent)}
+#campPlan label {display:block;margin-top:6px}
+#campPrompt,#campIntention {border-left:2px solid #ffc187;padding-left:10px;color:#f7d6ad;overflow-wrap:anywhere}
+#campPrompt {margin-top:12px}
+#campLinked .row {padding-right:12px;background-color:#151525}
+#campLinked .row label {padding:12px;gap:10px}
+#campLinked .row label canvas {width:26px}
+#campLinked .row strong {font-size:15px}
+#campLinked .row:has(.stepper:not([hidden])) {flex-wrap:wrap}
+#campLinked .stepper {order:4;width:calc(100% - 18px);margin:0 4px 12px 14px;justify-content:space-between}
+#campLinked .stepper button {width:42px;height:34px}
+#campLinked .questExtra label {padding:8px 0}
+.campNotebook {gap:8px}
+.campNotebook textarea {margin-top:0}
+#campReview {border-top:1px solid var(--line);padding-top:14px;gap:10px}
+#campDiscard,#campEntries button {min-height:40px;font-size:14px;color:#ffb0aa}
+.campHistory {gap:10px}
+#campWeek {font-size:14px}
+#campChart {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#campChart button {display:grid;justify-items:center;gap:6px;padding:7px 0;border:1px solid transparent;border-radius:10px;font-size:13px;color:var(--dim)}
+#campChart button[aria-pressed=true] {color:var(--ink);background:#302a4d;border-color:#6c5c98}
+#campChart span {width:min(64%,38px);height:58px;border-radius:4px;background:linear-gradient(to top,var(--bar,#ac91ff) var(--fill),#100f22 var(--fill))}
+#campChart .reached {--bar:#79e1bb}
+#campDay {font-size:13px;text-align:center}
+#campEntries details {border-top:1px solid var(--line);overflow-wrap:anywhere}
+#campEntries summary {font-weight:650;color:#e8ddff;padding:12px 0}
+#campEntries p {margin:4px 0 10px;white-space:pre-wrap}
+.campPrivacy {font-size:13px;margin:14px 4px}
+@media(max-width:760px) {
+  .campLinks,.campGrid {grid-template-columns:minmax(0,1fr);gap:10px}
+  #camp {max-width:480px;margin:12px auto}
+  .campGrid {margin-top:6px}
+  #campLink {padding:8px 10px;gap:9px}
+  #campLink canvas {width:30px;margin:0 6px}
+  #campLink svg {width:15px}
+  .campPanel {padding:14px;gap:12px}
+  #campGoalEdit {font-size:13px}
+}
+@media(max-width:390px) {
+  .pages {gap:1px;padding-inline:3px}
+  .pages a {font-size:10px}
+  #campGuides button {font-size:12px;padding:8px 5px;gap:5px}
+  #campGoalEdit {font-size:12px}
+  .campChoices button {font-size:13px}
+}
+#campExercises {display:block}
+#campCarry {border-left:2px solid #7adeca;padding-left:12px;font-size:14px;overflow-wrap:anywhere}
+#campCarry b {color:#7adeca}
+.campPaging {flex-wrap:nowrap;gap:4px}
+.campPaging button {width:40px;height:40px;font-size:26px;color:var(--accent);flex:none}
+.campPaging button:disabled {opacity:.25}
+@media(min-width:761px) {
+  #campSetup {grid-column:2;grid-row:1/3;align-self:stretch;align-content:center;gap:22px}
+  #campExercises {grid-column:1;grid-row:2}
+}

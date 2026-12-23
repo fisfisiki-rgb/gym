@@ -262,7 +262,7 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#karakter','#gecmis','#bulut','#savas','#market'].includes(location.hash) ? location.hash : '#gorevler';
+  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market'].includes(location.hash) ? location.hash : '#gorevler';
   document.querySelectorAll('.pages a,#cloudLink').forEach(a=>{
     if (a.hash===tab) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
@@ -273,6 +273,7 @@ function showPage() {
   document.getElementById('character').hidden = tab!=='#karakter';
   document.getElementById('historyPage').hidden = tab!=='#gecmis';
   document.getElementById('cloudPage').hidden = tab!=='#bulut';
+  document.getElementById('camp').hidden = tab!=='#odak';
   document.getElementById('daily').hidden = tab!=='#gorevler';
   if (tab!=='#bulut') {
     document.getElementById('secretCode').hidden = true;

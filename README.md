@@ -16,6 +16,21 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
+## Odak Kampı
+
+[Odak](https://fisfisiki-rgb.github.io/gym/quest.html#odak) sekmesinde bugünkü bir ana görevi veya **Serbest odak** seç. 5, 15, 25 ya da 45 dakikalık seans başlatabilirsin. Seçtiğin görevin sayacı, alt görevleri ve tamamlanma kutusu kampta da çalışır. Sürenin bitmesi kendiliğinden görev tamamlamaz, XP veya altın vermez.
+
+- **Dikkatim dağılırsa…** bölümüne işine nasıl döneceğini yazabilirsin. İstersen **Günü planla**, **Ertelemeyi aş**, **Hafızanı sına** ve **Günü değerlendir** çalışmalarından birini seçip üç soruyu yanıtla.
+- Sayaç sayfayı kapatsan da seçtiğin süreye kadar ilerler. **Duraklat** ile ara verebilir, **Bitir** ile erken kapatabilirsin. Kaydetmeden önce sonraki adımını yazarsan yeni seansa hazırlanırken görürsün. İstersen kaydın ardından 3 dakika mola ver.
+- Sağ üstteki kalemden günlük odak hedefini değiştirebilirsin. İlk hedef 25 dakikadır. Bir güne dokunarak kaydettiğin süreye, ana görev ilerlemene ve seans notlarına bak. Oklarla önceki haftalara git. Seanslar başladıkları oyun gününe yazılır. Gün yerel saatle 04.00'te değişir.
+- Seanslar, taslaklar ve odak hedefi bu tarayıcıda `lifequest.camp.v1` anahtarıyla saklanır. Bulut eşitlemesine ve JSON yedeğine dahil değildir. Site verilerini temizlersen silinir. Bir seansı silmek için grafikten gününü seçip kaydı aç.
+
+### Tasarımın bilimsel dayanağı
+
+- [642 testi kapsayan planlama meta-analizi](https://doi.org/10.1080/10463283.2024.2334563), belirli bir durumla yapılacak davranışı eşleştiren planların yararını gösteriyor. Kamptaki “Eğer … olursa … yapacağım” sorusu bu yöntemi uygular.
+- [138 deneylik ilerleme takibi meta-analizi](https://doi.org/10.1037/bul0000025), ilerlemeyi izlemenin hedefe ulaşmayı desteklediğini bildiriyor. Günlük hedef ve haftalık grafik bu yüzden görev sonuçlarını ve odak süresini birlikte gösterir.
+- [Kısa molalar üzerine meta-analiz](https://doi.org/10.1371/journal.pone.0272460), yorgunlukta küçük bir azalma ve enerjide artış buldu. Genel performans artışı istatistiksel olarak anlamlı değildi. Seans ve mola süreleri uygulamada denemen için seçilmiş seçeneklerdir. Araştırmalar bu sürelerin herkes için en iyi seçim olduğunu ya da daha uzun ekran süresinin tek başına disiplini artırdığını göstermiyor.
+
 ## Haftalık savaş ve ekipman
 
 - [Savaş](https://fisfisiki-rgb.github.io/gym/quest.html#savas) ekranında pazartesi 04.00'te dört düşmandan sıradaki gelir. Düşmanın 1.000 canı vardır. Kolay, orta ve zor görevler sırasıyla 25, 50 ve 100 hasar verir. Yetenek seviyen her artışta 2 ek hasar kazandırır (en fazla 50). Yan görevler de hasar verir.
