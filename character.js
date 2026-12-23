@@ -211,6 +211,7 @@ function renderCharacter(level) {
   state.look.best = Math.max(state.look.best || 1, level);
   const armor = wearing('armor',level), scene = wearing('scene',level), title = wearing('title',level);
   const sky = skyName(scene.id);
+  if (typeof syncArsenal === 'function') syncArsenal(level);
   const eq = typeof heroEquip === 'function' ? heroEquip(false) : state.equip;
   const look = armor.id + sky + JSON.stringify(eq);
   if (look!==dressed) {

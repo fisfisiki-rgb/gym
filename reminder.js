@@ -1,19 +1,19 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v29';
+const APP_CACHE = 'lifequest-app-v30';
 const SHELL = [
   './quest.html',
-  './adventure.js?v=29',
-  './insights.js?v=29',
-  './tale.js?v=29',
-  './ritual.js?v=29',
-  './quest.css?v=29',
-  './art.js?v=29',
-  './camp.js?v=29',
-  './quest.js?v=29',
-  './library.js?v=29',
-  './character.js?v=29',
-  './cloud.js?v=29',
-  './alerts.js?v=29',
+  './adventure.js?v=30',
+  './insights.js?v=30',
+  './tale.js?v=30',
+  './ritual.js?v=30',
+  './quest.css?v=30',
+  './art.js?v=30',
+  './camp.js?v=30',
+  './quest.js?v=30',
+  './library.js?v=30',
+  './character.js?v=30',
+  './cloud.js?v=30',
+  './alerts.js?v=30',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'
@@ -37,7 +37,10 @@ self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     try {
       const cache = await caches.open(APP_CACHE);
-      await Promise.allSettled(SHELL.map(url=>cache.add(url)));
+      await Promise.allSettled(SHELL.map(url=>
+        url==='./quest.html'
+          ? cache.add(new Request(url,{cache:'no-cache'}))
+          : cache.add(url)));
     } catch { /* Push notifications must still install if shell caching fails. */ }
     await self.skipWaiting();
   })());
@@ -64,7 +67,10 @@ self.addEventListener('fetch',event=>{
   if (!url.pathname.startsWith(base)) return;
   event.respondWith((async()=>{
     try {
-      const res = await fetch(req);
+      const isHtml = req.mode==='navigate' || url.pathname.endsWith('/quest.html');
+      const res = isHtml
+        ? await fetch(req.url,{cache:'no-cache',credentials:'same-origin'})
+        : await fetch(req);
       if (res.ok && res.type==='basic') {
         const copy = res.clone();
         event.waitUntil(caches.open(APP_CACHE).then(cache=>cache.put(req,copy)).catch(()=>{}));

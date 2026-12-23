@@ -203,6 +203,7 @@ function gearCards(store) {
           if(state.inventory.includes(key)||totals().gold<item.price) return;
           state.inventory.push(key);
           state.equip[item.slot]=key;
+          if(item.slot==='blade') setPreferBlade(true);
           state.purchases.push({id:makeId(),kind:'gear',used:true,date:day,gold:item.price,name:item.name});
           save();
           toast(item.name+' kuşanıldı');
@@ -210,6 +211,7 @@ function gearCards(store) {
       } else {
         if(on) delete state.equip[item.slot];
         else state.equip[item.slot]=key;
+        if(item.slot==='blade') setPreferBlade(!on);
         save();
       }
     };
@@ -643,10 +645,12 @@ const arsenal=[
 let syncArsenal=()=>{};
 let getActiveHand=()=>arsenal[0];
 let drawFighter=()=>{};
+let getPreferBlade=()=>false;
+let setPreferBlade=()=>{};
 function heroEquip(inBattle=false) {
   return inBattle
     ? {...state.equip,hand:getActiveHand()}
-    : (state.equip.blade?state.equip:{...state.equip,hand:getActiveHand()});
+    : (getPreferBlade()&&state.equip.blade?state.equip:{...state.equip,hand:getActiveHand()});
 }
 
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.
@@ -673,6 +677,7 @@ function heroEquip(inBattle=false) {
   let funTotal=Number.isInteger(funStore.total)&&funStore.total>=0?funStore.total:0;
   let bestCombo=Number.isInteger(funStore.bestCombo)&&funStore.bestCombo>=0?funStore.bestCombo:0;
   let ammoId=arsenal.some(a=>a.id===funStore.ammo)?funStore.ammo:arsenal[0].id;
+  let preferBlade=Boolean(funStore.preferBlade);
   let playerLevel=1;
   let lastRenderedLevel=0;
   let funCombo=0, comboTimer=null, funHype=0, lastShotAt=0, hypeTimer=null;
@@ -705,7 +710,7 @@ function heroEquip(inBattle=false) {
     return arsenal.filter(w=>w.level<=playerLevel);
   }
   function saveFun(){
-    try{localStorage.setItem(FUN_KEY,JSON.stringify({total:funTotal,bestCombo,ammo:ammoId}));}catch{}
+    try{localStorage.setItem(FUN_KEY,JSON.stringify({total:funTotal,bestCombo,ammo:ammoId,preferBlade}));}catch{}
   }
   function activeAmmo(){
     const open=unlockedArsenal();
@@ -758,6 +763,7 @@ function heroEquip(inBattle=false) {
         card.setAttribute('aria-pressed',String(card.dataset.id===ammoId));
       });
     }
+    preferBlade=false;
     saveFun();
     drawFighter(true);
     if(typeof renderCharacter==='function'&&typeof totals==='function'&&typeof dressed!=='undefined'){
@@ -847,6 +853,8 @@ function heroEquip(inBattle=false) {
   }
 
   getActiveHand=()=>activeAmmo();
+  getPreferBlade=()=>preferBlade;
+  setPreferBlade=v=>{preferBlade=Boolean(v);saveFun();};
   drawFighter=(animate=false,levelOverride)=>{
     if(typeof state==='undefined'||!state||typeof wearing!=='function'||!fighterEl) return;
     const lvl=levelOverride||(typeof totals==='function'?totals().level:playerLevel);
@@ -1418,6 +1426,5 @@ function heroEquip(inBattle=false) {
     }
   },500);
 
-  renderArsenalUI();
   updateFunUI();
 })();

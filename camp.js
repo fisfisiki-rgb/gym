@@ -425,7 +425,7 @@
     const glow=ctx.createRadialGradient(132,99,0,132,99,32+t%3);
     glow.addColorStop(0,'#ff984b9c');glow.addColorStop(1,'#ff984b00');
     ctx.fillStyle=glow;ctx.fillRect(96,63,74,59);
-    pixelArt.knight(ctx,96,75,heroTier,state.equip,Math.floor(t/2)%4);
+    pixelArt.knight(ctx,96,75,heroTier,(typeof heroEquip==='function'?heroEquip(false):state.equip),Math.floor(t/2)%4);
     ctx.fillStyle='#914847';ctx.fillRect(122,102,20,3);
     ctx.fillStyle='#e58157';ctx.fillRect(126,100,17,2);
     for(let j=0;j<3;j++){

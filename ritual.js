@@ -237,7 +237,7 @@ function renderTale() {
   if ((state.read||0)<=page) {state.read = page+1;save();}
   $('taleTitle').textContent = (page+1)+'. '+title;
   pixelArt.landscape($('taleArt'),sky);
-  pixelArt.knight($('taleArt').getContext('2d'),20+page*15,46,tierOf(wearing('armor',totals().level)),state.equip);
+  pixelArt.knight($('taleArt').getContext('2d'),20+page*15,46,tierOf(wearing('armor',totals().level)),(typeof heroEquip==='function'?heroEquip(false):state.equip));
   $('taleBody').replaceChildren(...text.split('\n').map(line=>node('p','',line)));
   $('talePrev').disabled = !page;
   $('taleNext').disabled = !next || next[0]>total;
