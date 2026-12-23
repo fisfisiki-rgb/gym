@@ -724,3 +724,154 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #goalDialog #goalValue {min-height:44px;padding:0;margin:0 0 6px;border:0;background:none;accent-color:var(--accent);cursor:pointer}
 #goalDialog #goalEffect {color:var(--ink);font-weight:600}
 @media(max-width:360px){#goalMeta {white-space:normal;max-width:80px;text-align:right}}
+
+/* Gelişmiş haftalık savaş ve Atış Poligonu */
+.bossMeta {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bossCountdown {font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#26213f;border:1px solid #4d4278;color:var(--gold);white-space:nowrap}
+
+.arena {cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:inset 0 0 0 1px #ffffff1c,0 14px 40px #06041666}
+#arenaAura {position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 76% 62%,color-mix(in srgb,var(--boss-accent,#ff6659) 28%,transparent),transparent 54%);transition:opacity .35s}
+.arena[data-phase=p2] #arenaAura {background:radial-gradient(circle at 76% 60%,color-mix(in srgb,var(--boss-accent,#ff6659) 42%,transparent),transparent 58%)}
+.arena[data-phase=p3] #arenaAura {background:radial-gradient(circle at 76% 58%,color-mix(in srgb,var(--boss-accent,#ff6659) 56%,transparent),transparent 62%)}
+.arena[data-phase=fallen] #arenaAura {opacity:.2}
+#arenaFx {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;image-rendering:auto}
+#enemy {z-index:2;transition:transform .12s,filter .12s,opacity .3s}
+#fighter {z-index:2;transition:transform .12s}
+#fighter.firing {transform:translate(16px,-4px) scale(1.06)}
+#enemy.hit {filter:brightness(1.9) contrast(1.2) drop-shadow(0 0 14px var(--boss-accent,#ff6659));transform:translate(5px,-3px) scale(1.04)}
+#enemy.fallen.hit {filter:grayscale(.4) brightness(1.4);transform:translateY(22%) rotate(18deg)}
+.arena.shake {animation:arenaShake .2s steps(3)}
+@keyframes arenaShake {0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
+
+.enemyStats {z-index:5;display:grid;gap:7px;top:14px;right:4%;width:min(420px,92%);padding:12px 15px;backdrop-filter:blur(6px)}
+.bossTop,.bossBottom {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+.bossIdentity {display:grid;gap:1px;min-width:0}
+.bossIdentity b {font-size:17px;line-height:1.15}
+.bossIdentity small {font-size:12px;color:var(--dim);font-weight:500}
+.phaseBadge {flex:none;font-size:11px;font-weight:750;padding:3px 9px;border-radius:999px;background:#2f284f;border:1px solid #594b8c;color:#e6dcff;white-space:nowrap}
+.phaseBadge[data-phase=p2] {background:#422c24;border-color:#c97c46;color:#ffd0a1}
+.phaseBadge[data-phase=p3] {background:#4a1d2b;border-color:#ff6b7a;color:#ffc4ca}
+.phaseBadge[data-phase=fallen] {background:#1e3f35;border-color:#68dfb2;color:#b2ffe2}
+.hpWrap {position:relative;width:100%}
+.hpTick {position:absolute;top:0;bottom:0;width:2px;background:#141128b8;pointer-events:none}
+.weakBadge {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#2b2345;border:1px solid #5d4f94;color:#d6c8ff;white-space:nowrap}
+.arenaHint {position:absolute;left:14px;top:14px;z-index:3;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#141128cc;border:1px solid #ffffff24;color:#e6dcff;pointer-events:none}
+
+.bossBubble {position:absolute;right:33%;bottom:40%;max-width:min(240px,54%);z-index:6;padding:9px 12px;border-radius:14px 14px 4px 14px;background:#17132ef2;border:1px solid var(--boss-accent,#b9a3ff);color:#fff;font-size:12px;font-weight:650;line-height:1.35;box-shadow:0 8px 24px #0007;pointer-events:none}
+.bossBubble.pop {animation:bubblePop .2s ease-out}
+@keyframes bubblePop {from{transform:translateY(6px) scale(.92);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+
+/* Atış Poligonu */
+.fireRange {margin:14px 0;padding:16px;border-radius:18px;border:1px solid #54457c;background:linear-gradient(145deg,#201b38,#161529);display:grid;gap:12px}
+.fireHead {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fireTitle {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fireTitle strong {font-size:16px;color:var(--ink)}
+.zeroBadge {font-size:11px;font-weight:750;padding:3px 9px;border-radius:999px;background:#1f323d;border:1px solid #4987a3;color:#9de8ff;white-space:nowrap}
+.fireStats {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--dim)}
+.funCombo {padding:2px 8px;border-radius:999px;background:#3f2a1d;border:1px solid #d48b3c;color:var(--gold);font-size:12px}
+.soundToggle {min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#161526;color:var(--dim);font-size:12px;font-weight:650}
+.soundToggle.on {border-color:#57a88e;background:#1a332d;color:#9ef5d4}
+
+.ammoBar {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ammoBtn {position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 10px;border-radius:12px;background:#141324;border:1px solid var(--line);color:var(--dim);font-size:13px;font-weight:650}
+.ammoBtn canvas {width:22px}
+.ammoBtn kbd {position:absolute;top:4px;right:6px;font-size:10px;color:#7e7b9b;font-family:inherit;font-weight:700}
+.ammoBtn[aria-checked=true] {border-color:var(--ammo-c,var(--accent));background:color-mix(in srgb,var(--ammo-c,var(--accent)) 16%,#1a1830);color:#fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--ammo-c,var(--accent)) 45%,transparent)}
+
+.fireControls {display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.fireBtn {flex-direction:column;gap:1px;min-width:146px;min-height:54px;padding:8px 20px;border-radius:14px;background:linear-gradient(#ff946b,#f04e59);color:#fff;font-size:16px;font-weight:800;box-shadow:inset 0 -4px #a8283e,0 6px 20px #f04e5940;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.fireBtn small {font-size:11px;font-weight:650;opacity:.9}
+.fireBtn:active {transform:translateY(2px);box-shadow:inset 0 -2px #a8283e}
+.hypeBox {display:grid;gap:5px;min-width:0}
+.hypeHead {display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--dim)}
+.hypeHead small {color:var(--gold)}
+#hypeBar {height:12px}
+#hypeBar::-webkit-progress-value {background:linear-gradient(90deg,#8f6bff,#ff89a6,#ffd666)}
+#hypeBar::-moz-progress-bar {background:#ff946b}
+.superFireBtn {min-height:54px;padding:0 16px;border-radius:14px;border:1px solid #4e4570;background:#211d36;color:var(--dim);font-size:13px;font-weight:750;white-space:nowrap}
+.superFireBtn.ready {border-color:#ffd666;background:linear-gradient(#ffe375,#f49b30);color:#2b1904;box-shadow:0 0 18px #ffcf5c66;animation:superPulse 1s ease-in-out infinite alternate}
+@keyframes superPulse {from{transform:scale(1)}to{transform:scale(1.03)}}
+.fireNote {font-size:12px;color:var(--dim);line-height:1.45}
+
+/* Boss dosyası ve özet kartları */
+.bossDossier {margin:14px 0;padding:15px 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);display:grid;gap:8px}
+.dossierTags {display:flex;flex-wrap:wrap;gap:8px}
+.dossierTag {font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--tag,#b9a3ff) 16%,#161529);border:1px solid color-mix(in srgb,var(--tag,#b9a3ff) 55%,transparent);color:var(--tag,#e5dcff)}
+.dossierLore {font-size:14px;color:#d6d3ed;line-height:1.5}
+.bossQuote {font-size:13px;color:var(--gold);font-style:italic;border-left:3px solid #69549c;padding-left:10px}
+
+.battleSummary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.battleSummary .statCard {padding:13px 14px;display:grid;gap:3px}
+.battleSummary .statCard strong {font-size:18px;overflow-wrap:anywhere}
+.battleSummary .statCard span {overflow-wrap:anywhere}
+
+/* Haftalık hasar grafiği */
+.weekChartBox {margin:14px 0;width:100%}
+.boxHead {display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap}
+.boxHead span {font-size:13px;color:var(--accent);font-weight:650}
+.weekBars {width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;padding-top:4px}
+.weekBarCol {display:grid;justify-items:center;gap:5px}
+.weekBarVal {font-size:12px;font-weight:700;color:var(--dim)}
+.weekBarTrack {width:100%;max-width:44px;height:78px;border-radius:9px;background:#131324;border:1px solid var(--line);display:flex;align-items:flex-end;overflow:hidden}
+.weekBarFill {width:100%;background:linear-gradient(#ff9991,#ef5268);border-radius:7px 7px 0 0;transition:height .3s}
+.weekBarLabel {font-size:12px;font-weight:650;color:var(--dim)}
+.weekBarCol.today .weekBarTrack {border-color:var(--gold);box-shadow:0 0 0 1px #ffda7655}
+.weekBarCol.today .weekBarLabel,.weekBarCol.today .weekBarVal {color:var(--gold)}
+.weekBarCol.future {opacity:.42}
+
+/* Hasar hesabım ve saldırı günlüğü */
+.damageChips {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.damageChip {padding:8px 6px;border-radius:11px;border:1px solid var(--line);background:#141425;display:grid;justify-items:center;gap:2px;text-align:center}
+.damageChip small {font-size:11px;color:var(--dim);font-weight:600}
+.damageChip b {font-size:14px;color:var(--ink)}
+.damageChip.weak {border-color:#6853a8;background:#261f42}
+.damageChip.weak b {color:var(--gold)}
+.battleLinks {display:flex;gap:10px;flex-wrap:wrap;width:100%}
+
+.logLine {gap:10px}
+.logIcon {width:24px;flex:none}
+.logInfo {display:grid;gap:1px;flex:1;min-width:0}
+.logInfo span {color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.logInfo small {font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.weakTag {font-style:normal;font-size:10px;font-weight:750;padding:1px 6px;border-radius:999px;background:#3a2b1c;border:1px solid #d4963f;color:var(--gold)}
+#toggleLog {width:100%;min-height:38px;font-size:13px}
+
+/* Canavar rehberi */
+.bestiary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bestiaryCard {padding:12px;border-radius:15px;border:1px solid var(--line);background:var(--card);display:grid;justify-items:center;text-align:center;gap:6px}
+.bestiaryCard.active {border-color:var(--boss-accent,var(--accent));background:linear-gradient(180deg,color-mix(in srgb,var(--boss-accent,var(--accent)) 14%,#1d1d30),var(--card))}
+.bestiaryCard canvas {width:78px;height:auto}
+.bestiaryBody {display:grid;gap:2px;width:100%}
+.bestiaryHead {display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.bestiaryHead strong {font-size:14px}
+.activePill {font-size:10px;font-weight:750;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,var(--boss-accent,var(--accent)) 22%,#171529);border:1px solid var(--boss-accent,var(--accent));color:#fff}
+.bestiaryBody small {font-size:12px;color:var(--dim)}
+.winCount {font-size:12px;font-weight:700;color:var(--gold);margin-top:2px}
+
+@media(hover:hover){
+  .ammoBtn:hover {border-color:var(--ammo-c,var(--accent));color:var(--ink)}
+  .fireBtn:hover {filter:brightness(1.07)}
+  .soundToggle:hover {border-color:var(--accent);color:var(--ink)}
+}
+@media(prefers-reduced-motion:reduce){
+  .arena.shake,.bossBubble.pop,.superFireBtn.ready {animation:none}
+  #fighter.firing,#enemy.hit {transform:none}
+}
+@media(max-width:730px){
+  .arena {height:278px}
+  .arenaHint {display:none}
+  .ammoBar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fireControls {grid-template-columns:1fr 1fr}
+  .hypeBox {grid-column:1/-1;order:3}
+  .fireBtn,.superFireBtn {min-width:0;width:100%}
+  .battleSummary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bestiary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .damageChips {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bossBubble {bottom:auto;top:126px;right:4%;max-width:86%}
+  .weekBarTrack {height:62px}
+}
+@media(max-width:420px){
+  .ammoBtn kbd {display:none}
+  .bossIdentity b {font-size:15px}
+  .bossMeta {justify-content:flex-start}
+}

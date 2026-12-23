@@ -405,6 +405,7 @@ function toggle(task, keepCount = 0) {
     justDoneId = task.id;
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
       '+' + gold + ' altın · +' + xp + ' XP · ' + skillNotice+' · '+hit+' hasar' +
+      (isBossWeakness(task.skill) ? ' (Zayıf nokta!)' : '') +
       (bonusEarned ? ' · Tam gün bonusu +' + FULL_DAY_GOLD + ' altın +' + FULL_DAY_XP + ' XP!' :
         !counted && dayGoal().met ? ' · Seriye sayıldı' : '');
   }
