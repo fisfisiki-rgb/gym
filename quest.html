@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=24">
+  <link rel="stylesheet" href="quest.css?v=25">
 </head>
 <body>
   <header>
@@ -118,7 +118,11 @@
             <button type="button" id="battleSound" class="soundToggle" aria-label="Ses efektleri" title="Ses efektleri"></button>
           </div>
         </div>
-        <div id="ammoBar" class="ammoBar" role="radiogroup" aria-label="Atış türü"></div>
+        <div class="arsenalBar">
+          <span id="arsenalProgress" class="arsenalProgress"></span>
+          <span id="arsenalNext" class="arsenalNext"></span>
+        </div>
+        <div id="ammoBar" class="ammoBar" role="radiogroup" aria-label="Açık saldırı ekipmanları"></div>
         <div class="fireControls">
           <button type="button" id="fireBtn" class="fireBtn"><span>Ateş Et!</span><small>Basılı tut: seri atış</small></button>
           <div class="hypeBox">
@@ -127,7 +131,11 @@
           </div>
           <button type="button" id="superFireBtn" class="superFireBtn" disabled>Gösteri Atışı</button>
         </div>
-        <p class="fireNote">İster doğrudan bossun üstüne tıkla, ister düğmeye basılı tut (klavyede Boşluk / 1-4). Gerçek hasar yalnızca görev tamamlayınca verilir.</p>
+        <p class="fireNote">İster doğrudan bossun üstüne tıkla, ister düğmeye basılı tut (klavyede Boşluk / 1-9). Her seviyede yeni bir saldırı ekipmanı açılır (Sv. 30’a kadar). Gerçek hasar yalnızca görev tamamlayınca verilir.</p>
+        <details id="arsenalDrawer" class="arsenalDrawer">
+          <summary id="arsenalSummary">Tüm saldırı ekipmanları (1 / 30)</summary>
+          <div id="arsenalGrid" class="arsenalGrid"></div>
+        </details>
       </div>
       <div class="bossDossier" id="bossDossier"></div>
       <div class="battleSummary" id="battleSummary"></div>
@@ -489,13 +497,13 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=24"></script>
-  <script src="character.js?v=24"></script>
-  <script src="library.js?v=24"></script>
-  <script src="adventure.js?v=24"></script>
-  <script src="insights.js?v=24"></script>
-  <script src="quest.js?v=24"></script>
-  <script src="cloud.js?v=24"></script>
-  <script src="alerts.js?v=24"></script>
+  <script src="art.js?v=25"></script>
+  <script src="character.js?v=25"></script>
+  <script src="library.js?v=25"></script>
+  <script src="adventure.js?v=25"></script>
+  <script src="insights.js?v=25"></script>
+  <script src="quest.js?v=25"></script>
+  <script src="cloud.js?v=25"></script>
+  <script src="alerts.js?v=25"></script>
 </body>
 </html>

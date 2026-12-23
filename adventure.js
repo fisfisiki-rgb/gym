@@ -262,6 +262,7 @@ function renderBattle(level,wins) {
     $('enemy').dataset.boss=boss.name;
   }
   pixelArt.portrait($('fighter'),tierOf(wearing('armor',level)),state.equip);
+  syncArsenal(level);
 
   // Boss dossier card
   const dossier=$('bossDossier');
@@ -590,16 +591,45 @@ setInterval(()=>{
   if(battleSec && !battleSec.hidden && cd && typeof day==='string') cd.textContent=weekCountdown();
 },60000);
 
-// === Atış Poligonu (0 HP · Zevk Atışı) ===
+// === 30-Seviyeli Saldırı Ekipmanları (0 HP · Zevk Atışı) ===
+// Level 1 starts with 1 weapon (Taş Sapan); every single level up to 30 unlocks a new one.
+const arsenal=[
+  {id:'sling',level:1,label:'Taş Sapan',icon:'sling',pattern:'arc',sfx:'stone',desc:'Klasik taş atışı',c1:'#b8c2d6',c2:'#ffffff',glow:'#8195c9',speed:.95},
+  {id:'bow',level:2,label:'Ahşap Yay',icon:'bow',pattern:'single',sfx:'arrow',desc:'Hızlı ok',c1:'#e0a96d',c2:'#fff3d1',glow:'#c48442',speed:1.3},
+  {id:'dagger',level:3,label:'Fırlatma Hançeri',icon:'sword',pattern:'spread',count:2,sfx:'arrow',desc:'2 hızlı hançer',c1:'#c7d7f2',c2:'#ffffff',glow:'#8ea8d8',speed:1.35},
+  {id:'spark',level:4,label:'Kıvılcım Asası',icon:'wand',pattern:'single',sfx:'fire',desc:'Sıcak kıvılcım',c1:'#ff8a4c',c2:'#ffe169',glow:'#ff5c38',speed:1.1},
+  {id:'ice',level:5,label:'Buz Oku',icon:'water',pattern:'single',sfx:'ice',desc:'Buz kristali',c1:'#59e8ff',c2:'#ffffff',glow:'#338afd',speed:1.25},
+  {id:'axe',level:6,label:'Demir Balta',icon:'axe',pattern:'arc',sfx:'heavy',desc:'Dönen ağır balta',c1:'#a4b8d8',c2:'#eef5ff',glow:'#6d86b0',speed:.95},
+  {id:'venom',level:7,label:'Zehir Şişesi',icon:'potion',pattern:'arc',sfx:'ice',desc:'Asit sıçraması',c1:'#7be667',c2:'#dcffb8',glow:'#39b879',speed:.95},
+  {id:'bolt',level:8,label:'Yıldırım Çağrısı',icon:'bolt',pattern:'bolt',count:1,sfx:'bolt',desc:'Gökten şimşek',c1:'#ffe35b',c2:'#ffffff',glow:'#a88aff',speed:1.0},
+  {id:'slash',level:9,label:'Kılıç Dalgası',icon:'sword',pattern:'slash',count:1,sfx:'slash',desc:'Hilal kesik',c1:'#8ec5ff',c2:'#ffffff',glow:'#4b8cff',speed:1.2},
+  {id:'fireball',level:10,label:'Ateş Topu',icon:'fire',pattern:'nova',sfx:'fire',desc:'Alev patlaması',c1:'#ff5c38',c2:'#ffe066',glow:'#ff3d24',speed:1.0},
+  {id:'boomerang',level:11,label:'Gümüş Hilal',icon:'moon',pattern:'spiral',count:1,sfx:'magic',desc:'Kavisli enerji',c1:'#d8e4ff',c2:'#ffffff',glow:'#96b2ff',speed:1.1},
+  {id:'bomb',level:12,label:'Alaz Bombası',icon:'bomb',pattern:'arc',bigImpact:true,sfx:'heavy',desc:'Geniş patlama',c1:'#ff9d3b',c2:'#fff2a6',glow:'#ff5c38',speed:.88},
+  {id:'stars',level:13,label:'Yıldız Yağmuru',icon:'star',pattern:'spread',count:3,sfx:'magic',desc:'3’lü yıldız yaylımı',c1:'#d5abff',c2:'#fff6b0',glow:'#ff99ac',speed:.95},
+  {id:'glacier',level:14,label:'Buzul Mızrağı',icon:'trident',pattern:'beam',sfx:'beam',desc:'Dondurucu ışın',c1:'#63e2ff',c2:'#ffffff',glow:'#338afd',speed:1.2},
+  {id:'stormhammer',level:15,label:'Fırtına Çekici',icon:'hammer',pattern:'bolt',count:2,sfx:'bolt',desc:'Çift yıldırım',c1:'#ffd666',c2:'#fff7d6',glow:'#f49b30',speed:1.0},
+  {id:'shadoworb',level:16,label:'Gölge Küresi',icon:'orb',pattern:'spiral',count:2,sfx:'magic',desc:'Çift gölge küresi',c1:'#b57bff',c2:'#f5dcff',glow:'#7c4dff',speed:1.0},
+  {id:'dragonbreath',level:17,label:'Ejderha Nefesi',icon:'inferno',pattern:'beam',sfx:'fire',desc:'Kor alev ışını',c1:'#ff5938',c2:'#ffdf6b',glow:'#ff3b1f',speed:1.1},
+  {id:'arrowstorm',level:18,label:'Ok Fırtınası',icon:'bow',pattern:'rain',count:4,sfx:'arrow',desc:'4’lü ok yağmuru',c1:'#ffbf69',c2:'#fff4d4',glow:'#f49b30',speed:1.25},
+  {id:'prismlaser',level:19,label:'Kristal Lazer',icon:'jewel',pattern:'beam',sfx:'beam',desc:'Prizma lazeri',c1:'#ff85d0',c2:'#ffffff',glow:'#d56bff',speed:1.3},
+  {id:'meteor',level:20,label:'Meteor Düşüşü',icon:'meteor',pattern:'meteor',sfx:'heavy',desc:'Gökten alev meteoru',c1:'#ff6b35',c2:'#ffe47a',glow:'#ff3d1f',speed:.95},
+  {id:'moonblade',level:21,label:'Ay Kılıcı',icon:'moon',pattern:'slash',count:2,sfx:'slash',desc:'Çift ay kesiği',c1:'#a8c7ff',c2:'#ffffff',glow:'#6d9bff',speed:1.25},
+  {id:'blizzard',level:22,label:'Kutup Fırtınası',icon:'water',pattern:'rain',count:5,sfx:'ice',desc:'5’li buz yağmuru',c1:'#74e8ff',c2:'#ffffff',glow:'#338afd',speed:1.15},
+  {id:'goldbolt',level:23,label:'Altın Şimşek',icon:'bolt',pattern:'bolt',count:3,sfx:'bolt',desc:'3’lü altın yıldırım',c1:'#ffda59',c2:'#ffffff',glow:'#f49b30',speed:1.0},
+  {id:'phoenix',level:24,label:'Anka Alevi',icon:'fire',pattern:'spread',count:4,sfx:'fire',desc:'4’lü anka ateşi',c1:'#ff7043',c2:'#fff08a',glow:'#ff4726',speed:1.05},
+  {id:'darkcleave',level:25,label:'Karanlık Kılıç',icon:'inferno',pattern:'slash',count:2,bigImpact:true,sfx:'slash',desc:'Gölge kesiği',c1:'#c17dff',c2:'#ff9ef2',glow:'#8751ce',speed:1.2},
+  {id:'emeraldslam',level:26,label:'Zümrüt Çekiç',icon:'hammer',pattern:'meteor',sfx:'heavy',desc:'Zümrüt göktaşı',c1:'#5ce69d',c2:'#d9ffea',glow:'#2bb673',speed:1.0},
+  {id:'solarbeam',level:27,label:'Güneş Işını',icon:'star',pattern:'beam',bigImpact:true,sfx:'beam',desc:'Dev güneş ışını',c1:'#ffe066',c2:'#ffffff',glow:'#ffaa2b',speed:1.3},
+  {id:'chaosrain',level:28,label:'Kaos Yağmuru',icon:'wand',pattern:'rain',count:5,bigImpact:true,sfx:'cosmic',desc:'5’li kozmik yağmur',c1:'#ff7eb6',c2:'#ffe87a',glow:'#c49aff',speed:1.1},
+  {id:'supernova',level:29,label:'Galaksi Süpernova',icon:'orb',pattern:'nova',bigImpact:true,sfx:'cosmic',desc:'Kozmik patlama',c1:'#9b8cff',c2:'#9ff9ff',glow:'#6d5cff',speed:1.05},
+  {id:'immortal',level:30,label:'Ölümsüz Kıyamet',icon:'crown',pattern:'cataclysm',bigImpact:true,sfx:'cosmic',desc:'Meteor + altın yıldırım',c1:'#ffd859',c2:'#ffffff',glow:'#ff6b4a',speed:1.0}
+];
+let syncArsenal=()=>{};
+
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.
 (()=>{
   const FUN_KEY='lifequest.funshots';
-  const AMMO=[
-    {id:'fire',label:'Ateş Topu',icon:'fire',c1:'#ff7a45',c2:'#ffe066',glow:'#ff5c38',speed:1.0},
-    {id:'ice',label:'Buz Oku',icon:'water',c1:'#59e8ff',c2:'#ffffff',glow:'#338afd',speed:1.25},
-    {id:'bolt',label:'Yıldırım',icon:'bolt',c1:'#ffe35b',c2:'#ffffff',glow:'#a88aff',speed:1.0},
-    {id:'star',label:'Yıldız Yağmuru',icon:'star',c1:'#d5abff',c2:'#fff6b0',glow:'#ff99ac',speed:0.92}
-  ];
   const ZERO_WORDS=[
     '0 HP · Gıdıklandı!',
     '0 HP · PUF!',
@@ -620,11 +650,13 @@ setInterval(()=>{
   })();
   let funTotal=Number.isInteger(funStore.total)&&funStore.total>=0?funStore.total:0;
   let bestCombo=Number.isInteger(funStore.bestCombo)&&funStore.bestCombo>=0?funStore.bestCombo:0;
-  let ammoId=AMMO.some(a=>a.id===funStore.ammo)?funStore.ammo:'fire';
+  let ammoId=arsenal.some(a=>a.id===funStore.ammo)?funStore.ammo:arsenal[0].id;
+  let playerLevel=1;
+  let lastRenderedLevel=0;
   let funCombo=0, comboTimer=null, funHype=0, lastShotAt=0, hypeTimer=null;
   let bubbleTimer=null, enemyHitTimer=null, fighterTimer=null, arenaShakeTimer=null;
   let rapidTimer=null, rafId=0, lastFrame=0, superTimers=[];
-  let fxW=0, fxH=0, projectiles=[], bolts=[], particles=[], rings=[], popups=[];
+  let fxW=0, fxH=0, projectiles=[], bolts=[], beams=[], particles=[], rings=[], popups=[];
 
   const arenaEl=document.getElementById('arena');
   const fxCanvas=document.getElementById('arenaFx');
@@ -632,6 +664,10 @@ setInterval(()=>{
   const fighterEl=document.getElementById('fighter');
   const bubbleEl=document.getElementById('bossBubble');
   const ammoBar=document.getElementById('ammoBar');
+  const arsenalProgressEl=document.getElementById('arsenalProgress');
+  const arsenalNextEl=document.getElementById('arsenalNext');
+  const arsenalSummaryEl=document.getElementById('arsenalSummary');
+  const arsenalGridEl=document.getElementById('arsenalGrid');
   const fireBtn=document.getElementById('fireBtn');
   const superBtn=document.getElementById('superFireBtn');
   const hypeBar=document.getElementById('hypeBar');
@@ -643,11 +679,15 @@ setInterval(()=>{
 
   const fxCtx=fxCanvas.getContext('2d');
 
+  function unlockedArsenal(){
+    return arsenal.filter(w=>w.level<=playerLevel);
+  }
   function saveFun(){
     try{localStorage.setItem(FUN_KEY,JSON.stringify({total:funTotal,bestCombo,ammo:ammoId}));}catch{}
   }
   function activeAmmo(){
-    return AMMO.find(a=>a.id===ammoId)||AMMO[0];
+    const open=unlockedArsenal();
+    return open.find(a=>a.id===ammoId)||open[0]||arsenal[0];
   }
   function updateFunUI(){
     if(funCountEl) funCountEl.textContent=funTotal+' atış';
@@ -677,31 +717,117 @@ setInterval(()=>{
     return true;
   }
 
-  // Build ammo selector buttons
-  const ammoButtons=AMMO.map((ammo,idx)=>{
-    const btn=node('button','ammoBtn');
-    btn.type='button';
-    btn.setAttribute('role','radio');
-    btn.setAttribute('aria-checked',String(ammo.id===ammoId));
-    btn.style.setProperty('--ammo-c',ammo.c1);
-    const iconCv=node('canvas');
-    iconCv.setAttribute('aria-hidden','true');
-    pixelArt.icon(iconCv,ammo.icon);
-    const txt=node('span','',ammo.label);
-    const keyHint=node('kbd','',String(idx+1));
-    btn.append(iconCv,txt,keyHint);
-    btn.onclick=()=>selectAmmo(ammo.id);
-    ammoBar.append(btn);
-    return {ammo,btn};
-  });
-  function selectAmmo(id){
-    if(!AMMO.some(a=>a.id===id)) return;
-    ammoId=id;
-    for(const {ammo,btn} of ammoButtons){
-      btn.setAttribute('aria-checked',String(ammo.id===id));
+  function notifyLocked(w){
+    if(typeof toast==='function') toast('Bu ekipman Seviye '+w.level+' olunca açılır: '+w.label);
+  }
+
+  function selectAmmo(id,scrollIntoRail=false){
+    const open=unlockedArsenal();
+    const target=open.find(a=>a.id===id);
+    if(!target) return;
+    ammoId=target.id;
+    ammoBar.querySelectorAll('.ammoBtn[data-id]').forEach(btn=>{
+      const on=btn.dataset.id===ammoId;
+      btn.setAttribute('aria-checked',String(on));
+      if(on&&scrollIntoRail) btn.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+    });
+    if(arsenalGridEl){
+      arsenalGridEl.querySelectorAll('.arsenalCard[data-id]').forEach(card=>{
+        card.setAttribute('aria-pressed',String(card.dataset.id===ammoId));
+      });
     }
     saveFun();
   }
+
+  function unlockText(lv){
+    const d=lv%10;
+    const suf=d===6||d===9?'’da':d===3||d===4||d===5?'’te':d===0?({10:'’da',20:'’de',30:'’da'}[lv]||'’da'):'’de';
+    return 'Sv. '+lv+suf+' açılır';
+  }
+  function renderArsenalUI(){
+    const open=unlockedArsenal();
+    const next=arsenal.find(w=>w.level>playerLevel);
+    if(!open.some(w=>w.id===ammoId)){
+      ammoId=open[0].id;
+      saveFun();
+    }
+    if(arsenalProgressEl){
+      arsenalProgressEl.textContent='Saldırı ekipmanların · '+open.length+' / '+arsenal.length;
+    }
+    if(arsenalNextEl){
+      arsenalNextEl.textContent=next?'Sonraki: Sv. '+next.level+' · '+next.label:'Tüm 30 ekipman açık!';
+    }
+    if(arsenalSummaryEl){
+      arsenalSummaryEl.textContent='Tüm saldırı ekipmanları ('+open.length+' / '+arsenal.length+')';
+    }
+
+    // Horizontal rail: unlocked weapons + 1 locked teaser
+    const railItems=open.map((w,idx)=>{
+      const btn=node('button','ammoBtn');
+      btn.type='button';
+      btn.dataset.id=w.id;
+      btn.setAttribute('role','radio');
+      btn.setAttribute('aria-checked',String(w.id===ammoId));
+      btn.style.setProperty('--ammo-c',w.c1);
+      const iconCv=node('canvas');
+      iconCv.setAttribute('aria-hidden','true');
+      pixelArt.icon(iconCv,w.icon);
+      const info=node('span','ammoText');
+      info.append(node('b','',w.label),node('small','ammoLv','Sv. '+w.level));
+      btn.append(iconCv,info);
+      if(idx<9) btn.append(node('kbd','',String(idx+1)));
+      btn.title=w.label+' — '+w.desc;
+      btn.onclick=()=>selectAmmo(w.id);
+      return btn;
+    });
+    if(next){
+      const teaser=node('button','ammoBtn locked');
+      teaser.type='button';
+      teaser.setAttribute('aria-label',next.label+' kilitli, Seviye '+next.level);
+      const iconCv=node('canvas');
+      iconCv.setAttribute('aria-hidden','true');
+      pixelArt.icon(iconCv,next.icon);
+      const info=node('span','ammoText');
+      info.append(node('b','','🔒 '+next.label),node('small','ammoLv',unlockText(next.level)));
+      teaser.append(iconCv,info);
+      teaser.onclick=()=>notifyLocked(next);
+      railItems.push(teaser);
+    }
+    ammoBar.replaceChildren(...railItems);
+
+    // Full 30-weapon drawer grid
+    if(arsenalGridEl){
+      arsenalGridEl.replaceChildren(...arsenal.map(w=>{
+        const isOpen=w.level<=playerLevel;
+        const card=node('button','arsenalCard'+(isOpen?'':' locked'));
+        card.type='button';
+        card.dataset.id=w.id;
+        card.style.setProperty('--ammo-c',w.c1);
+        card.setAttribute('aria-pressed',String(isOpen&&w.id===ammoId));
+        const top=node('div','arsenalCardTop');
+        const iconCv=node('canvas');
+        iconCv.setAttribute('aria-hidden','true');
+        pixelArt.icon(iconCv,w.icon);
+        top.append(iconCv,node('span','arsenalLv',isOpen?'Sv. '+w.level:'🔒 Sv. '+w.level));
+        card.append(top,node('strong','',w.label),node('small','',isOpen?w.desc:unlockText(w.level)));
+        card.onclick=()=>{
+          if(!isOpen) return notifyLocked(w);
+          selectAmmo(w.id,true);
+        };
+        return card;
+      }));
+    }
+  }
+
+  syncArsenal=function(level){
+    const safeLevel=Math.max(1,Number(level)||1);
+    playerLevel=safeLevel;
+    if(safeLevel!==lastRenderedLevel){
+      lastRenderedLevel=safeLevel;
+      renderArsenalUI();
+    }
+  };
+
   if(battleSoundBtn){
     battleSoundBtn.onclick=()=>{
       const next=!prefs.sound;
@@ -710,7 +836,7 @@ setInterval(()=>{
       const chk=document.getElementById('sound');
       if(chk) chk.checked=next;
       syncBattleSound();
-      if(next) playShotSfx('star');
+      if(next) playShotSfx('magic');
     };
   }
 
@@ -735,7 +861,19 @@ setInterval(()=>{
         return;
       }
       const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      if(type==='fire'){
+      if(type==='stone'){
+        o.type='triangle';
+        o.frequency.setValueAtTime(220,now);
+        o.frequency.exponentialRampToValueAtTime(95,now+.09);
+        g.gain.setValueAtTime(.07,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+.1);
+      } else if(type==='arrow'){
+        o.type='triangle';
+        o.frequency.setValueAtTime(720,now);
+        o.frequency.exponentialRampToValueAtTime(340,now+.08);
+        g.gain.setValueAtTime(.045,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+.09);
+      } else if(type==='fire'){
         o.type='sawtooth';
         o.frequency.setValueAtTime(340,now);
         o.frequency.exponentialRampToValueAtTime(95,now+.13);
@@ -754,6 +892,32 @@ setInterval(()=>{
         o.frequency.exponentialRampToValueAtTime(120,now+.11);
         g.gain.setValueAtTime(.035,now);
         g.gain.exponentialRampToValueAtTime(.0001,now+.12);
+      } else if(type==='beam'){
+        o.type='sawtooth';
+        o.frequency.setValueAtTime(520,now);
+        o.frequency.linearRampToValueAtTime(880,now+.12);
+        o.frequency.exponentialRampToValueAtTime(260,now+.22);
+        g.gain.setValueAtTime(.04,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+.24);
+      } else if(type==='heavy'){
+        o.type='sawtooth';
+        o.frequency.setValueAtTime(170,now);
+        o.frequency.exponentialRampToValueAtTime(55,now+.19);
+        g.gain.setValueAtTime(.065,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+.21);
+      } else if(type==='slash'){
+        o.type='triangle';
+        o.frequency.setValueAtTime(1100,now);
+        o.frequency.exponentialRampToValueAtTime(220,now+.11);
+        g.gain.setValueAtTime(.055,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+.12);
+      } else if(type==='cosmic'){
+        o.type='sine';
+        o.frequency.setValueAtTime(320,now);
+        o.frequency.exponentialRampToValueAtTime(1480,now+.14);
+        o.frequency.exponentialRampToValueAtTime(240,now+.26);
+        g.gain.setValueAtTime(.055,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+.27);
       } else {
         o.type='triangle';
         o.frequency.setValueAtTime(660,now);
@@ -762,7 +926,7 @@ setInterval(()=>{
         g.gain.exponentialRampToValueAtTime(.0001,now+.13);
       }
       o.connect(g).connect(audioCtx.destination);
-      o.start(now);o.stop(now+.15);
+      o.start(now);o.stop(now+.28);
     }catch{}
   }
 
@@ -816,19 +980,22 @@ setInterval(()=>{
         size:big?3+Math.random()*4:2+Math.random()*3,
         life:0,max:.38+Math.random()*.32,
         color:i%2?ammo.c1:ammo.c2,
-        gravity:ammo.id==='ice'?180:ammo.id==='star'?60:220
+        gravity:ammo.sfx==='ice'?180:ammo.sfx==='magic'||ammo.sfx==='cosmic'?60:220
       });
     }
     rings.push({x,y,r:4,maxR:big?58:28,life:0,max:big?.46:.28,color:ammo.c1});
-    popups.push({
-      x:Math.max(46,Math.min(fxW-46,x+(Math.random()*24-12))),
-      y:Math.max(24,y-8),
-      vy:big?-48:-38,
-      text:label,
-      color:ammo.c2,
-      glow:ammo.glow,
-      life:0,max:big?1.25:.85,big
-    });
+    if(big) rings.push({x,y,r:2,maxR:38,life:0,max:.32,color:ammo.c2});
+    if(label){
+      popups.push({
+        x:Math.max(46,Math.min(fxW-46,x+(Math.random()*24-12))),
+        y:Math.max(24,y-8),
+        vy:big?-48:-38,
+        text:label,
+        color:ammo.c2,
+        glow:ammo.glow,
+        life:0,max:big?1.25:.85,big
+      });
+    }
     pulseClass(enemyEl,'hit',150,'enemy');
     if(big||funCombo===10||funCombo===25||funCombo%50===0){
       pulseClass(arenaEl,'shake',big?260:160,'arena');
@@ -836,12 +1003,25 @@ setInterval(()=>{
     ensureLoop();
   }
 
-  function launchProjectile(sx,sy,tx,ty,ammo,label,delay=0,arc=0){
+  function launchProjectile(sx,sy,tx,ty,ammo,label,opts={}){
+    const {delay=0,arc=0,style='default',waveAmp=0,bigImpact=false}=opts;
     const dx=tx-sx, dy=ty-sy;
     const dist=Math.hypot(dx,dy);
-    const dur=Math.max(.18,Math.min(.42,dist/900/ammo.speed));
-    projectiles.push({sx,sy,tx,ty,arc,t:-delay,dur,ammo,label,trail:[]});
+    const dur=Math.max(.16,Math.min(.44,dist/900/ammo.speed));
+    projectiles.push({sx,sy,tx,ty,arc,t:-delay,dur,ammo,label,style,waveAmp,bigImpact,trail:[]});
     ensureLoop();
+  }
+
+  function spawnBolt(tx,ty,ammo,label,big=false){
+    const pts=[{x:tx+(Math.random()*42-21),y:0}];
+    const steps=6;
+    for(let i=1;i<steps;i++){
+      const p=i/steps;
+      pts.push({x:pts[0].x+(tx-pts[0].x)*p+(Math.random()*30-15),y:ty*p});
+    }
+    pts.push({x:tx,y:ty});
+    bolts.push({pts,life:0,max:.24,color:ammo.c1,core:ammo.c2});
+    spawnImpact(tx,ty,ammo,label,big);
   }
 
   function fireShot(clientX,clientY,overrideAmmo,forcedLabel){
@@ -872,26 +1052,60 @@ setInterval(()=>{
     updateFunUI();
 
     pulseClass(fighterEl,'firing',130,'fighter');
-    if(!forcedLabel) playShotSfx(ammo.id);
+    if(!forcedLabel) playShotSfx(ammo.sfx);
 
     const word=forcedLabel||ZERO_WORDS[Math.floor(Math.random()*ZERO_WORDS.length)];
-    if(ammo.id==='bolt'){
-      const pts=[{x:tx+(Math.random()*36-18),y:0}];
-      const steps=6;
-      for(let i=1;i<steps;i++){
-        const p=i/steps;
-        pts.push({x:pts[0].x+(tx-pts[0].x)*p+(Math.random()*28-14),y:ty*p});
+    const pat=ammo.pattern||'single';
+    const big=!!ammo.bigImpact;
+
+    if(pat==='bolt'){
+      const count=forcedLabel?1:(ammo.count||1);
+      for(let i=0;i<count;i++){
+        const ox=count>1?(i-(count-1)/2)*34:0;
+        spawnBolt(Math.max(20,Math.min(fxW-20,tx+ox)),ty,ammo,i===0?word:'',big||count>1&&i===0);
       }
-      pts.push({x:tx,y:ty});
-      bolts.push({pts,life:0,max:.22,color:ammo.c1,core:ammo.c2});
-      spawnImpact(tx,ty,ammo,word,false);
-    } else if(ammo.id==='star'&&!forcedLabel){
-      for(let i=0;i<3;i++){
-        const ox=(Math.random()*28-14), oy=(Math.random()*24-12);
-        launchProjectile(sx,sy,tx+ox,ty+oy,ammo,i===0?word:'',i*.055,-26-i*14);
+    } else if(pat==='beam'){
+      beams.push({sx,sy,tx,ty,life:0,max:big?.38:.28,c1:ammo.c1,c2:ammo.c2,width:big?14:9});
+      spawnImpact(tx,ty,ammo,word,big);
+    } else if(pat==='slash'){
+      const count=forcedLabel?1:(ammo.count||1);
+      for(let i=0;i<count;i++){
+        launchProjectile(sx,sy,tx+(i*14-7*(count-1)),ty+(i*12-6*(count-1)),ammo,i===0?word:'',
+          {delay:i*.07,style:'slash',bigImpact:big});
       }
+    } else if(pat==='spiral'){
+      const count=forcedLabel?1:(ammo.count||1);
+      for(let i=0;i<count;i++){
+        launchProjectile(sx,sy,tx,ty,ammo,i===0?word:'',
+          {delay:i*.06,style:'spiral',waveAmp:(i%2?-1:1)*26,bigImpact:big});
+      }
+    } else if(pat==='spread'){
+      const count=forcedLabel?1:(ammo.count||3);
+      for(let i=0;i<count;i++){
+        const ox=(Math.random()*36-18), oy=(Math.random()*30-15);
+        launchProjectile(sx,sy,Math.max(20,Math.min(fxW-20,tx+ox)),Math.max(20,Math.min(fxH-20,ty+oy)),
+          ammo,i===0?word:'',{delay:i*.05,arc:-22-i*10,bigImpact:big&&i===0});
+      }
+    } else if(pat==='rain'){
+      const count=forcedLabel?1:(ammo.count||4);
+      for(let i=0;i<count;i++){
+        const jitterX=(Math.random()*64-32);
+        const rx=Math.max(24,Math.min(fxW-24,tx+jitterX));
+        const ry=Math.max(30,Math.min(fxH-18,ty+(Math.random()*28-14)));
+        launchProjectile(rx-18,6,rx,ry,ammo,i===0?word:'',{delay:i*.06,bigImpact:big&&i===0});
+      }
+    } else if(pat==='meteor'){
+      launchProjectile(Math.max(0,tx-110),-10,tx,ty,ammo,word,{style:'meteor',bigImpact:true});
+    } else if(pat==='cataclysm'){
+      spawnBolt(Math.max(20,tx-28),ty,ammo,'',true);
+      spawnBolt(Math.min(fxW-20,tx+28),Math.max(28,ty-10),ammo,'',false);
+      launchProjectile(Math.max(0,tx-120),-14,tx,ty,ammo,word,{style:'meteor',bigImpact:true});
+    } else if(pat==='nova'){
+      launchProjectile(sx,sy,tx,ty,ammo,word,{arc:-18,bigImpact:true});
+    } else if(pat==='arc'){
+      launchProjectile(sx,sy,tx,ty,ammo,word,{arc:-44,style:'arc',bigImpact:big});
     } else {
-      launchProjectile(sx,sy,tx,ty,ammo,word,0,ammo.id==='fire'?-18:0);
+      launchProjectile(sx,sy,tx,ty,ammo,word,{arc:-6,bigImpact:big});
     }
 
     if(!forcedLabel && (funCombo===1 || funCombo%6===0)) bossQuip(false);
@@ -901,14 +1115,15 @@ setInterval(()=>{
     if(funHype<100||!resizeFx()) return;
     funHype=0;
     updateFunUI();
-    playShotSfx('star',true);
+    playShotSfx('cosmic',true);
     bossQuip(true);
     for(const t of superTimers) clearTimeout(t);
     superTimers=[];
+    const open=unlockedArsenal();
     const e=getBoxRel(enemyEl);
     for(let i=0;i<10;i++){
       superTimers.push(setTimeout(()=>{
-        const a=AMMO[i%AMMO.length];
+        const a=open[i%open.length];
         const ar=arenaEl.getBoundingClientRect();
         const cx=ar.left+e.x+e.w*(.15+Math.random()*.7);
         const cy=ar.top+e.y+e.h*(.12+Math.random()*.68);
@@ -936,25 +1151,80 @@ setInterval(()=>{
       p.t+=dt;
       if(p.t<0) continue;
       const u=Math.min(1,p.t/p.dur);
-      const x=p.sx+(p.tx-p.sx)*u;
-      const y=p.sy+(p.ty-p.sy)*u+Math.sin(u*Math.PI)*p.arc;
+      const dx=p.tx-p.sx, dy=p.ty-p.sy;
+      const len=Math.hypot(dx,dy)||1;
+      const nx=-dy/len, ny=dx/len;
+      const wave=p.style==='spiral'?Math.sin(u*Math.PI*4)*p.waveAmp:0;
+      const x=p.sx+dx*u+nx*wave;
+      const y=p.sy+dy*u+Math.sin(u*Math.PI)*p.arc+ny*wave;
       p.trail.push({x,y});
-      if(p.trail.length>6) p.trail.shift();
+      if(p.trail.length>(p.style==='meteor'?9:6)) p.trail.shift();
       p.trail.forEach((tr,idx)=>{
-        const s=2+idx*.9;
-        fxCtx.globalAlpha=(idx+1)/p.trail.length*.55;
+        const s=(p.style==='meteor'?4:2)+idx*(p.style==='meteor'?1.1:.9);
+        fxCtx.globalAlpha=(idx+1)/p.trail.length*.6;
         fxCtx.fillStyle=p.ammo.c1;
         fxCtx.fillRect(Math.round(tr.x-s/2),Math.round(tr.y-s/2),Math.round(s),Math.round(s));
       });
       fxCtx.globalAlpha=1;
-      fxCtx.fillStyle=p.ammo.c2;
-      fxCtx.fillRect(Math.round(x-4),Math.round(y-4),8,8);
-      fxCtx.fillStyle=p.ammo.c1;
-      fxCtx.fillRect(Math.round(x-6),Math.round(y-2),12,4);
+      if(p.style==='slash'){
+        const ang=Math.atan2(dy,dx);
+        fxCtx.save();
+        fxCtx.translate(x,y);
+        fxCtx.rotate(ang);
+        fxCtx.strokeStyle=p.ammo.c1;
+        fxCtx.lineWidth=6;
+        fxCtx.beginPath();
+        fxCtx.arc(-8,0,16,-Math.PI*.48,Math.PI*.48);
+        fxCtx.stroke();
+        fxCtx.strokeStyle=p.ammo.c2;
+        fxCtx.lineWidth=2.5;
+        fxCtx.stroke();
+        fxCtx.restore();
+      } else if(p.style==='meteor'){
+        fxCtx.fillStyle=p.ammo.c1;
+        fxCtx.fillRect(Math.round(x-8),Math.round(y-8),16,16);
+        fxCtx.fillStyle=p.ammo.c2;
+        fxCtx.fillRect(Math.round(x-5),Math.round(y-5),10,10);
+      } else if(p.style==='arc'){
+        fxCtx.save();
+        fxCtx.translate(x,y);
+        fxCtx.rotate(u*Math.PI*4);
+        fxCtx.fillStyle=p.ammo.c1;
+        fxCtx.fillRect(-5,-5,10,10);
+        fxCtx.fillStyle=p.ammo.c2;
+        fxCtx.fillRect(-3,-3,6,6);
+        fxCtx.restore();
+      } else {
+        fxCtx.fillStyle=p.ammo.c2;
+        fxCtx.fillRect(Math.round(x-4),Math.round(y-4),8,8);
+        fxCtx.fillStyle=p.ammo.c1;
+        fxCtx.fillRect(Math.round(x-6),Math.round(y-2),12,4);
+      }
       if(u>=1){
-        spawnImpact(p.tx,p.ty,p.ammo,p.label,false);
+        spawnImpact(p.tx,p.ty,p.ammo,p.label,p.bigImpact);
         projectiles.splice(i,1);
       }
+    }
+
+    // Beams (laser / dragon breath / solar beam)
+    for(let i=beams.length-1;i>=0;i--){
+      const bm=beams[i];
+      bm.life+=dt;
+      const a=Math.max(0,1-bm.life/bm.max);
+      fxCtx.save();
+      fxCtx.globalAlpha=a;
+      fxCtx.lineCap='round';
+      fxCtx.strokeStyle=bm.c1;
+      fxCtx.lineWidth=bm.width*(.55+.5*a);
+      fxCtx.beginPath();
+      fxCtx.moveTo(bm.sx,bm.sy);
+      fxCtx.lineTo(bm.tx,bm.ty);
+      fxCtx.stroke();
+      fxCtx.strokeStyle=bm.c2;
+      fxCtx.lineWidth=Math.max(2,bm.width*.36*a);
+      fxCtx.stroke();
+      fxCtx.restore();
+      if(bm.life>=bm.max) beams.splice(i,1);
     }
 
     // Lightning bolts
@@ -1031,7 +1301,7 @@ setInterval(()=>{
       if(pop.life>=pop.max) popups.splice(i,1);
     }
 
-    if(projectiles.length||bolts.length||particles.length||rings.length||popups.length){
+    if(projectiles.length||bolts.length||beams.length||particles.length||rings.length||popups.length){
       rafId=requestAnimationFrame(step);
     } else {
       fxCtx.clearRect(0,0,fxW,fxH);
@@ -1083,9 +1353,10 @@ setInterval(()=>{
     if(e.code==='Space'&&!e.repeat){
       e.preventDefault();
       fireShot();
-    } else if(e.key>='1'&&e.key<='4'){
+    } else if(e.key>='1'&&e.key<='9'){
       const idx=Number(e.key)-1;
-      if(AMMO[idx]) selectAmmo(AMMO[idx].id);
+      const open=unlockedArsenal();
+      if(open[idx]) selectAmmo(open[idx].id,true);
     }
   });
 
@@ -1097,5 +1368,6 @@ setInterval(()=>{
     }
   },500);
 
+  renderArsenalUI();
   updateFunUI();
 })();

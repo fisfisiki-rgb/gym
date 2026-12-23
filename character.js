@@ -117,13 +117,23 @@ function unlock(level) {
       items.push({kind,...item});
     }
   }
+  if (typeof arsenal !== 'undefined') {
+    for (const w of arsenal) {
+      if (w.level > best && w.level <= level) items.push({kind:'weapon',id:w.id,name:w.label,icon:w.icon,level:w.level});
+    }
+  }
   return items;
 }
 function celebrate(items) {
   $('unlockTitle').textContent = 'Seviye ' + state.look.best + '!';
   $('unlockItems').replaceChildren(...items.map(item=>{
     const row = document.createElement('div');
-    if (item.kind!=='title') {
+    if (item.kind==='weapon') {
+      const canvas = document.createElement('canvas');
+      canvas.className = 'weaponIcon';
+      pixelArt.icon(canvas,item.icon);
+      row.append(canvas);
+    } else if (item.kind!=='title') {
       const canvas = document.createElement('canvas');
       canvas.className = item.kind;
       if (item.kind==='armor') pixelArt.portrait(canvas,collection.armor.findIndex(a=>a.id===item.id));
@@ -131,7 +141,7 @@ function celebrate(items) {
       row.append(canvas);
     }
     const label = document.createElement('p');
-    label.textContent = 'Yeni ' + kinds[item.kind];
+    label.textContent = item.kind==='weapon' ? 'Yeni saldırı ekipmanı' : 'Yeni ' + kinds[item.kind];
     const name = document.createElement('strong');
     name.textContent = item.name;
     row.append(label,name);

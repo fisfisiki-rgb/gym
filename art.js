@@ -65,6 +65,51 @@ const pixelArt = (() => {
       '.....yyyy......','....yyyo.......','...yyyo.....w..','..yyyo.....wyw.','..ywyo......w..',
       '.yywyo.........','.yyyyyo........','.yyyyyyo.......','.oyyyyyyoo.....','..oyyyyyyyoooy.',
       '..oyyyyyyyyyo..','...ooyyyyyyo...','.....oooooo....','...............','...............'
+    ],
+    sling:[
+      '...............','..b.........b..','.bob..aaa..bob.','.bob.awsaa.bob.','..ob.assna.ob..',
+      '..ob..nnn..ob..','...ob.....ob...','...obobobobo...','....obbbbbo....','.....obobo.....',
+      '......obo......','......obo......','......obo......','......odo......','...............'
+    ],
+    bow:[
+      '..........aa...','........boawa..','......bo..a.s..','.....bo...s.a..','....bo....s..a.',
+      '...bo.....s..y.','...bo..aaas.yy.','...bo.awwwo.y..','...bo..aaas.y..','...bo.....s..a.',
+      '....bo....s.a..','.....bo...s.a..','......bo..a....','........bo.....','...............'
+    ],
+    axe:[
+      '...............','....aaa.aaa....','...awwakawaa...','..awwasksawaa..','..awwsnknswaa..',
+      '..asssnknsaa...','...nn.obo.nn...','......obo......','......obo......','......obo......',
+      '......obo......','......obo......','......odo......','......oko......','...............'
+    ],
+    bomb:[
+      '...........wy..','..........ywor.','.........o..r..','.......ooo.....','.....kkknnkk...',
+      '....kzznnaank..','...kzznaaannzk.','..kzznaaannnzzk','..kzznannnnnzzk','..kzzzznnnnzzzk',
+      '...kzzzznnzzzk.','...kzzzzzzzzzk.','....kzzzzzzzk..','.....kkkkkkk...','...............'
+    ],
+    trident:[
+      '.......w.......','..c...wcw...c..','.cwc..ctc..cwc.','.ctc..ctc..ctc.','.ctc..ctc..ctc.',
+      '..ctcctctcctc..','...ttttutttt...','.....uutu......','......utu......','......utu......',
+      '......utu......','......utu......','......uuu......','......uuu......','...............'
+    ],
+    hammer:[
+      '...............','..ssyyyyyyyss..','.saawwwwwwwaas.','.saayyyyyyyaas.','.snnoooooonnns.',
+      '..ssnnobonnss..','......obo......','......obo......','......obo......','......obo......',
+      '......obo......','......obo......','......oyo......','......obo......','...............'
+    ],
+    orb:[
+      '...............','.....vvvvv.....','...vvlllllrv...','..vlwwwwmlvvv..','.vllwmmmlvlvvf.','.vllmllvlvvfff.',
+      '.vllvvvvvvffff.','.vllvvvvfffffq.','..vlvvvfffffq..','...vvfffffqq...','....qqqqqqq....',
+      '....oyyyyyo....','...obbbbbbbo...','...............','...............'
+    ],
+    meteor:[
+      '............yr.','..........ywor.','........yworr..','......yworrro..','....kbyworrr...',
+      '...kdbddyyoo...','..kddbdbdrroo..','.kddbbddbbbro..','.kdbbbddbbddk..','.kddbdddqdddk..',
+      '..kddddddqqk...','...kkddddkk....','.....kkkk......','...............','...............'
+    ],
+    wand:[
+      '...........y...','..........ywy..','........yywwwyy','.........ywwwo.','.........oyyyo.',
+      '........ooy.yo.','.......obbo..o.','......obbo.....','.....obbo......','....obbo.......',
+      '...obbo........','..obbo.........','.obdo..........','.kdk...........','...............'
     ]
   };
 
