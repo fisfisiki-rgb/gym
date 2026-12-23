@@ -1,6 +1,6 @@
 'use strict';
-// Each skill has three recurring quests covering all seven days, one per day.
-// Install these once as normal, editable main tasks, never as side quests.
+// Main quests are installed once as normal, editable tasks, never as side quests.
+// First wave: each skill has three recurring quests that share the seven days.
 const mainQuests = [
   {id:'balance', skill:'power', icon:'shield', effort:'easy', gold:10, name:'Tek ayak üzerinde dengede kal', days:[1,3,5],
     steps:['Destek alarak sol ayakta 20 saniye dur','Sağ ayakta tekrarla']},
@@ -44,6 +44,99 @@ const mainQuests = [
   {id:'memory', skill:'charm', icon:'star', effort:'easy', gold:10, name:'Bir arkadaşınla güzel bir anını paylaş', days:[3,6],
     note:'Eski bir fotoğraf veya ikinizi güldüren bir olayı hatırlatan bir mesaj gönder.'}
 ];
+// Second wave: each skill has a different quest for every weekday, so none repeats within a week.
+// Every day mixes easy and medium quests with a single hard one.
+const weekQuests = [
+  // Pazartesi
+  {id:'pyramid', skill:'power', icon:'gym', effort:'hard', gold:25, name:'Squat piramidini tamamla', days:[1],
+    steps:['10 squat','15 squat','20 squat','15 squat','10 squat']},
+  {id:'concept', skill:'mind', icon:'star', effort:'easy', gold:10, name:'Yeni bir kavramı kendi cümlenle açıkla', days:[1],
+    note:'Bugün karşına çıkan ve tam bilmediğin bir kelime ya da fikir seç.'},
+  {id:'standup', skill:'health', icon:'shoes', effort:'easy', gold:5, name:'Otururken kalk ve 2 dakika hareket et', target:4, days:[1],
+    note:'Molaları güne yay.'},
+  {id:'weekthree', skill:'focus', icon:'flag', effort:'mid', gold:15, name:'Haftanın 3 önceliğini belirle', days:[1],
+    steps:['Üç önceliği yaz','Her birine bir gün ver','Bu hafta yapmayacağın bir işi listeden çıkar']},
+  {id:'daylimit', skill:'money', icon:'shield', effort:'mid', gold:15, name:'Günlük harcama sınırı koy', days:[1],
+    steps:['Bugün için bir üst sınır yaz','Günün sonunda gerçek harcamanla karşılaştır']},
+  {id:'byname', skill:'charm', icon:'jewel', effort:'easy', gold:10, name:'Konuşurken 3 kişiye adıyla seslen', target:3, days:[1]},
+  // Salı
+  {id:'carry', skill:'power', icon:'gym', effort:'mid', gold:15, name:'Ağır çantayla yürü', target:4, days:[2],
+    note:'Bir çantayı doldur ve dik durarak 30 adım at. Her turda el değiştir.'},
+  {id:'onepage', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Bir konuyu tek sayfada özetle', days:[2],
+    steps:['Kaynağa bakmadan aklındakileri yaz','Eksikleri kaynaktan tamamla','En önemli cümlenin altını çiz']},
+  {id:'nosugar', skill:'health', icon:'water', effort:'easy', gold:10, name:'Şekerli içecek içme', days:[2],
+    note:'Yerine su, maden suyu veya şekersiz çay iç.'},
+  {id:'twominutes', skill:'focus', icon:'bolt', effort:'easy', gold:5, name:'2 dakikada biten bir işi hemen yap', target:3, days:[2],
+    note:'Çöpü at, bir formu doldur veya bardağı yıka.'},
+  {id:'sellitem', skill:'money', icon:'coin', effort:'mid', gold:15, name:'Satabileceğin bir eşya bul', days:[2],
+    steps:['Kullanmadığın bir eşya seç','Benzer ilanların fiyatlarına bak','Fotoğrafını çek ve bir fiyat yaz']},
+  {id:'longtalk', skill:'charm', icon:'jewel', effort:'hard', gold:25, name:'Biriyle 10 dakika kesintisiz sohbet et', days:[2],
+    note:'Telefonu kaldır. Anlattığı şeyle ilgili en az iki soru sor.'},
+  // Çarşamba
+  {id:'calves', skill:'power', icon:'shoes', effort:'easy', gold:10, name:'15 tekrar baldır yükselişi yap', target:3, days:[3],
+    note:'Duvardan destek al. Yukarıda bir saniye bekle, yavaş in.'},
+  {id:'documentary', skill:'mind', icon:'star', effort:'mid', gold:15, name:'Bir belgeselden 3 bilgi çıkar', days:[3],
+    steps:['En az 20 dakika izle','Öğrendiğin üç bilgiyi yaz']},
+  {id:'neckback', skill:'health', icon:'heart', effort:'easy', gold:10, name:'Boynunu ve sırtını gevşet', days:[3],
+    steps:['Boynunu her iki yana 20 saniye eğ','Omuzlarını 10 kez geriye çevir','Sırtın duvardayken kollarını 10 kez yukarı kaydır']},
+  {id:'drawer', skill:'focus', icon:'star', effort:'mid', gold:15, name:'Bir çekmeceyi baştan düzenle', days:[3],
+    steps:['İçindekilerin hepsini çıkar','Kullanmadıklarını ayır','Kalanları yerleştir']},
+  {id:'earnskill', skill:'money', icon:'bolt', effort:'hard', gold:25, name:'Para kazandıracak bir beceriye 30 dakika ayır', days:[3],
+    note:'Tasarım, yazılım, çeviri, video kurgu ya da seçtiğin başka bir alan.'},
+  {id:'mirror', skill:'charm', icon:'shield', effort:'easy', gold:10, name:'Aynada duruşunu ve göz temasını çalış', days:[3],
+    steps:['Omuzların geride 1 dakika dik dur','Gözünü kaçırmadan kendini tanıt']},
+  // Perşembe
+  {id:'slowpush', skill:'power', icon:'gym', effort:'hard', gold:25, name:'6 tekrar yavaş inişli şınav çek', target:4, days:[4],
+    note:'Her tekrarda 4 saniyede in. Zorlanırsan dizlerini yere koy.'},
+  {id:'mistake', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Eski bir hatanı yeniden çöz', days:[4],
+    steps:['Yanlış yaptığın bir soru veya iş seç','Çözüme bakmadan tekrar dene','Hatanın nedenini bir cümleyle yaz']},
+  {id:'colors', skill:'health', icon:'heart', effort:'mid', gold:15, name:'3 farklı renkte sebze veya meyve ye', target:3, days:[4]},
+  {id:'apps', skill:'focus', icon:'bolt', effort:'easy', gold:5, name:'Kullanmadığın bir uygulamayı sil', target:3, days:[4]},
+  {id:'moneyterm', skill:'money', icon:'book', effort:'easy', gold:10, name:'Bir finans terimini öğren', days:[4],
+    note:'Bileşik faiz, enflasyon veya likidite ile başlayabilirsin.'},
+  {id:'feedback', skill:'charm', icon:'star', effort:'mid', gold:15, name:'Birinden dürüst bir eleştiri iste', days:[4],
+    note:'“Sence neyi daha iyi yapabilirim?” diye sor ve savunmaya geçmeden dinle.'},
+  // Cuma
+  {id:'bridge', skill:'power', icon:'gym', effort:'easy', gold:10, name:'15 tekrar kalça köprüsü yap', target:3, days:[5],
+    note:'Yukarıda iki saniye sık.'},
+  {id:'otherside', skill:'mind', icon:'shield', effort:'mid', gold:15, name:'Kendi görüşünün karşıtını savun', days:[5],
+    steps:['İnandığın bir görüşü yaz','Ona karşı en güçlü iki argümanı bul','Fikrinde neyin değiştiğini not et']},
+  {id:'legsup', skill:'health', icon:'moon', effort:'easy', gold:10, name:'Bacaklarını duvara uzatıp dinlen', days:[5],
+    note:'Sırtüstü yat ve 5 dakika telefonsuz kal.'},
+  {id:'phonefree', skill:'focus', icon:'shield', effort:'hard', gold:25, name:'90 dakika telefona dokunma', days:[5],
+    note:'Uçak moduna al ve gözünün önünden kaldır.'},
+  {id:'weekendcash', skill:'money', icon:'flag', effort:'easy', gold:10, name:'Hafta sonu bütçeni belirle', days:[5],
+    note:'Yemek, ulaşım ve eğlence için ayrı tutarlar yaz.'},
+  {id:'fulllisten', skill:'charm', icon:'heart', effort:'mid', gold:15, name:'Birini sözünü kesmeden dinle', days:[5],
+    note:'Cevap vermeden önce anladığını kendi cümlenle söyle.'},
+  // Cumartesi
+  {id:'newmove', skill:'power', icon:'gym', effort:'mid', gold:15, name:'Hiç yapmadığın bir egzersizi dene', days:[6],
+    steps:['Bir hareket seç','Doğru formunu izle','Hafif ağırlıkla veya ağırlıksız 3 set yap']},
+  {id:'research', skill:'mind', icon:'book', effort:'hard', gold:25, name:'Merak ettiğin bir soruyu araştır', days:[6],
+    steps:['Soruyu yaz','Üç farklı kaynağa bak','Cevabını beş cümleyle yaz']},
+  {id:'recipe', skill:'health', icon:'potion', effort:'mid', gold:20, name:'Yeni bir tarif dene', days:[6],
+    steps:['Protein içeren bir tarif seç','Malzemeleri hazırla','Pişir ve 10 üzerinden puan ver']},
+  {id:'deepclean', skill:'focus', icon:'water', effort:'mid', gold:15, name:'Evin bir köşesini iyice temizle', days:[6],
+    note:'Masa altı, banyo lavabosu veya buzdolabının bir rafı.'},
+  {id:'repair', skill:'money', icon:'shield', effort:'mid', gold:15, name:'Yenisini almak yerine bir eşyanı onar', days:[6],
+    note:'Kopan düğme, gevşek vida veya kirli ayakkabı da sayılır.'},
+  {id:'combo', skill:'charm', icon:'jewel', effort:'easy', gold:10, name:'Yeni bir kombin dene', days:[6],
+    note:'Dolabındaki iki parçayı ilk kez birlikte giy.'},
+  // Pazar
+  {id:'hips', skill:'power', icon:'shoes', effort:'easy', gold:10, name:'Kalçanı ve arka bacağını esnet', days:[0],
+    steps:['Kalça esnetme, her taraf 1 dakika','Arka bacak esnetme, her taraf 1 dakika','Çocuk pozu, 1 dakika']},
+  {id:'verse', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Bir şiirden 8 dize ezberle', days:[0],
+    note:'Şarkı sözü de olur. Son denemende bakmadan söyle.'},
+  {id:'offline', skill:'health', icon:'heart', effort:'hard', gold:25, name:'2 saat ekransız vakit geçir', days:[0],
+    note:'Dışarı çık, yemek yap ya da birileriyle otur.'},
+  {id:'weekreview', skill:'focus', icon:'flag', effort:'mid', gold:15, name:'Haftanı değerlendir', days:[0],
+    steps:['İyi giden üç şeyi yaz','Aksayan bir şeyi ve nedenini yaz','Gelecek hafta değiştireceğin tek şeyi seç']},
+  {id:'yearcost', skill:'money', icon:'coin', effort:'mid', gold:15, name:'Bir alışkanlığının yıllık maliyetini bul', days:[0],
+    steps:['Sık yaptığın bir harcama seç','Haftalık tutarını 52 ile çarp','O parayla başka ne alabileceğini yaz']},
+  {id:'reconnect', skill:'charm', icon:'heart', effort:'easy', gold:10, name:'Uzun süredir konuşmadığın birine yaz', days:[0]}
+];
+// Append later additions as a new wave. Saves then receive only the waves they lack.
+const mainWaves = [mainQuests, weekQuests];
 // Tasks marked with side can also be drawn as a side quest, so they must be doable at any hour.
 const library = [
   // Güç
@@ -139,7 +232,7 @@ const library = [
   {id:'present', skill:'charm', icon:'shield', effort:'mid', gold:10, name:'Sohbet ederken telefona bakma'},
   {id:'outfit', skill:'charm', icon:'jewel', effort:'easy', gold:5, name:'Yarının kıyafetini hazırla', time:'22:00', side:true},
   {id:'skin', skill:'charm', icon:'water', effort:'easy', gold:5, name:'Cilt bakımını yap', time:'22:15', side:true},
-  ...mainQuests
+  ...mainWaves.flat()
 ];
 const packs = [
   ['Antrenman günü',['warmup','circuit','logset','bottle']],
@@ -164,14 +257,17 @@ function libraryTask(item, from, id = makeId()) {
     days:days && [...days], steps:steps && [...steps], created:from, from};
 }
 
-// Install after settling past days. The marker outlives edits and deletions.
+// Install after settling past days. The wave number outlives edits and deletions.
 function installMainPlan() {
-  if (state.mainPlan) return false;
+  const have = state.mainPlan ? state.mainPlan.wave || 1 : 0;
+  if (have >= mainWaves.length) return false;
   const goal = dayGoal();
-  state.mainPlan = {start:day};
-  if (goal.met && !goal.required) state.mainPlan.need = goal.need;
-  if (state.bonuses[day]) state.bonuses[day].tasks = todayTasks().map(t=>t.id);
-  for (const item of mainQuests) {
+  const plan = {start:day, wave:mainWaves.length};
+  // Quests that arrive in the middle of a day must not raise that day's streak goal.
+  if (goal.need && !goal.required && Object.keys(state.days).length) plan.need = goal.need;
+  state.mainPlan = plan;
+  if (state.bonuses[day]) state.bonuses[day].tasks ??= todayTasks().map(t=>t.id);
+  for (const item of mainWaves.slice(have).flat()) {
     const id = 'main-' + item.id;
     if (inList(item) || state.tasks.some(t=>t.id===id) || state.archive[id]) continue;
     state.tasks.push(libraryTask(item,day,id));

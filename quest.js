@@ -86,7 +86,7 @@ function todayTasks() {
 function scheduledTodayCount() {
   return state.tasks.filter(t=>t.once ? t.once <= day : runsOn(t, day)).length;
 }
-// Do not move a goal that was already achieved when the main plan arrived.
+// Keep the goal of the day on which new main quests arrived.
 function streakTarget(total,key) {
   const target = Math.ceil(total * STREAK_PERCENT / 100);
   return state.mainPlan?.start===key && state.mainPlan.need ? Math.min(state.mainPlan.need,target) : target;

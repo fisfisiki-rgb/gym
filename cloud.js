@@ -406,7 +406,8 @@
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (validDate(raw.mainPlan?.start)) {
       data.mainPlan = {start:raw.mainPlan.start};
-      const need = raw.mainPlan.need;
+      const {need, wave} = raw.mainPlan;
+      if (Number.isSafeInteger(wave) && wave>1) data.mainPlan.wave = Math.min(wave,mainWaves.length);
       if (Number.isSafeInteger(need) && need>0) data.mainPlan.need = need;
     }
     if (validDate(raw.seen)) data.seen = raw.seen;
