@@ -5,21 +5,23 @@
 // so cloud sync and existing backups remain 100% compatible.
 // Climbing is intentionally harder than falling, and missing creatine or tooth brushing
 // on a past due day drops 1 full rank each (even on a kept or frozen day).
+const NAPOLEON_IMG_VER = '33';
 const NAPOLEON_RANKS = [
-  {id:'tegmen',name:'Teğmen',fr:'Sous-Lieutenant',era:'1785 · Topçu Okulu',min:0,uniform:0,motto:'Her imparatorluk ilk disiplinli günle başlar.'},
-  {id:'ustegmen',name:'Üsteğmen',fr:'Lieutenant',era:'1791 · Garnizon',min:60,uniform:0,motto:'İlk terfi! Düzenin fark edilmeye başladı.'},
-  {id:'yuzbasi',name:'Yüzbaşı',fr:'Capitaine',era:'1792 · Bölük Komutanı',min:140,uniform:1,motto:'Artık bir bölüğe komuta edecek iraden var.'},
-  {id:'binbasi',name:'Binbaşı',fr:'Chef de Bataillon',era:'1793 · Toulon',min:240,uniform:1,motto:'Toulon surları disiplinle düşer.'},
-  {id:'yarbay',name:'Yarbay',fr:'Lieutenant-Colonel',era:'1793 · Kurmay',min:360,uniform:2,motto:'Kararlılığın seni üst subaylığa taşıdı.'},
-  {id:'albay',name:'Albay',fr:'Colonel',era:'1793 · Alay Komutanı',min:500,uniform:2,motto:'Alayın gözü sende; tempo düşmemeli.'},
-  {id:'tuggeneral',name:'Tuğgeneral',fr:'Général de Brigade',era:'1793 · Generallik',min:660,uniform:3,motto:'Genç yaşta general apoleti takıldı!'},
-  {id:'tumgeneral',name:'Tümgeneral',fr:'Général de Division',era:'1795 · Tümen',min:840,uniform:3,motto:'Sarsılmaz düzenin orduları harekete geçiriyor.'},
-  {id:'korgeneral',name:'Korgeneral',fr:'Général de Corps',era:'1796 · İtalya Seferi',min:1040,uniform:4,motto:'Hız, odak ve disiplin zaferi getirir.'},
-  {id:'orgeneral',name:'Orgeneral',fr:'Général en Chef',era:'1797 · Başkomutan',min:1260,uniform:4,motto:'Orduların başkomutanı olarak zirveye yakınsın.'},
-  {id:'maresal',name:'Mareşal',fr:'Maréchal d’Empire',era:'Büyük Ordu',min:1510,uniform:5,motto:'Mareşal asası yalnızca en istikrarlı olanlara verilir.'},
-  {id:'baskonsul',name:'Başkonsül',fr:'Premier Consul',era:'1799 · Konsüllük',min:1800,uniform:6,motto:'Devletin dizginleri elinde; taca bir adım kaldı.'},
-  {id:'imparator',name:'İmparator',fr:'Empereur des Français',era:'1804 · Notre-Dame',min:2150,uniform:7,motto:'Mutlak disiplin. Taç senin, ama korumak için düzeni bırakma!'}
+  {id:'tegmen',name:'Teğmen',fr:'Sous-Lieutenant',era:'1785 · Topçu Okulu',min:0,uniform:0,look:'Sade lacivert topçu okulu ceketi, tek omuzda ince altın apolet ve omuza inen gençlik saçları.',motto:'Her imparatorluk ilk disiplinli günle başlar.'},
+  {id:'ustegmen',name:'Üsteğmen',fr:'Lieutenant',era:'1791 · Garnizon',min:60,uniform:0,look:'Ensede bağlı dalgalı saçlar, göğüste üç renkli kokart, beyaz kravat ve sol omuzda üsteğmen apoleti.',motto:'İlk terfi! Düzenin fark edilmeye başladı.'},
+  {id:'yuzbasi',name:'Yüzbaşı',fr:'Capitaine',era:'1792 · Bölük Komutanı',min:140,uniform:1,look:'Kırmızı kenarlı lacivert topçu üniforması, çift altın yüzbaşı apoleti ve rüzgârda dağılan uzun saçlar.',motto:'Artık bir bölüğe komuta edecek iraden var.'},
+  {id:'binbasi',name:'Binbaşı',fr:'Chef de Bataillon',era:'1793 · Toulon',min:240,uniform:1,look:'Toulon kuşatması dumanı içinde dağınık uzun saçlar, kalın altın apolet ve üç renkli bel kuşağı.',motto:'Toulon surları disiplinle düşer.'},
+  {id:'yarbay',name:'Yarbay',fr:'Lieutenant-Colonel',era:'1793 · Kurmay',min:360,uniform:2,look:'Kızıl yakalı kurmay ceketi, gümüş şeritli çift altın apolet, çapraz deri çanta kayışı ve omuz boyu saçlar.',motto:'Kararlılığın seni üst subaylığa taşıdı.'},
+  {id:'albay',name:'Albay',fr:'Colonel',era:'1793 · Alay Komutanı',min:500,uniform:2,look:'Üç renkli kokartlı ve sorguçlu siyah Cumhuriyet bicorn şapkası, çift altın apolet ve çapraz kuşak.',motto:'Alayın gözü sende; tempo düşmemeli.'},
+  {id:'tuggeneral',name:'Tuğgeneral',fr:'Général de Brigade',era:'1793 · Generallik',min:660,uniform:3,look:'Şapkasız uzun dalgalı saçlar, yakada tek sıra altın meşe yaprağı işlemesi ve çift yıldızlı apoletler.',motto:'Genç yaşta general apoleti takıldı!'},
+  {id:'tumgeneral',name:'Tümgeneral',fr:'Général de Division',era:'1795 · Tümen',min:840,uniform:3,look:'Altın şeritli bicorn şapka, çift sıra meşe yaprağı işlemeli lacivert ceket ve kızıl-altın kuşak.',motto:'Sarsılmaz düzenin orduları harekete geçiriyor.'},
+  {id:'korgeneral',name:'Korgeneral',fr:'Général de Corps',era:'1796 · İtalya Seferi',min:1040,uniform:4,look:'İtalya Seferi’nin savrulan saçları, omuzda koyu sefer pelerini ve yoğun altın işlemeli general ceketi.',motto:'Hız, odak ve disiplin zaferi getirir.'},
+  {id:'orgeneral',name:'Orgeneral',fr:'Général en Chef',era:'1797 · Başkomutan',min:1260,uniform:4,look:'Yana takılan klasik siyah bicorn şapka, püsküllü üç renkli kuşak ve başkomutanlık sırma işlemeleri.',motto:'Orduların başkomutanı olarak zirveye yakınsın.'},
+  {id:'maresal',name:'Mareşal',fr:'Maréchal d’Empire',era:'Büyük Ordu',min:1510,uniform:5,look:'Kısa öne taralı saçlar, bicorn şapka, Légion d’Honneur yıldızı ve altın kartallı mavi Mareşal asası.',motto:'Mareşal asası yalnızca en istikrarlı olanlara verilir.'},
+  {id:'baskonsul',name:'Başkonsül',fr:'Premier Consul',era:'1799 · Konsüllük',min:1800,uniform:6,look:'Kısa düz öne taralı saçlar ve altın meşe yapraklarıyla işlenmiş kızıl kadife Başkonsül ceketi.',motto:'Devletin dizginleri elinde; taca bir adım kaldı.'},
+  {id:'imparator',name:'İmparator',fr:'Empereur des Français',era:'1804 · Notre-Dame',min:2150,uniform:7,look:'Altın defne tacı, kakım kürklü ve altın arılı kızıl imparatorluk pelerini, büyük kolye ve kartallı asa.',motto:'Mutlak disiplin. Taç senin, ama korumak için düzeni bırakma!'}
 ];
+const rankImg = r => 'napoleon/' + r.id + '.webp?v=' + NAPOLEON_IMG_VER;
 
 const NAPOLEON_KEY = 'lifequest.napoleon.rank';
 
@@ -219,13 +221,36 @@ function renderNapoleon() {
 
   // Hero rank pill on #gorevler
   const heroRank = document.getElementById('heroRank');
+  const heroRankText = document.getElementById('heroRankText');
+  const heroRankNext = document.getElementById('heroRankNext');
+  const heroNapoleonImg = document.getElementById('heroNapoleonImg');
+  const heroBase = st.rank.name + ' · ' + (st.index + 1) + '/' + total;
+  const heroTail = st.next ? ' → ' + st.next.name : ' · Zirve!';
+  if (heroRankText) heroRankText.textContent = heroBase;
+  else if (heroRank) heroRank.textContent = heroBase + heroTail;
+  if (heroRankNext) heroRankNext.textContent = heroTail;
+  if (heroNapoleonImg) {
+    heroNapoleonImg.src = rankImg(st.rank);
+    heroNapoleonImg.alt = 'Napoleon · ' + st.rank.name;
+  }
   if (heroRank) {
-    heroRank.textContent = st.rank.name + ' · ' + (st.index + 1) + '/' + total +
-      (st.next ? ' → ' + st.next.name : ' · Zirve!');
     heroRank.title = 'Napoleon · ' + st.rank.fr + ' (' + st.score + ' puan)';
   }
 
   // Napoleon rank card on #karakter
+  const portraitEl = document.getElementById('napoleonPortrait');
+  if (portraitEl) {
+    portraitEl.src = rankImg(st.rank);
+    portraitEl.alt = 'Napoleon · ' + st.rank.name;
+  }
+  const portraitBtn = document.getElementById('napoleonPortraitBtn');
+  if (portraitBtn) {
+    portraitBtn.classList.toggle('emperor', st.index === total - 1);
+    portraitBtn.onclick = () => openNapoleonModal(st.index, st.index);
+  }
+  const lookEl = document.getElementById('napoleonLook');
+  if (lookEl) lookEl.textContent = st.rank.look;
+
   const eraEl = document.getElementById('napoleonEra');
   if (eraEl) eraEl.textContent = st.rank.fr + ' · ' + st.rank.era;
 
@@ -346,11 +371,22 @@ function renderNapoleon() {
   if (ladderEl) {
     ladderEl.replaceChildren(...NAPOLEON_RANKS.map((r, i) => {
       const status = i === st.index ? 'current' : i < st.index ? 'reached' : 'locked';
-      const row = document.createElement('div');
+      const row = document.createElement('button');
+      row.type = 'button';
       row.className = 'rankStep ' + status;
+      row.setAttribute('aria-label', r.name + ' portresini görüntüle');
+      row.onclick = () => openNapoleonModal(i, st.index);
       const num = document.createElement('span');
       num.className = 'rankNum';
       num.textContent = String(i + 1);
+      const thumb = document.createElement('img');
+      thumb.className = 'rankThumb';
+      thumb.src = rankImg(r);
+      thumb.alt = '';
+      thumb.width = 44;
+      thumb.height = 44;
+      thumb.loading = 'lazy';
+      thumb.decoding = 'async';
       const info = document.createElement('div');
       info.className = 'rankInfo';
       const nm = document.createElement('strong');
@@ -364,8 +400,73 @@ function renderNapoleon() {
       const tag = document.createElement('span');
       tag.className = 'rankTag';
       tag.textContent = status === 'current' ? 'Mevcut' : status === 'reached' ? 'Geçildi' : 'Kilitli';
-      row.append(num, info, req, tag);
+      row.append(num, thumb, info, req, tag);
       return row;
     }));
   }
+}
+
+function openNapoleonModal(idx, currentIdx) {
+  const modal = document.getElementById('napoleonModal');
+  if (!modal) return;
+  const total = NAPOLEON_RANKS.length;
+  const safeIdx = Math.max(0, Math.min(total - 1, idx));
+  const curIdx = typeof currentIdx === 'number' ? currentIdx : napoleonStatus().index;
+  const r = NAPOLEON_RANKS[safeIdx];
+  const status = safeIdx === curIdx ? 'current' : safeIdx < curIdx ? 'reached' : 'locked';
+
+  const img = document.getElementById('napModalImg');
+  if (img) {
+    img.src = rankImg(r);
+    img.alt = 'Napoleon · ' + r.name;
+  }
+  const wrap = document.getElementById('napModalImgWrap');
+  if (wrap) wrap.classList.toggle('emperor', safeIdx === total - 1);
+
+  const title = document.getElementById('napModalTitle');
+  if (title) title.textContent = 'Napoleon · ' + r.name;
+
+  const era = document.getElementById('napModalEra');
+  if (era) era.textContent = r.fr + ' · ' + r.era;
+
+  const step = document.getElementById('napModalStep');
+  if (step) {
+    step.textContent = (safeIdx + 1) + ' / ' + total;
+    step.classList.toggle('emperor', safeIdx === total - 1);
+  }
+
+  const statusEl = document.getElementById('napModalStatus');
+  if (statusEl) {
+    statusEl.className = 'napModalStatus ' + status;
+    statusEl.textContent = status === 'current'
+      ? 'Mevcut rütben'
+      : status === 'reached'
+        ? 'Açıldı · ' + r.min + ' p'
+        : 'Kilitli · ' + r.min + ' p';
+  }
+
+  const look = document.getElementById('napModalLook');
+  if (look) look.textContent = r.look;
+
+  const motto = document.getElementById('napModalMotto');
+  if (motto) motto.textContent = '“' + r.motto + '”';
+
+  const prevBtn = document.getElementById('napModalPrev');
+  if (prevBtn) {
+    prevBtn.disabled = safeIdx === 0;
+    prevBtn.onclick = () => openNapoleonModal(safeIdx - 1, curIdx);
+  }
+  const nextBtn = document.getElementById('napModalNext');
+  if (nextBtn) {
+    nextBtn.disabled = safeIdx === total - 1;
+    nextBtn.onclick = () => openNapoleonModal(safeIdx + 1, curIdx);
+  }
+
+  if (!modal.dataset.backdropBound) {
+    modal.dataset.backdropBound = '1';
+    modal.addEventListener('click', e => {
+      if (e.target === modal) modal.close();
+    });
+  }
+  if (!modal.open) modal.showModal();
 }

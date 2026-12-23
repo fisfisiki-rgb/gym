@@ -1060,15 +1060,25 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #campSetup .check {display:flex;align-items:center;gap:10px;font-weight:500;color:var(--dim)}
 
 /* Napoleon rütbe sistemi */
-.heroRank {display:inline-flex;align-items:center;justify-content:flex-start;width:max-content;max-width:100%;margin-top:8px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:750;color:#ffe699;background:linear-gradient(120deg,#1c2f61e6,#2f224ce6);border:1px solid #d9b55c88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heroRank {display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;width:max-content;max-width:100%;margin-top:8px;padding:3px 11px 3px 4px;border-radius:999px;font-size:12px;font-weight:750;color:#ffe699;background:linear-gradient(120deg,#1c2f61e6,#2f224ce6);border:1px solid #d9b55c88;white-space:nowrap;overflow:hidden}
 .heroRank:hover {border-color:#ffda76;color:#fff}
+.heroNapoleonImg {width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:center 18%;border:1.5px solid #ffda76;flex:none;background:#101326;display:block}
+#heroRankText {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
-.napoleonCard {margin:14px 0 20px;padding:18px;border-radius:18px;border:1px solid #4e5e94;background:linear-gradient(145deg,#182242,#1d1933);display:grid;gap:12px}
+.napoleonCard {margin:0 0 18px;padding:18px;border-radius:18px;border:1px solid #4e5e94;background:linear-gradient(145deg,#182242,#1d1933);display:grid;gap:13px}
+.napoleonHero {display:grid;grid-template-columns:152px 1fr;gap:16px;align-items:center}
+.napoleonPortraitBtn {position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border-radius:16px;overflow:hidden;border:2px solid #c99d3b;background:#0e1222;box-shadow:0 8px 24px #05071288;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.napoleonPortraitBtn:hover {transform:scale(1.02);border-color:#ffe082;box-shadow:0 10px 28px #050712aa,0 0 18px #ffda7633}
+.napoleonPortraitBtn.emperor {border-color:#ffe07d;box-shadow:0 8px 26px #05071299,0 0 22px #ffcf4d55}
+.napoleonPortrait {width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+.napoleonZoom {position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;color:#fff4d1;background:#0d1020cc;border:1px solid #ffda7666;backdrop-filter:blur(4px);pointer-events:none}
+.napoleonIdentity {display:grid;gap:8px;min-width:0}
 .napoleonHead {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .napoleonHead small {display:block;font-size:12px;font-weight:650;color:#9eb7ff;margin-bottom:2px}
-.napoleonHead h2 {font-size:21px;color:#fff;margin:0}
+.napoleonHead h2 {font-size:21px;color:#fff;margin:0;line-height:1.2}
 .rankBadge {flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:#26345e;border:1px solid #6b88d6;color:#dce6ff;white-space:nowrap}
 .rankBadge.emperor {background:linear-gradient(120deg,#ffd859,#e58b28);border-color:#fff2a8;color:#2e1600;box-shadow:0 0 14px #ffd85966}
+.napoleonLook {font-size:12.5px;color:#c7d4ff;line-height:1.42}
 .napoleonMotto {font-size:13px;font-style:italic;color:var(--gold);border-left:3px solid #c99d3b;padding-left:10px;line-height:1.45}
 .napoleonProgress {display:grid;gap:6px}
 .napoleonProgHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#e5e9ff}
@@ -1102,26 +1112,64 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 
 .rankDrawer {border-top:1px solid #353e66;padding-top:8px}
 .rankDrawer>summary {font-size:13px;font-weight:700;color:#ffda76;padding:4px 0}
-.rankLadder {display:grid;gap:6px;margin-top:10px;max-height:360px;overflow-y:auto;padding-right:2px}
-.rankStep {display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:10px;padding:8px 11px;border-radius:12px;border:1px solid #2f3557;background:#13162a;font-size:13px}
+.rankLadder {display:grid;gap:6px;margin-top:10px;max-height:460px;overflow-y:auto;padding-right:2px}
+.rankStep {width:100%;text-align:left;justify-content:stretch;display:grid;grid-template-columns:28px 44px 1fr auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;border:1px solid #2f3557;background:#13162a;font-size:13px;font-weight:500;transition:border-color .14s ease,background .14s ease}
+.rankStep:hover {border-color:#93a6ea;background:#1b203d}
 .rankNum {width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;background:#222847;color:var(--dim)}
+.rankThumb {width:44px;height:44px;border-radius:10px;object-fit:cover;object-position:center 18%;border:1.5px solid #48568a;background:#0f1224;display:block}
 .rankInfo {display:grid;min-width:0}
 .rankInfo strong {font-size:14px;color:var(--ink)}
-.rankInfo small {font-size:11px;color:var(--dim)}
+.rankInfo small {font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rankReq {font-size:12px;font-weight:700;color:#c3cdf0;white-space:nowrap}
 .rankTag {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#202540;color:#9ea5c9;white-space:nowrap}
 .rankStep.reached {border-color:#3a7a63;background:#142624}
 .rankStep.reached .rankNum {background:#235446;color:#9ef5d4}
+.rankStep.reached .rankThumb {border-color:#5eb597}
 .rankStep.reached .rankTag {background:#1e473c;color:#8ff2ca}
 .rankStep.current {border-color:#ffda76;background:linear-gradient(110deg,#252d59,#2b2042);box-shadow:0 0 0 1px #ffda7655}
 .rankStep.current .rankNum {background:#ffda76;color:#281904}
+.rankStep.current .rankThumb {border-color:#ffda76}
 .rankStep.current .rankTag {background:#594418;color:#ffe494}
-.rankStep.locked {opacity:.62}
+.rankStep.locked {opacity:.78}
+.rankStep.locked .rankThumb {filter:grayscale(.45) brightness(.72)}
+
+#napoleonModal {width:min(440px,94%);max-height:92dvh;overflow-y:auto;padding:20px}
+#napoleonModal .modalHead {margin-bottom:14px}
+#napModalImgWrap {position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;border:2px solid #c99d3b;background:#0e1222;margin-bottom:12px}
+#napModalImgWrap.emperor {border-color:#ffe07d;box-shadow:0 0 24px #ffcf4d44}
+#napModalImg {width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+.napModalMeta {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#napModalEra {font-size:12.5px;color:#9eb7ff;font-weight:650}
+.napModalPills {display:flex;align-items:center;gap:6px}
+.napModalStatus {font-size:11px;font-weight:750;padding:3px 9px;border-radius:999px;background:#202540;color:#c3cdf0;white-space:nowrap}
+.napModalStatus.current {background:#594418;color:#ffe494}
+.napModalStatus.reached {background:#1e473c;color:#8ff2ca}
+.napModalStatus.locked {background:#23253a;color:#a8aecf}
+#napModalLook {font-size:13.5px;color:#e3e8ff;line-height:1.45;margin-bottom:8px}
+#napModalMotto {font-size:13px;font-style:italic;color:var(--gold);border-left:3px solid #c99d3b;padding-left:10px;line-height:1.45}
+#napoleonModal .actions {justify-content:space-between;gap:10px;margin-top:16px}
+#napoleonModal .actions button {flex:1;min-height:42px}
 
 @media(max-width:650px){
-  .heroRank {font-size:11px;padding:3px 9px;margin-top:6px}
+  .heroRank {font-size:11px;padding:2px 9px 2px 3px;margin-top:6px;gap:6px}
+  .heroRankNext {display:none}
+  .heroNapoleonImg {width:23px;height:23px}
+  .napoleonCard {padding:14px;gap:11px}
+  .napoleonHero {grid-template-columns:108px 1fr;gap:12px;align-items:start}
+  .napoleonHead {flex-wrap:wrap;gap:6px}
+  .napoleonHead h2 {font-size:18px}
+  .rankBadge {font-size:11px;padding:3px 8px}
+  .napoleonLook {font-size:12px}
+  .napoleonMotto {font-size:12px}
+  .napoleonZoom {font-size:10px;padding:1px 6px;right:4px;bottom:4px}
   .napoleonMeta,.napoleonRedlines {grid-template-columns:1fr;gap:6px}
   .napChip {display:flex;align-items:center;justify-content:space-between;padding:8px 11px}
-  .rankStep {grid-template-columns:24px 1fr auto;gap:8px;padding:7px 9px}
+  .rankStep {grid-template-columns:22px 40px 1fr auto;gap:8px;padding:6px 8px}
+  .rankNum {width:22px;height:22px;font-size:11px}
+  .rankThumb {width:40px;height:40px;border-radius:8px}
   .rankStep .rankReq {display:none}
+}
+@media(max-width:380px){
+  .napoleonHero {grid-template-columns:92px 1fr;gap:10px}
+  .napoleonHead h2 {font-size:16.5px}
 }

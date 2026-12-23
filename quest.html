@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=32">
+  <link rel="stylesheet" href="quest.css?v=33">
 </head>
 <body>
   <header>
@@ -29,7 +29,7 @@
       <canvas id="scene" width="384" height="96" aria-hidden="true"></canvas>
       <div class="stats">
         <div class="level"><canvas data-art="star" aria-hidden="true"></canvas>Seviye <span id="level">1</span></div>
-        <a href="#karakter" id="heroRank" class="heroRank"></a>
+        <a href="#karakter" id="heroRank" class="heroRank"><img id="heroNapoleonImg" class="heroNapoleonImg" width="28" height="28" alt=""><span id="heroRankText"></span><span id="heroRankNext" class="heroRankNext"></span></a>
         <div class="xp"><span id="xp">0 / 100 XP</span><span id="next">Seviye 2</span></div>
         <progress id="bar" max="100" value="0" aria-label="Seviye ilerlemesi"></progress>
         <div class="summary">
@@ -301,24 +301,25 @@
       </div>
       <div id="sideTasks"></div>
     </section>
-    <section id="character" aria-labelledby="charTitle" hidden>
-      <div class="armor">
-        <canvas id="portrait" width="42" height="38" aria-hidden="true"></canvas>
-        <div>
-          <small id="armorLevel"></small>
-          <h1 id="charTitle"></h1>
-          <p id="upgrade"></p>
-        </div>
-      </div>
+    <section id="character" aria-labelledby="napoleonRankTitle" hidden>
       <section id="napoleonCard" class="napoleonCard" aria-label="Napoleon rütbe durumu">
-        <div class="napoleonHead">
-          <div>
-            <small id="napoleonEra"></small>
-            <h2 id="napoleonRankTitle"></h2>
+        <div class="napoleonHero">
+          <button type="button" id="napoleonPortraitBtn" class="napoleonPortraitBtn" aria-label="Napoleon portresini büyüt">
+            <img id="napoleonPortrait" class="napoleonPortrait" width="512" height="512" alt="Napoleon portresi">
+            <span class="napoleonZoom" aria-hidden="true">Büyüt</span>
+          </button>
+          <div class="napoleonIdentity">
+            <div class="napoleonHead">
+              <div>
+                <small id="napoleonEra"></small>
+                <h2 id="napoleonRankTitle"></h2>
+              </div>
+              <span id="napoleonStep" class="rankBadge"></span>
+            </div>
+            <p id="napoleonLook" class="napoleonLook"></p>
+            <p id="napoleonMotto" class="napoleonMotto"></p>
           </div>
-          <span id="napoleonStep" class="rankBadge"></span>
         </div>
-        <p id="napoleonMotto" class="napoleonMotto"></p>
         <div class="napoleonProgress">
           <div class="napoleonProgHead"><span id="napoleonScore"></span><small id="napoleonNext"></small></div>
           <progress id="napoleonBar" max="100" value="0" aria-label="Sonraki rütbe ilerlemesi"></progress>
@@ -332,6 +333,14 @@
           <div id="rankLadder" class="rankLadder"></div>
         </details>
       </section>
+      <div class="armor">
+        <canvas id="portrait" width="42" height="38" aria-hidden="true"></canvas>
+        <div>
+          <small id="armorLevel"></small>
+          <h1 id="charTitle"></h1>
+          <p id="upgrade"></p>
+        </div>
+      </div>
       <div class="preferences"><label><input id="sound" type="checkbox"> Ses</label><label><input id="buzz" type="checkbox"> Titreşim</label><label><input id="autoSky" type="checkbox"> Gün döngüsü</label></div>
       <h2>Envanter</h2><div class="gearGrid" id="gear"></div>
       <h2>Başarımlar <small id="badgeTotal"></small></h2><div id="badges"></div>
@@ -648,6 +657,23 @@
     </form>
   </dialog>
 
+  <dialog id="napoleonModal" aria-labelledby="napModalTitle">
+    <div class="modalHead"><h2 id="napModalTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+    <div id="napModalImgWrap"><img id="napModalImg" width="512" height="512" alt="Napoleon portresi"></div>
+    <div class="napModalMeta">
+      <span id="napModalEra"></span>
+      <div class="napModalPills">
+        <span id="napModalStep" class="rankBadge"></span>
+        <span id="napModalStatus" class="napModalStatus"></span>
+      </div>
+    </div>
+    <p id="napModalLook"></p>
+    <p id="napModalMotto"></p>
+    <div class="actions">
+      <button type="button" id="napModalPrev" class="secondary">‹ Önceki</button>
+      <button type="button" id="napModalNext" class="primary">Sonraki ›</button>
+    </div>
+  </dialog>
   <dialog id="unlock" aria-labelledby="unlockTitle">
     <h2 id="unlockTitle"></h2>
     <div id="unlockItems"></div>
@@ -658,17 +684,17 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=32"></script>
-  <script src="character.js?v=32"></script>
-  <script src="napoleon.js?v=32"></script>
-  <script src="library.js?v=32"></script>
-  <script src="adventure.js?v=32"></script>
-  <script src="insights.js?v=32"></script>
-  <script src="tale.js?v=32"></script>
-  <script src="ritual.js?v=32"></script>
-  <script src="quest.js?v=32"></script>
-  <script src="camp.js?v=32"></script>
-  <script src="cloud.js?v=32"></script>
-  <script src="alerts.js?v=32"></script>
+  <script src="art.js?v=33"></script>
+  <script src="character.js?v=33"></script>
+  <script src="napoleon.js?v=33"></script>
+  <script src="library.js?v=33"></script>
+  <script src="adventure.js?v=33"></script>
+  <script src="insights.js?v=33"></script>
+  <script src="tale.js?v=33"></script>
+  <script src="ritual.js?v=33"></script>
+  <script src="quest.js?v=33"></script>
+  <script src="camp.js?v=33"></script>
+  <script src="cloud.js?v=33"></script>
+  <script src="alerts.js?v=33"></script>
 </body>
 </html>
