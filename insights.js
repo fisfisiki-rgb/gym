@@ -132,6 +132,7 @@ function selectHistoryDay(k){
 }
 function renderInsights(){
   showStats();
+  renderCompare();
   radarChart();
   const input=$('pastDate');
   input.max=day;input.value=selectedDay;

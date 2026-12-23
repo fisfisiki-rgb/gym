@@ -97,6 +97,7 @@
     }));
     if (!timed.length) $('alertList').textContent = 'Önce saatli bir görev ekle.';
     $('alertList').onchange();
+    renderNudges();
     refresh();
     prepare();
     loadStatus();
@@ -235,7 +236,7 @@
         .map(({id,name,time,gold,days,once,extra})=>({
           extra,
           id,name,time,gold,days,once,done:(state.days[date]?.[id] || state.skipped[date]?.[id])?date:null
-        }));
+        })).concat(nudgeList());
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');
       await cache.put('./push-labels',Response.json(tasks));

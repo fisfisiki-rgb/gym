@@ -65,17 +65,45 @@
       s.finished=true;
       persist();
       renderCamp();
-      if (prefs.buzz && navigator.vibrate && !document.hidden) navigator.vibrate([60,80,60]);
+      ring(s.rest);
       return;
     }
     const time=clock(s?.finished && !s.rest ? spent : limit-spent);
     $('campTime').textContent=time;
     $('campProgress').value=spent/limit;
-    $('campLinkTime').textContent=!s ? 'Başla' : s.finished ? (s.rest?'Bitti':'Kaydet') : time;
+    $('campLinkTime').textContent=!s ? (total(day) ? duration(total(day))+' bugün' : '5 dakika yeter') :
+      s.finished ? (s.rest?'Mola bitti':'Kaydet') : s.since==null ? 'Duraklatıldı' : (s.rest?'Mola ':'')+time;
+    $('campLink').classList.toggle('running',!!s);
     const phase=!s ? 'Odak süresi' : s.rest ? (s.finished?'Mola bitti':'Mola') :
       s.finished ? 'Odaklandığın süre' : s.since==null ? 'Duraklatıldı' : 'Odaklanıyorsun';
     if ($('campPhase').textContent!==phase) $('campPhase').textContent=phase;
   }
+  // Keep the screen on while a session runs, so the phone can lie on the desk.
+  let lock=null;
+  async function keepAwake() {
+    const running=data.active?.since!=null && !data.active.rest;
+    if (!running) {lock?.release().catch(()=>{});lock=null;return;}
+    if (lock || document.hidden) return;
+    try {
+      lock=await navigator.wakeLock.request('screen');
+      lock.addEventListener('release',()=>{lock=null;});
+    } catch {lock=null;}
+  }
+  function ring(rest) {
+    if (prefs.focusSound!==false && audioCtx) [659,784,1047].forEach((hz,i)=>{
+      const t=audioCtx.currentTime+i*.28, osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.type='triangle';osc.frequency.value=hz;
+      gain.gain.setValueAtTime(.16,t);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.7);
+      osc.connect(gain).connect(audioCtx.destination);osc.start(t);osc.stop(t+.75);
+    });
+    if (prefs.buzz && navigator.vibrate && !document.hidden) navigator.vibrate([60,80,60]);
+    if (document.hidden && 'Notification' in window && Notification.permission==='granted')
+      navigator.serviceWorker?.getRegistration('./quest.html').then(r=>r?.showNotification(rest?'Mola bitti':'Odak süresi doldu',
+        {body:rest?'Yeni bir seansa hazırsın.':'Seansını kaydet, ödülünü al.',icon:'./quest192.png',tag:'lifequest-focus'})).catch(()=>{});
+  }
+  $('campSound').checked=prefs.focusSound!==false;
+  $('campSound').onchange=()=>{prefs.focusSound=$('campSound').checked;storePrefs();};
   function setup() {
     const carry=data.entries[0]?.next;
     $('campCarry').hidden=!carry;
@@ -124,11 +152,25 @@
     $('campIf').value='';
     $('campPlan').open=false;
     selectedGuide='';
+    // Sound is only allowed after a tap, so prepare it now.
+    if (prefs.focusSound!==false && window.AudioContext) try {audioCtx ||= new AudioContext();audioCtx.resume().catch(()=>{});} catch {}
     commit();
     $('camp').scrollIntoView();
   };
+  // Task rows and the story start here, with the task already chosen.
+  window.openCamp=taskId=>{
+    const task=!data.active && todayTasks().find(t=>t.id===taskId);
+    if (task) {
+      $('campTask').replaceChildren(new Option(task.name,task.id));
+      $('campTask').dataset.date=day;
+      manualSelection=true;
+    }
+    location.hash='#odak';
+    scrollTo(0,0);
+  };
   function commit() {
     persist();
+    keepAwake();
     renderCamp();
   }
   $('campPause').onclick=()=>{
@@ -209,8 +251,9 @@
     selectedDate=s.date;
     data.active=rest?{...session(180000),rest:true}:null;
     commit();
+    creditFocus(s,seconds);
     if (rest) $('camp').scrollIntoView();
-    else $('campChart').scrollIntoView({block:'center'});
+    else $('campTale').scrollIntoView({block:'center'});
   }
   $('campSave').onclick=()=>record(false);
   $('campBreak').onclick=()=>record(true);
@@ -265,9 +308,10 @@
       });
       if (e.next) item.append(node('b','','Sonraki adım'),node('p','',e.next));
       const remove=node('button','', 'Kaydı sil');
-      remove.onclick=()=>ask('Bu kayıt silinsin mi?',e.name+' seansının süresi ve notları silinir.','Sil',()=>{
+      remove.onclick=()=>ask('Bu kayıt silinsin mi?',e.name+' seansının süresi, notları ve ödülü silinir.','Sil',()=>{
         data.entries=data.entries.filter(entry=>entry.id!==e.id);
         commit();
+        dropFocus(e.id);
       });
       item.append(remove);
       return item;
@@ -279,7 +323,6 @@
   function renderCamp() {
     if (day!==lastDay) {rangeEnd=day;selectedDate=day;lastDay=day;manualSelection=false;}
     const s=data.active, today=total(day);
-    $('campHint').textContent=s ? (s.rest?'Kısa mola':!s.finished && s.since==null?'Duraklatıldı':s.name) : today ? 'Bugün '+duration(today)+' odak' : 'Sayaç ve rehberli çalışmalar';
     $('campTotal').textContent='Bugün '+Math.floor(today/60)+' / '+data.goal+' dk'+(today>=data.goal*60?' ✓':'');
     $('campGoalEdit').setAttribute('aria-label',$('campTotal').textContent+' · Odak hedefini değiştir');
     if ($('camp').hidden) return updateClock();
@@ -303,8 +346,8 @@
   });
   window.addEventListener('questrender',renderCamp);
   window.addEventListener('hashchange',()=>{if (!$('camp').hidden) renderCamp();});
-  document.addEventListener('visibilitychange',()=>{if (!document.hidden) updateClock();});
-  setInterval(()=>{if (data.active?.since!=null && !document.hidden) updateClock();},500);
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden) {updateClock();keepAwake();}});
+  setInterval(()=>{if (data.active?.since!=null) updateClock();},500);
 
   // Pixel campsite. Cache the terrain and repaint only the moving elements.
   const stage=$('campArt'), ctx=stage.getContext('2d');
@@ -403,4 +446,5 @@
     drawCamp();
   },240);
   renderCamp();
+  keepAwake();
 })();

@@ -902,14 +902,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 }
 
 /* Odak Kampı */
-.campLinks {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-.campLinks #miniBoss {margin:0}
-#campLink {gap:12px;background:linear-gradient(105deg,#39293b,#24203e);border:1px solid #60404c;border-radius:15px;padding:9px 14px;min-width:0}
-#campLink canvas {width:34px}
-#campLink span {flex:1;display:grid;min-width:0}
-#campLink b {font-size:14px}
-#campLinkTime,#campWeek {color:#ffcd8d}
-#campHint {font-size:12px;font-weight:500;color:#d5c8e7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#campWeek {color:#ffcd8d}
 #camp {margin-top:20px}
 #camp h1 {font-size:clamp(20px,5vw,27px);margin:0}
 .campHeading,#campSteps,#campControls {display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -971,12 +964,9 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #campEntries p {margin:4px 0 10px;white-space:pre-wrap}
 .campPrivacy {font-size:13px;margin:14px 4px}
 @media(max-width:760px) {
-  .campLinks,.campGrid {grid-template-columns:minmax(0,1fr);gap:10px}
+  .campGrid {grid-template-columns:minmax(0,1fr);gap:10px}
   #camp {max-width:480px;margin:12px auto}
   .campGrid {margin-top:6px}
-  #campLink {padding:8px 10px;gap:9px}
-  #campLink canvas {width:30px;margin:0 6px}
-  #campLink svg {width:15px}
   .campPanel {padding:14px;gap:12px}
   #campGoalEdit {font-size:13px}
 }
@@ -997,3 +987,66 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   #campSetup {grid-column:2;grid-row:1/3;align-self:stretch;align-content:center;gap:22px}
   #campExercises {grid-column:1;grid-row:2}
 }
+
+/* Günün turu */
+#ritual {display:grid;gap:12px;padding:16px;margin-bottom:26px;border-radius:18px;background:linear-gradient(150deg,#2a2350,#1b1b2f 60%);border:1px solid #453d70}
+.ritualHead {display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ritualHead h2 {font-size:18px}
+#ritualCount {font-size:13px;color:var(--gold);text-align:right}
+#ritualSteps {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#ritualSteps>* {color:var(--ink);display:grid;justify-items:center;align-content:start;gap:3px;padding:12px 4px 10px;border-radius:13px;background:#17172a;border:1px solid #3d3960;min-width:0}
+#ritualSteps canvas {width:30px;height:30px;object-fit:contain}
+#ritualSteps b {font-size:15px}
+#ritualSteps small {font-size:12px;font-weight:500;color:var(--dim);text-align:center}
+#ritualSteps .now,#ritualSteps .running {border-color:var(--accent);background:#2b2350}
+#ritualSteps .done {border-color:#3a7a63;background:#192c2c}
+#ritualSteps .done small {color:#8ff2ca}
+#dayChest canvas {width:28px}
+.tale {display:flex;align-items:center;width:100%;gap:12px;text-align:left;padding:10px 12px;border-radius:13px;background:#17172a;border:1px solid #3d3960}
+.tale>canvas {width:32px}
+.tale>span {flex:1;min-width:0;display:grid;gap:4px}
+.tale small {font-size:13px;font-weight:500;color:var(--dim)}
+.tale progress {height:6px}
+.tale i {font-style:normal;font-size:11px;padding:2px 7px;margin-left:4px;border-radius:7px;background:var(--gold);color:#2b2108}
+.row.picked {border-color:#6b5aa8}
+.pickLine {order:7;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 10px 18px;font-size:13px;font-weight:600;color:#cdbfff;overflow-wrap:anywhere}
+.pickLine button {min-height:36px;padding:0 14px;border-radius:10px;background:#362d5c;color:#e9e1ff;font-size:13px;flex:none}
+#planDialog,#closeDialog,#taleDialog {width:min(480px,94%);max-height:92dvh;overscroll-behavior:contain}
+#planDialog p,#closeDialog p {margin:0 0 14px;line-height:1.5}
+.wide {width:100%;margin-top:10px}
+.choices {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.choices label {position:relative;display:grid;place-items:center;flex:1 0 auto;min-height:42px;padding:0 13px;font-size:14px;cursor:pointer;color:var(--dim)}
+.choices input {appearance:none;position:absolute;inset:0;margin:0;cursor:pointer;border-radius:10px;border:1px solid #454461}
+.choices input:checked {border:2px solid var(--accent);background:#b9a3ff22}
+.choices label:has(:checked) {color:var(--ink)}
+#taleArt {width:100%;border-radius:12px;margin-bottom:14px}
+.echo {padding:11px 13px;border-radius:11px;background:#26213f;color:var(--ink)}
+.planRow {border-bottom:1px solid var(--line);padding:4px 0}
+.planRow.on {padding-bottom:12px}
+.planRow label {display:flex;align-items:center;gap:11px;min-height:46px;cursor:pointer}
+.planRow label canvas {width:26px}
+.planRow label:has(:disabled) {opacity:.45}
+.ideas {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ideas button,#copingIdea {min-height:34px;padding:5px 11px;border-radius:9px;background:#2a2547;color:#d9ceff;font-size:13px;text-align:left}
+#copingIdea {margin-top:8px}
+#planDialog .actions {position:sticky;bottom:-24px;margin:0 -24px -24px;padding:14px 24px;background:var(--card);border-top:1px solid var(--line);justify-content:space-between}
+#planCount {font-size:14px;color:var(--dim)}
+#taleBody p {font-size:16.5px;line-height:1.65;color:#e6e2f7;margin-bottom:12px}
+#taleHint {color:var(--accent)}
+#taleDialog .actions {justify-content:space-between}
+#nudges {margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+#nudges div {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+#nudges input[type=time] {width:140px;margin:0}
+#moodList label {padding:0 9px}
+#compareRows {display:grid;gap:14px;width:100%}
+.compareBox {display:grid;gap:7px}
+.compareBox strong {font-size:15px}
+.compareBox progress {height:9px}
+.ritualDetail {white-space:pre-line;margin-top:12px;overflow-wrap:anywhere}
+@media(max-width:650px){
+  #ritual {padding:13px;margin-bottom:22px}
+  .pickLine {padding-left:13px}
+  #planDialog .actions {bottom:-18px;margin:0 -18px -18px;padding:12px 18px}
+}
+#campTale {margin-bottom:16px}
+#campSetup .check {display:flex;align-items:center;gap:10px;font-weight:500;color:var(--dim)}

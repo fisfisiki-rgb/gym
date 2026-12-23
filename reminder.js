@@ -1,17 +1,19 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v26';
+const APP_CACHE = 'lifequest-app-v27';
 const SHELL = [
   './quest.html',
-  './adventure.js?v=26',
-  './insights.js?v=26',
-  './quest.css?v=26',
-  './art.js?v=26',
-  './camp.js?v=26',
-  './quest.js?v=26',
-  './library.js?v=26',
-  './character.js?v=26',
-  './cloud.js?v=26',
-  './alerts.js?v=26',
+  './adventure.js?v=27',
+  './insights.js?v=27',
+  './tale.js?v=27',
+  './ritual.js?v=27',
+  './quest.css?v=27',
+  './art.js?v=27',
+  './camp.js?v=27',
+  './quest.js?v=27',
+  './library.js?v=27',
+  './character.js?v=27',
+  './cloud.js?v=27',
+  './alerts.js?v=27',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'
@@ -99,7 +101,8 @@ self.addEventListener('push',event=>{
       } catch { /* A cleared cache still needs a visible reminder. */ }
       options.tag = 'lifequest-'+details.date+'-'+details.time;
       title = tasks.length===1 ? 'LifeQuest · '+tasks[0].name : 'LifeQuest · Görev zamanı';
-      options.body = tasks.length===1 ? details.time+' · Tamamla, '+tasks[0].gold+' altın kazan!' :
+      options.body = tasks.length===1 && tasks[0].body ? tasks[0].body :
+        tasks.length===1 ? details.time+' · Tamamla, '+tasks[0].gold+' altın kazan!' :
         tasks.map(t=>t.name).join(' · ') || 'Günlük görevlerine göz at.';
       if (tasks.length) options.data = {id:tasks[0].id};
       else if (known) {

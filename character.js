@@ -91,6 +91,7 @@ function skillTotals() {
   for (const [date,earned] of Object.entries(state.earnedSkills)) {
     for (const [id,skill] of Object.entries(earned)) xp[skill] += xpOf(date,id);
   }
+  for (const f of Object.values(state.focus).flat()) xp[f.s] += f.x;
   return xp;
 }
 

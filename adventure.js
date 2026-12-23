@@ -88,7 +88,7 @@ const enemies = [
 ];
 const MAX_HP=1000;
 function prepareGame(data) {
-  for(const key of ['hits','chests','equip','subticks','plans']) data[key] ??= {};
+  for(const key of ['hits','chests','equip','subticks','plans','focus','rituals']) data[key] ??= {};
   data.inventory ??= [];
 }
 function shifted(key,n) {
@@ -421,7 +421,9 @@ function renderBadges(wins) {
     ['Demir İrade','günlük seri',best,30,'shield'],
     ['Bilge','zekâ görevi',mind,100,'book'],
     ['Canavar Avcısı','zafer',wins.length,10,'inferno'],
-    ['Kusursuz','tam gün',Object.keys(state.bonuses).length,10,'crown']
+    ['Kusursuz','tam gün',Object.keys(state.bonuses).length,10,'crown'],
+    ['Kor Bekçisi','dakika odak',totalFocus(),670,'inferno'],
+    ['Gün Ustası','tam tur',Object.keys(state.rituals).filter(k=>ritualSteps(k).every(Boolean)).length,10,'moon']
   ];
   $('badgeTotal').textContent=list.filter(b=>b[2]>=b[3]).length+' / '+list.length;
   $('badges').replaceChildren(...list.map(([name,label,n,max,icon])=>{

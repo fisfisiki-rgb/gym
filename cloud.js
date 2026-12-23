@@ -149,7 +149,9 @@
     const today = data.tasks.filter(t=>data.days[dayKey()]?.[t.id]).map(t=>t.name);
     const earned = Object.values(data.days).reduce((n,d)=>n+Object.values(d).reduce((a,b)=>a+b,0),0) +
       Object.values(data.bonuses||{}).reduce((n,b)=>n+(b?.gold||0),0);
-    const lootGold=Object.values(data.chests||{}).reduce((n,c)=>n+c.gold,0);
+    const lootGold=Object.values(data.chests||{}).reduce((n,c)=>n+c.gold,0) +
+      Object.values(data.rituals||{}).reduce((n,r)=>n+(r.chest||0),0) +
+      Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0);
     const gold = data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
     const completed = today.length ? 'Bugün tamamlananlar · '+today.slice(0,4).join(', ')+(today.length>4?'…':'') : 'Bugün tamamlanan görev yok';
     return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.';
@@ -425,6 +427,32 @@
     for(const [k,chest] of Object.entries(raw.chests||{})){
       if(validDate(k)&&[100,200].includes(chest?.gold)&&validDate(chest.date)&&(!chest.item||data.inventory.includes(chest.item)))
         data.chests[k]={gold:chest.gold,item:chest.item,date:chest.date};
+    }
+    const whole = (v,max) => Number.isInteger(v) && v>=0 && v<=max;
+    const line = (v,max) => typeof v==='string' && v.trim() && v.trim().length<=max ? v.trim() : undefined;
+    data.focus={};
+    for (const [date,list] of Object.entries(isObject(raw.focus)?raw.focus:{})) {
+      if (!validDate(date) || !Array.isArray(list)) continue;
+      const entries = list.filter(f=>isObject(f) && safeId(f.id) && whole(f.m,60) && f.m>0 && whole(f.g,12) && whole(f.x,24) &&
+        Object.hasOwn(skills,String(f.s))).map(({id,m,s,g,x,t})=>safeId(t) ? {id,m,s,g,x,t} : {id,m,s,g,x});
+      if (entries.length) data.focus[date] = entries;
+    }
+    data.rituals={};
+    for (const [date,r] of Object.entries(isObject(raw.rituals)?raw.rituals:{})) {
+      if (!validDate(date) || !isObject(r)) continue;
+      const item = data.rituals[date] = {};
+      if (r.planned===true && Array.isArray(r.picks)) {
+        item.planned = true;
+        item.picks = r.picks.filter(p=>isObject(p) && safeId(p.id) && line(p.cue,60)).slice(0,PICKS).map(p=>({id:p.id,cue:line(p.cue,60)}));
+      }
+      if (r.closed===true && whole(r.mood,moods.length) && r.mood && Object.hasOwn(obstacles,String(r.block)))
+        Object.assign(item,{closed:true,mood:r.mood,block:r.block,win:line(r.win,120),coping:line(r.coping,120)});
+      if (CHEST_GOLD.includes(r.chest)) item.chest = r.chest;
+    }
+    if (whole(raw.read,chapters.length)) data.read = raw.read;
+    if (isObject(raw.nudges)) {
+      const ok = v => typeof v==='string' && (v==='' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v));
+      if (ok(raw.nudges.plan) && ok(raw.nudges.close)) data.nudges = {plan:raw.nudges.plan,close:raw.nudges.close};
     }
     data.plans={};
     for(const [k,ids] of Object.entries(raw.plans||{})) if(validDate(k)&&Array.isArray(ids)) data.plans[k]=ids.filter(safeId);

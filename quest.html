@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=26">
+  <link rel="stylesheet" href="quest.css?v=27">
 </head>
 <body>
   <header>
@@ -196,6 +196,7 @@
             <button data-min="5">5 dk</button><button data-min="15">15 dk</button><button data-min="25">25 dk</button><button data-min="45">45 dk</button>
           </div></fieldset>
           <button id="campStart" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 12 8-12 8z"/></svg>Odağı başlat</button>
+          <label class="check"><input id="campSound" type="checkbox">Süre dolunca ses çal</label>
           <details id="campPlan"><summary>Dikkatim dağılırsa…</summary>
             <label>İşime dönmek için ne yapacağım?
               <input id="campIf" maxlength="120" placeholder="Örn. Telefonu bırakıp ilk satırı okuyacağım.">
@@ -227,6 +228,7 @@
           </div>
         </div>
       </div>
+      <button type="button" class="tale" id="campTale"></button>
       <div class="campPanel campHistory">
         <div class="campHeading"><h2 id="campRange">Son 7 gün</h2><b id="campWeek"></b></div>
         <div id="campChart" aria-label="Günlük odak süreleri"></div>
@@ -237,7 +239,7 @@
         </div>
         <div id="campEntries"></div>
       </div>
-      <p class="campPrivacy">Odak sürelerin ve notların yalnızca bu tarayıcıda saklanır. Bulut ve JSON yedeğine dahil edilmez. Süre dolunca görevler otomatik işaretlenmez.</p>
+      <p class="campPrivacy">En az 5 dakikalık bir seansı kaydettiğinde her 5 dakika için 1 altın ve 2 XP alırsın. Günde ilk 120 dakika ödüllüdür. Dakikaların ve ödülün oyun kaydına işler, notların yalnızca bu tarayıcıda kalır. Süre dolunca görevler otomatik işaretlenmez.</p>
     </section>
     <dialog id="campGoalDialog" aria-labelledby="campGoalTitle">
       <form id="campGoalForm">
@@ -248,6 +250,16 @@
       </form>
     </dialog>
     <section id="daily" aria-labelledby="title">
+      <div id="ritual" aria-labelledby="ritualTitle" role="group">
+        <div class="ritualHead"><h2 id="ritualTitle">Günün turu</h2><span id="ritualCount"></span></div>
+        <div id="ritualSteps">
+          <button type="button" id="planStep"><canvas data-art="flag" aria-hidden="true"></canvas><b>Planla</b><small id="planStatus"></small></button>
+          <a href="#odak" id="campLink"><canvas data-art="fire" aria-hidden="true"></canvas><b>Odaklan</b><small id="campLinkTime"></small></a>
+          <button type="button" id="closeStep"><canvas data-art="moon" aria-hidden="true"></canvas><b>Günü kapat</b><small id="closeStatus"></small></button>
+        </div>
+        <button type="button" id="dayChest" class="primary" hidden><canvas data-art="chest" aria-hidden="true"></canvas>Günün sandığını aç</button>
+        <button type="button" class="tale"></button>
+      </div>
       <div class="heading">
         <div>
           <div class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><time id="today"></time></div>
@@ -269,14 +281,7 @@
         </div>
         <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
       </div>
-      <div class="campLinks">
-        <a href="#odak" id="campLink">
-          <canvas data-art="fire" aria-hidden="true"></canvas>
-          <span><b>Odak Kampı</b><small id="campHint"></small></span>
-          <b id="campLinkTime"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </a>
-        <a href="#savas" id="miniBoss"><canvas width="64" height="50" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
-      </div>
+      <a href="#savas" id="miniBoss"><canvas width="64" height="50" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
       <div id="tasks"></div>
       <p id="note"></p>
@@ -338,6 +343,12 @@
           <strong id="statMonth">0/30</strong>
           <span id="statMonthSub"></span>
         </div>
+      </div>
+      <div class="box historyBox" id="compare">
+        <h2>Uygulama gerçekten işe yarıyor mu?</h2>
+        <p id="compareSum"></p>
+        <div id="compareRows"></div>
+        <p>Yüzdeler, o günlerde planladığın görevlerin ne kadarını bitirdiğini gösterir. Fark tek başına sebep kanıtlamaz: iyi günlerde uygulamayı zaten daha çok açıyor olabilirsin. Ekran süresi yalnızca bu cihazda ölçülür.</p>
       </div>
       <div class="box historyBox">
         <h2>Yıllık aktivite</h2>
@@ -467,6 +478,12 @@
       <p id="testResult" role="status"></p>
       <p class="privacy">Açtığında bildirim açık görevlerin saat ve günleri, saat dilimi ve cihaz aboneliğin Cloudflare’a kaydedilir. Bildirim sunucusuna görev adların gönderilmez.</p>
     </section>
+    <section id="nudges">
+      <h3>Günün turu</h3>
+      <p>Bildirimler açıkken günde iki kısa hatırlatma gelir.</p>
+      <div><label class="check"><input id="nudge-plan" type="checkbox">Sabah planı</label><input id="nudgeTime-plan" type="time" aria-label="Sabah planı saati"></div>
+      <div><label class="check"><input id="nudge-close" type="checkbox">Gün sonu</label><input id="nudgeTime-close" type="time" aria-label="Gün sonu saati"></div>
+    </section>
     <details id="calendarOption">
     <summary>Alternatif olarak takvime aktar</summary>
     <p>Sayfa kapalıyken de uyarı almak için seçtiğin saatli görevleri tekrarlayan etkinlik olarak takvimine ekle.</p>
@@ -544,6 +561,37 @@
       </div>
     </form>
   </dialog>
+  <dialog id="planDialog" aria-labelledby="planTitle">
+    <form id="planForm" novalidate>
+      <div class="modalHead"><h2 id="planTitle">Bugünü planla</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <p id="planNote" class="echo"></p>
+      <p>Bugün kesin bitecek en çok üç görevi seç ve her birini bir ana bağla. “Kahvaltıdan sonra” gibi bir an, “bugün yaparım” demekten daha iyi çalışır.</p>
+      <div id="planList"></div>
+      <div class="actions"><span id="planCount"></span><button class="primary" id="planSave">Planı kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="closeDialog" aria-labelledby="closeTitle">
+    <form id="closeForm">
+      <div class="modalHead"><h2 id="closeTitle">Günü kapat</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <p id="closeSum" class="echo"></p>
+      <fieldset><legend>Gün nasıldı?</legend><div id="moodList" class="choices"></div></fieldset>
+      <label class="noteField">Bugün ne işe yaradı? (opsiyonel)<input id="closeWin" maxlength="120" autocomplete="off"></label>
+      <fieldset><legend>Seni en çok ne engelledi?</legend><div id="blockList" class="choices"></div></fieldset>
+      <div id="copingField">
+        <label>Yarın aynısı olursa ne yapacaksın?<input id="closeCoping" maxlength="120" autocomplete="off"></label>
+        <button type="button" id="copingIdea"></button>
+      </div>
+      <button class="primary wide">Günü kapat</button>
+    </form>
+  </dialog>
+  <dialog id="taleDialog" aria-labelledby="taleTitle">
+    <div class="modalHead"><h2 id="taleTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+    <canvas id="taleArt" width="384" height="96" aria-hidden="true"></canvas>
+    <div id="taleBody"></div>
+    <p id="taleHint"></p>
+    <button type="button" class="primary wide" id="taleFocus">Seans başlat</button>
+    <div class="actions"><button type="button" class="secondary" id="talePrev">Önceki</button><button type="button" class="secondary" id="taleNext"></button></div>
+  </dialog>
   <dialog id="goalDialog" aria-labelledby="goalTitle">
     <form id="goalForm">
       <div class="modalHead"><h2 id="goalTitle">Seri hedefi</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
@@ -587,14 +635,16 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=26"></script>
-  <script src="character.js?v=26"></script>
-  <script src="library.js?v=26"></script>
-  <script src="adventure.js?v=26"></script>
-  <script src="insights.js?v=26"></script>
-  <script src="quest.js?v=26"></script>
-  <script src="camp.js?v=26"></script>
-  <script src="cloud.js?v=26"></script>
-  <script src="alerts.js?v=26"></script>
+  <script src="art.js?v=27"></script>
+  <script src="character.js?v=27"></script>
+  <script src="library.js?v=27"></script>
+  <script src="adventure.js?v=27"></script>
+  <script src="insights.js?v=27"></script>
+  <script src="tale.js?v=27"></script>
+  <script src="ritual.js?v=27"></script>
+  <script src="quest.js?v=27"></script>
+  <script src="camp.js?v=27"></script>
+  <script src="cloud.js?v=27"></script>
+  <script src="alerts.js?v=27"></script>
 </body>
 </html>

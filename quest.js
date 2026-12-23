@@ -315,6 +315,8 @@ function totals() {
     xp += bonus.xp || 0;
   }
   for(const chest of Object.values(state.chests)) gold+=chest.gold;
+  for (const ritual of Object.values(state.rituals)) gold += ritual.chest || 0;
+  for (const f of Object.values(state.focus).flat()) {gold += f.g;xp += f.x;}
   for (const purchase of state.purchases) gold -= purchase.gold;
   return {gold, totalXP:xp, ...levelAt(xp + state.headStart)};
 }
@@ -519,6 +521,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
   }
 
   taskExtras(row,task,earned,off);
+  if (!off && prefix==='task-') markPick(row,task,earned);
   row.querySelector('b').textContent = '+' + (earned || payoff(task).gold);
   row.querySelector('.xpTag').textContent = (earned ? xpOf(day,task.id) : payoff(task).xp) + ' XP';
   pixelArt.icon(row.querySelector('label canvas'), task.icon);
@@ -638,7 +641,7 @@ function renderDayDetail(key) {
   }
   const misses=plannedIds(key).filter(id=>!awards[id]);
   if(misses.length) list.append(node('p','missedList',(key===day?'Kalanlar':'Yapılmayanlar')+' · '+misses.map(id=>taskNameOf(id)).join(', ')));
-  box.replaceChildren(head,list);
+  box.replaceChildren(head,list,...ritualDetail(key));
 }
 function renderHistory(totalXP) {
   if ($('historyPage').hidden) return;
@@ -804,7 +807,7 @@ function render() {
   renderFilters(tasks, awards);
   const nowOrder = currentClockKey();
   const nextTask = tasks.find(t=>!awards[t.id] && t.time && clockOrder(t.time) >= nowOrder);
-  const visible = filterTasks(tasks, awards);
+  const visible = picksFirst(filterTasks(tasks, awards));
   if (tasks.length && !visible.length) {
     const empty = document.createElement('div');
     empty.className = 'filterEmpty';
@@ -851,6 +854,7 @@ function render() {
     count === total ? 'Bugünün tüm görevlerini tamamladın!' :
     total >= 2 ? 'Tüm görevleri tamamla: +' + FULL_DAY_GOLD + ' altın · +' + FULL_DAY_XP + ' XP bonus! Gün 04.00’te yenilenir.' :
     'Zor görev daha çok XP kazandırır. Görevler saat 04.00’te yenilenir.';
+  renderRitual();
   renderSide();
   renderHistory(totalXP);
   renderShop();
