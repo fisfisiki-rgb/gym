@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=31">
+  <link rel="stylesheet" href="quest.css?v=32">
 </head>
 <body>
   <header>
@@ -324,7 +324,9 @@
           <progress id="napoleonBar" max="100" value="0" aria-label="Sonraki rütbe ilerlemesi"></progress>
         </div>
         <div id="napoleonMeta" class="napoleonMeta"></div>
-        <p class="napoleonRules">Disiplinli gün +15..+30 · Tam gün +10 · Kaçırılan gün −20..−50 (rütbe düşebilir) · Seri Koruma rütbeni korur.</p>
+        <div id="napoleonAlert" class="napoleonAlert" role="status" hidden></div>
+        <div id="napoleonRedlines" class="napoleonRedlines"></div>
+        <p class="napoleonRules">Disiplinli gün +10..+16 · Tam gün +5 · Kaçırılan gün −35..−95 · Kreatin veya diş fırçalama kaçarsa kesin −1 rütbe!</p>
         <details id="rankDrawer" class="rankDrawer">
           <summary id="rankSummary">Rütbe merdiveni (1 / 13 · Teğmen → İmparator)</summary>
           <div id="rankLadder" class="rankLadder"></div>
@@ -656,17 +658,17 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=31"></script>
-  <script src="character.js?v=31"></script>
-  <script src="napoleon.js?v=31"></script>
-  <script src="library.js?v=31"></script>
-  <script src="adventure.js?v=31"></script>
-  <script src="insights.js?v=31"></script>
-  <script src="tale.js?v=31"></script>
-  <script src="ritual.js?v=31"></script>
-  <script src="quest.js?v=31"></script>
-  <script src="camp.js?v=31"></script>
-  <script src="cloud.js?v=31"></script>
-  <script src="alerts.js?v=31"></script>
+  <script src="art.js?v=32"></script>
+  <script src="character.js?v=32"></script>
+  <script src="napoleon.js?v=32"></script>
+  <script src="library.js?v=32"></script>
+  <script src="adventure.js?v=32"></script>
+  <script src="insights.js?v=32"></script>
+  <script src="tale.js?v=32"></script>
+  <script src="ritual.js?v=32"></script>
+  <script src="quest.js?v=32"></script>
+  <script src="camp.js?v=32"></script>
+  <script src="cloud.js?v=32"></script>
+  <script src="alerts.js?v=32"></script>
 </body>
 </html>

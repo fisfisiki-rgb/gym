@@ -1084,6 +1084,20 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .napChip.up strong {color:#8ff2ca}
 .napChip.down {border-color:#9e4250;background:#2f1924}
 .napChip.down strong {color:#ff9fa8}
+.napoleonAlert {padding:9px 12px;border-radius:12px;border:1px solid #d45d6d;background:#3a1824;color:#ffc4cb;font-size:13px;font-weight:700;line-height:1.4}
+.napoleonRedlines {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.redlineItem {padding:10px 12px;border-radius:12px;border:1px solid #434b72;background:#121528;display:grid;gap:6px}
+.redlineItem.ok {border-color:#3a7a63;background:#152b26}
+.redlineItem.warn {border-color:#a84955;background:#2b1822}
+.redlineItem.missing {border-style:dashed;border-color:#596394}
+.redlineHead {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.redlineHead strong {font-size:14px;color:#fff}
+.redlineHead small {font-size:11px;font-weight:700;color:#ffadad}
+.redlineItem.ok .redlineHead small {color:#8ff2ca}
+.redlineStatus {font-size:12px;font-weight:650;color:#ffd0d6}
+.redlineItem.ok .redlineStatus {color:#8ff2ca}
+.redlineAdd {min-height:34px;padding:0 10px;border-radius:9px;border:1px solid #7584c4;background:#202749;color:#e6ecff;font-size:12px;font-weight:700;justify-self:start}
+.redlineAdd:hover {border-color:#ffda76;color:#fff}
 .napoleonRules {font-size:12px;color:var(--dim);line-height:1.45}
 
 .rankDrawer {border-top:1px solid #353e66;padding-top:8px}
@@ -1106,7 +1120,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 
 @media(max-width:650px){
   .heroRank {font-size:11px;padding:3px 9px;margin-top:6px}
-  .napoleonMeta {grid-template-columns:1fr;gap:6px}
+  .napoleonMeta,.napoleonRedlines {grid-template-columns:1fr;gap:6px}
   .napChip {display:flex;align-items:center;justify-content:space-between;padding:8px 11px}
   .rankStep {grid-template-columns:24px 1fr auto;gap:8px;padding:7px 9px}
   .rankStep .rankReq {display:none}
