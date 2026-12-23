@@ -230,6 +230,10 @@ function dayLabel(k) {
   if(k===shifted(day,-1)) return 'Dün';
   return weekdays[weekday(k)];
 }
+let tauntUntil=0;
+function bossIdleLine(boss,hp) {
+  return boss.name+': “'+boss.quotes[bossPhase(hp).id]+'”';
+}
 function renderBattle(level,wins) {
   const w=monday(day), index=enemyIndex(w), boss=enemies[index];
   const log=weekHits(w), dealt=damageSum(log), hp=Math.max(0,MAX_HP-dealt), chest=state.chests[w];
@@ -240,6 +244,15 @@ function renderBattle(level,wins) {
   arena.dataset.phase=phase.id;
   arena.style.setProperty('--boss-accent',boss.light);
   arena.style.setProperty('--boss-dark',boss.dark);
+
+  const bubble=$('bossBubble');
+  if(bubble) {
+    bubble.style.setProperty('--boss-accent',boss.light);
+    if(Date.now()>tauntUntil) {
+      bubble.classList.remove('active');
+      bubble.textContent=bossIdleLine(boss,hp);
+    }
+  }
 
   $('bossName').textContent=boss.name;
   $('bossTitle').textContent=boss.title;
@@ -633,12 +646,12 @@ let syncArsenal=()=>{};
 (()=>{
   const FUN_KEY='lifequest.funshots';
   const ZERO_WORDS=[
-    '0 HP · Gıdıklandı!',
-    '0 HP · PUF!',
-    '0 HP · Sadece şaka!',
-    '0 HP · Kalkan!',
-    '0 HP · Isınma!',
-    '0 HP · Zevk atışı!'
+    '0 HP',
+    'PUF!',
+    '0 HASAR',
+    'KALKAN!',
+    'GIDIK!',
+    'ŞAKA!'
   ];
   const FALLEN_QUOTES=[
     'Tamam tamam, zaten yenildim!',
@@ -934,13 +947,22 @@ let syncArsenal=()=>{};
 
   function showBubble(text){
     if(!bubbleEl) return;
-    bubbleEl.textContent=text;
-    bubbleEl.hidden=false;
+    const boss=typeof currentEnemy==='function'?currentEnemy():enemies[0];
+    tauntUntil=Date.now()+3200;
+    bubbleEl.style.setProperty('--boss-accent',boss.light);
+    bubbleEl.textContent=boss.name+': “'+text+'”';
+    bubbleEl.classList.add('active');
     bubbleEl.classList.remove('pop');
     void bubbleEl.offsetWidth;
     bubbleEl.classList.add('pop');
     clearTimeout(bubbleTimer);
-    bubbleTimer=setTimeout(()=>{bubbleEl.hidden=true;},3200);
+    bubbleTimer=setTimeout(()=>{
+      bubbleEl.classList.remove('active');
+      const curBoss=typeof currentEnemy==='function'?currentEnemy():enemies[0];
+      const curHp=Number(document.getElementById('hp')?.value ?? MAX_HP);
+      bubbleEl.style.setProperty('--boss-accent',curBoss.light);
+      bubbleEl.textContent=bossIdleLine(curBoss,curHp);
+    },3200);
   }
   function bossQuip(isSuper=false){
     const fallen=enemyEl.classList.contains('fallen');
@@ -988,14 +1010,20 @@ let syncArsenal=()=>{};
     rings.push({x,y,r:4,maxR:big?58:28,life:0,max:big?.46:.28,color:ammo.c1});
     if(big) rings.push({x,y,r:2,maxR:38,life:0,max:.32,color:ammo.c2});
     if(label){
+      const e=getBoxRel(enemyEl);
+      const f=getBoxRel(fighterEl);
+      const gapCenter=Math.max(54,Math.min(e.x-28,(f.x+f.w+e.x)*0.5));
+      const px=Math.max(46,Math.min(Math.max(46,Math.min(fxW-46,e.x-22)),gapCenter+(Math.random()*26-13)));
+      const py=fxW<520?Math.max(118,Math.min(e.y+18,fxH-64)):Math.max(36,Math.min(e.y+12,fxH-72));
+      while(popups.length>=2) popups.shift();
       popups.push({
-        x:Math.max(46,Math.min(fxW-46,x+(Math.random()*24-12))),
-        y:Math.max(24,y-8),
-        vy:big?-48:-38,
+        x:px,
+        y:py,
+        vy:big?-40:-32,
         text:label,
         color:ammo.c2,
         glow:ammo.glow,
-        life:0,max:big?1.25:.85,big
+        life:0,max:big?.95:.62,big
       });
     }
     pulseClass(enemyEl,'hit',150,'enemy');
@@ -1293,7 +1321,7 @@ let syncArsenal=()=>{};
       const a=Math.max(0,1-Math.pow(pop.life/pop.max,1.7));
       fxCtx.save();
       fxCtx.globalAlpha=a;
-      fxCtx.font=(pop.big?'800 15px ':'700 12px ')+'system-ui,-apple-system,sans-serif';
+      fxCtx.font=(pop.big?'800 13px ':'700 11px ')+'system-ui,-apple-system,sans-serif';
       fxCtx.lineWidth=4;
       fxCtx.strokeStyle='#140e24';
       fxCtx.strokeText(pop.text,pop.x,pop.y);

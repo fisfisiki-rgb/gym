@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=27">
+  <link rel="stylesheet" href="quest.css?v=28">
 </head>
 <body>
   <header>
@@ -92,7 +92,6 @@
         <canvas id="enemy" width="64" height="50" aria-hidden="true"></canvas>
         <canvas id="fighter" aria-hidden="true"></canvas>
         <canvas id="arenaFx" aria-hidden="true"></canvas>
-        <div id="bossBubble" class="bossBubble" role="status" aria-live="polite" hidden></div>
         <div class="enemyStats">
           <div class="bossTop">
             <div class="bossIdentity"><b id="bossName"></b><small id="bossTitle"></small></div>
@@ -110,6 +109,7 @@
         </div>
         <span class="arenaHint" aria-hidden="true">Bossa dokun: 0 HP zevk atışı</span>
       </div>
+      <div id="bossBubble" class="bossBubble" role="status" aria-live="polite"></div>
       <div class="fireRange" aria-label="Zevk için atış poligonu">
         <div class="fireHead">
           <div class="fireTitle"><strong>Atış Poligonu</strong><span class="zeroBadge">0 HP · Can azaltmaz</span></div>
@@ -635,16 +635,16 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=27"></script>
-  <script src="character.js?v=27"></script>
-  <script src="library.js?v=27"></script>
-  <script src="adventure.js?v=27"></script>
-  <script src="insights.js?v=27"></script>
-  <script src="tale.js?v=27"></script>
-  <script src="ritual.js?v=27"></script>
-  <script src="quest.js?v=27"></script>
-  <script src="camp.js?v=27"></script>
-  <script src="cloud.js?v=27"></script>
-  <script src="alerts.js?v=27"></script>
+  <script src="art.js?v=28"></script>
+  <script src="character.js?v=28"></script>
+  <script src="library.js?v=28"></script>
+  <script src="adventure.js?v=28"></script>
+  <script src="insights.js?v=28"></script>
+  <script src="tale.js?v=28"></script>
+  <script src="ritual.js?v=28"></script>
+  <script src="quest.js?v=28"></script>
+  <script src="camp.js?v=28"></script>
+  <script src="cloud.js?v=28"></script>
+  <script src="alerts.js?v=28"></script>
 </body>
 </html>
