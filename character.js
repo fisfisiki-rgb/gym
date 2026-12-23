@@ -120,7 +120,7 @@ function unlock(level) {
   }
   if (typeof arsenal !== 'undefined') {
     for (const w of arsenal) {
-      if (w.level > best && w.level <= level) items.push({kind:'weapon',id:w.id,name:w.label,icon:w.icon,level:w.level});
+      if (w.level > best && w.level <= level) items.push({kind:'weapon',id:w.id,name:w.label,icon:w.icon,swap:w.swap,level:w.level});
     }
   }
   return items;
@@ -132,7 +132,7 @@ function celebrate(items) {
     if (item.kind==='weapon') {
       const canvas = document.createElement('canvas');
       canvas.className = 'weaponIcon';
-      pixelArt.icon(canvas,item.icon);
+      pixelArt.icon(canvas,item.icon,item.swap);
       row.append(canvas);
     } else if (item.kind!=='title') {
       const canvas = document.createElement('canvas');
@@ -211,10 +211,11 @@ function renderCharacter(level) {
   state.look.best = Math.max(state.look.best || 1, level);
   const armor = wearing('armor',level), scene = wearing('scene',level), title = wearing('title',level);
   const sky = skyName(scene.id);
-  const look = armor.id + sky + JSON.stringify(state.equip);
+  const eq = typeof heroEquip === 'function' ? heroEquip(false) : state.equip;
+  const look = armor.id + sky + JSON.stringify(eq);
   if (look!==dressed) {
     drawHero(sky,tierOf(armor));
-    pixelArt.portrait($('portrait'),tierOf(armor),state.equip);
+    pixelArt.portrait($('portrait'),tierOf(armor),eq);
     dressed = look;
   }
   $('armorLevel').textContent = 'Seviye ' + level + ' · ' + title.name;

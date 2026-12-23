@@ -113,17 +113,18 @@ const pixelArt = (() => {
     ]
   };
 
-  function paint(ctx, rows, x, y) {
+  function paint(ctx, rows, x, y, swaps) {
     rows.forEach((row,j) => [...row].forEach((key,i) => {
-      if (!palette[key]) return;
-      ctx.fillStyle=palette[key];
+      const mapped=swaps?.[key]||key;
+      if (!palette[mapped]) return;
+      ctx.fillStyle=palette[mapped];
       ctx.fillRect(x+i,y+j,1,1);
     }));
   }
-  function icon(canvas, name) {
+  function icon(canvas, name, swaps) {
     const rows=sprites[name];
     canvas.width=canvas.height=rows.length;
-    paint(canvas.getContext('2d'),rows,0,0);
+    paint(canvas.getContext('2d'),rows,0,0,swaps);
   }
   // Each scene recolors the same valley. Extra shapes are listed at the end.
   const scenes = {
@@ -332,6 +333,16 @@ const pixelArt = (() => {
       '..........kbbbk.kbbbk..........',
       '.........kkkkkk.kkkkkk.........'
     ];
+    const customHand=Boolean(equip.hand||equip.blade);
+    if (customHand) {
+      rows[18]='...krrrkrroorrrrrrddkk.........';
+      rows[19]='....kdrrrdddrdddddaask.........';
+      rows[20]='...krrdkkkrknnasssaassk........';
+      rows[21]='..kddkk.krrknnasssknsk.........';
+      rows[22]='..kk...krrdkbbbbbbkkkk.........';
+      rows[23]='.......krdkknnsssskbbb.........';
+      rows[24]='......kdddkknnnssskkk..........';
+    }
     if (phase===1 || phase===2) {
       rows.splice(24,0,rows[23]);
       y--;
@@ -350,7 +361,7 @@ const pixelArt = (() => {
       {a:'w',s:'y',n:'o',r:'r',d:'d',o:'p',c:'c',b:'d'}
     ][tier] || {};
     paint(ctx,rows.map(row=>row.replace(/[a-z]/g,key=>swaps[key]||key)),x,y);
-    if (tier>=1) paint(ctx,['..w..','.wcw.','..w..'],x+27,y+14);
+    if (!customHand && tier>=1) paint(ctx,['..w..','.wcw.','..w..'],x+27,y+14);
     if (tier===2 || tier===3 || tier===7) paint(ctx,['y...y...y','yy.yyy.yy','oyyyyyyyo','ooyoroyoo'],x+11,y+3);
     if (tier===3) paint(ctx,['..m....','..am...','...wam.','ma.wwam','.mawwa.','..mawa.','...maa.','....mm.'],x+3,y+6);
     if (tier===4) {
@@ -363,12 +374,23 @@ const pixelArt = (() => {
     }
     if (tier===6) {
       paint(ctx,['..g...g..','.ggh.hgg.','..hjjjh..'],x+11,y+4);
-      paint(ctx,['.g.','gyg','.g.'],x+27,y+14);
+      if (!customHand) paint(ctx,['.g.','gyg','.g.'],x+27,y+14);
     }
     if (tier===7) {
       paint(ctx,['..y....','..wy...','...ywy.','yw.wwyw','.ywwyw.','..ywy..','...yy..'],x+3,y+6);
     }
-    if(equip.blade) paint(ctx,sprites[equip.blade==='dragon'?'inferno':'sword'],x+18,y+10);
+    if (equip.hand && sprites[equip.hand.icon]) {
+      paint(ctx,sprites[equip.hand.icon],x+21,y+11,equip.hand.swap);
+      if (equip.hand.c1) {
+        ctx.fillStyle=equip.hand.c2||'#ffffff';
+        ctx.fillRect(x+34,y+10,1,1);
+        ctx.fillStyle=equip.hand.c1;
+        ctx.fillRect(x+33,y+10,1,1);
+        ctx.fillRect(x+34,y+11,1,1);
+      }
+    } else if (equip.blade) {
+      paint(ctx,sprites[equip.blade==='dragon'?'inferno':'sword'],x+21,y+11);
+    }
     if(equip.shield) paint(ctx,sprites.shield,x+7,y+15);
     if(equip.head) paint(ctx,sprites.crown,x+9,y-3);
   }
@@ -377,8 +399,8 @@ const pixelArt = (() => {
     canvas.height=38;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle='#16132a';
-    ctx.fillRect(9,32,22,2);
-    knight(ctx,5,5,tier,equip);
+    ctx.fillRect(8,32,22,2);
+    knight(ctx,4,5,tier,equip);
   }
   function preview(canvas,scene) {
     const full = document.createElement('canvas');

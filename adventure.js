@@ -274,8 +274,8 @@ function renderBattle(level,wins) {
     drawEnemy(index);
     $('enemy').dataset.boss=boss.name;
   }
-  pixelArt.portrait($('fighter'),tierOf(wearing('armor',level)),state.equip);
   syncArsenal(level);
+  drawFighter(false,level);
 
   // Boss dossier card
   const dossier=$('bossDossier');
@@ -538,7 +538,7 @@ function animateKnight() {
   if (!backdrop) return;
   const ctx=$('scene').getContext('2d');
   ctx.drawImage(backdrop,0,0);
-  pixelArt.knight(ctx,309,46,heroTier,state.equip,reduce.matches?0:frame);
+  pixelArt.knight(ctx,309,46,heroTier,heroEquip(false),reduce.matches?0:frame);
 }
 function effects(origin,big=false) {
   if (prefs.buzz && navigator.vibrate) navigator.vibrate(big?[35,35,55]:24);
@@ -611,13 +611,13 @@ setInterval(()=>{
 const arsenal=[
   {id:'sling',level:1,label:'Taş Sapan',icon:'sling',pattern:'arc',sfx:'stone',desc:'Klasik taş atışı',c1:'#b8c2d6',c2:'#ffffff',glow:'#8195c9',speed:.95},
   {id:'bow',level:2,label:'Ahşap Yay',icon:'bow',pattern:'single',sfx:'arrow',desc:'Hızlı ok',c1:'#e0a96d',c2:'#fff3d1',glow:'#c48442',speed:1.3},
-  {id:'dagger',level:3,label:'Fırlatma Hançeri',icon:'sword',pattern:'spread',count:2,sfx:'arrow',desc:'2 hızlı hançer',c1:'#c7d7f2',c2:'#ffffff',glow:'#8ea8d8',speed:1.35},
+  {id:'dagger',level:3,label:'Fırlatma Hançeri',icon:'sword',swap:{o:'s',y:'a',b:'n'},pattern:'spread',count:2,sfx:'arrow',desc:'2 hızlı hançer',c1:'#c7d7f2',c2:'#ffffff',glow:'#8ea8d8',speed:1.35},
   {id:'spark',level:4,label:'Kıvılcım Asası',icon:'wand',pattern:'single',sfx:'fire',desc:'Sıcak kıvılcım',c1:'#ff8a4c',c2:'#ffe169',glow:'#ff5c38',speed:1.1},
   {id:'ice',level:5,label:'Buz Oku',icon:'water',pattern:'single',sfx:'ice',desc:'Buz kristali',c1:'#59e8ff',c2:'#ffffff',glow:'#338afd',speed:1.25},
   {id:'axe',level:6,label:'Demir Balta',icon:'axe',pattern:'arc',sfx:'heavy',desc:'Dönen ağır balta',c1:'#a4b8d8',c2:'#eef5ff',glow:'#6d86b0',speed:.95},
   {id:'venom',level:7,label:'Zehir Şişesi',icon:'potion',pattern:'arc',sfx:'ice',desc:'Asit sıçraması',c1:'#7be667',c2:'#dcffb8',glow:'#39b879',speed:.95},
   {id:'bolt',level:8,label:'Yıldırım Çağrısı',icon:'bolt',pattern:'bolt',count:1,sfx:'bolt',desc:'Gökten şimşek',c1:'#ffe35b',c2:'#ffffff',glow:'#a88aff',speed:1.0},
-  {id:'slash',level:9,label:'Kılıç Dalgası',icon:'sword',pattern:'slash',count:1,sfx:'slash',desc:'Hilal kesik',c1:'#8ec5ff',c2:'#ffffff',glow:'#4b8cff',speed:1.2},
+  {id:'slash',level:9,label:'Kılıç Dalgası',icon:'sword',swap:{a:'c',s:'t',o:'c',y:'a'},pattern:'slash',count:1,sfx:'slash',desc:'Hilal kesik',c1:'#8ec5ff',c2:'#ffffff',glow:'#4b8cff',speed:1.2},
   {id:'fireball',level:10,label:'Ateş Topu',icon:'fire',pattern:'nova',sfx:'fire',desc:'Alev patlaması',c1:'#ff5c38',c2:'#ffe066',glow:'#ff3d24',speed:1.0},
   {id:'boomerang',level:11,label:'Gümüş Hilal',icon:'moon',pattern:'spiral',count:1,sfx:'magic',desc:'Kavisli enerji',c1:'#d8e4ff',c2:'#ffffff',glow:'#96b2ff',speed:1.1},
   {id:'bomb',level:12,label:'Alaz Bombası',icon:'bomb',pattern:'arc',bigImpact:true,sfx:'heavy',desc:'Geniş patlama',c1:'#ff9d3b',c2:'#fff2a6',glow:'#ff5c38',speed:.88},
@@ -626,21 +626,28 @@ const arsenal=[
   {id:'stormhammer',level:15,label:'Fırtına Çekici',icon:'hammer',pattern:'bolt',count:2,sfx:'bolt',desc:'Çift yıldırım',c1:'#ffd666',c2:'#fff7d6',glow:'#f49b30',speed:1.0},
   {id:'shadoworb',level:16,label:'Gölge Küresi',icon:'orb',pattern:'spiral',count:2,sfx:'magic',desc:'Çift gölge küresi',c1:'#b57bff',c2:'#f5dcff',glow:'#7c4dff',speed:1.0},
   {id:'dragonbreath',level:17,label:'Ejderha Nefesi',icon:'inferno',pattern:'beam',sfx:'fire',desc:'Kor alev ışını',c1:'#ff5938',c2:'#ffdf6b',glow:'#ff3b1f',speed:1.1},
-  {id:'arrowstorm',level:18,label:'Ok Fırtınası',icon:'bow',pattern:'rain',count:4,sfx:'arrow',desc:'4’lü ok yağmuru',c1:'#ffbf69',c2:'#fff4d4',glow:'#f49b30',speed:1.25},
+  {id:'arrowstorm',level:18,label:'Ok Fırtınası',icon:'bow',swap:{b:'o',o:'y',a:'y',s:'o'},pattern:'rain',count:4,sfx:'arrow',desc:'4’lü ok yağmuru',c1:'#ffbf69',c2:'#fff4d4',glow:'#f49b30',speed:1.25},
   {id:'prismlaser',level:19,label:'Kristal Lazer',icon:'jewel',pattern:'beam',sfx:'beam',desc:'Prizma lazeri',c1:'#ff85d0',c2:'#ffffff',glow:'#d56bff',speed:1.3},
   {id:'meteor',level:20,label:'Meteor Düşüşü',icon:'meteor',pattern:'meteor',sfx:'heavy',desc:'Gökten alev meteoru',c1:'#ff6b35',c2:'#ffe47a',glow:'#ff3d1f',speed:.95},
-  {id:'moonblade',level:21,label:'Ay Kılıcı',icon:'moon',pattern:'slash',count:2,sfx:'slash',desc:'Çift ay kesiği',c1:'#a8c7ff',c2:'#ffffff',glow:'#6d9bff',speed:1.25},
-  {id:'blizzard',level:22,label:'Kutup Fırtınası',icon:'water',pattern:'rain',count:5,sfx:'ice',desc:'5’li buz yağmuru',c1:'#74e8ff',c2:'#ffffff',glow:'#338afd',speed:1.15},
-  {id:'goldbolt',level:23,label:'Altın Şimşek',icon:'bolt',pattern:'bolt',count:3,sfx:'bolt',desc:'3’lü altın yıldırım',c1:'#ffda59',c2:'#ffffff',glow:'#f49b30',speed:1.0},
-  {id:'phoenix',level:24,label:'Anka Alevi',icon:'fire',pattern:'spread',count:4,sfx:'fire',desc:'4’lü anka ateşi',c1:'#ff7043',c2:'#fff08a',glow:'#ff4726',speed:1.05},
-  {id:'darkcleave',level:25,label:'Karanlık Kılıç',icon:'inferno',pattern:'slash',count:2,bigImpact:true,sfx:'slash',desc:'Gölge kesiği',c1:'#c17dff',c2:'#ff9ef2',glow:'#8751ce',speed:1.2},
-  {id:'emeraldslam',level:26,label:'Zümrüt Çekiç',icon:'hammer',pattern:'meteor',sfx:'heavy',desc:'Zümrüt göktaşı',c1:'#5ce69d',c2:'#d9ffea',glow:'#2bb673',speed:1.0},
-  {id:'solarbeam',level:27,label:'Güneş Işını',icon:'star',pattern:'beam',bigImpact:true,sfx:'beam',desc:'Dev güneş ışını',c1:'#ffe066',c2:'#ffffff',glow:'#ffaa2b',speed:1.3},
-  {id:'chaosrain',level:28,label:'Kaos Yağmuru',icon:'wand',pattern:'rain',count:5,bigImpact:true,sfx:'cosmic',desc:'5’li kozmik yağmur',c1:'#ff7eb6',c2:'#ffe87a',glow:'#c49aff',speed:1.1},
-  {id:'supernova',level:29,label:'Galaksi Süpernova',icon:'orb',pattern:'nova',bigImpact:true,sfx:'cosmic',desc:'Kozmik patlama',c1:'#9b8cff',c2:'#9ff9ff',glow:'#6d5cff',speed:1.05},
+  {id:'moonblade',level:21,label:'Ay Kılıcı',icon:'moon',swap:{y:'a',o:'c'},pattern:'slash',count:2,sfx:'slash',desc:'Çift ay kesiği',c1:'#a8c7ff',c2:'#ffffff',glow:'#6d9bff',speed:1.25},
+  {id:'blizzard',level:22,label:'Kutup Fırtınası',icon:'water',swap:{c:'w',t:'c',u:'t',a:'c'},pattern:'rain',count:5,sfx:'ice',desc:'5’li buz yağmuru',c1:'#74e8ff',c2:'#ffffff',glow:'#338afd',speed:1.15},
+  {id:'goldbolt',level:23,label:'Altın Şimşek',icon:'bolt',swap:{o:'r'},pattern:'bolt',count:3,sfx:'bolt',desc:'3’lü altın yıldırım',c1:'#ffda59',c2:'#ffffff',glow:'#f49b30',speed:1.0},
+  {id:'phoenix',level:24,label:'Anka Alevi',icon:'fire',swap:{r:'o',o:'y',y:'w'},pattern:'spread',count:4,sfx:'fire',desc:'4’lü anka ateşi',c1:'#ff7043',c2:'#fff08a',glow:'#ff4726',speed:1.05},
+  {id:'darkcleave',level:25,label:'Karanlık Kılıç',icon:'inferno',swap:{y:'m',o:'l',r:'v',b:'f'},pattern:'slash',count:2,bigImpact:true,sfx:'slash',desc:'Gölge kesiği',c1:'#c17dff',c2:'#ff9ef2',glow:'#8751ce',speed:1.2},
+  {id:'emeraldslam',level:26,label:'Zümrüt Çekiç',icon:'hammer',swap:{y:'g',o:'h',a:'g',s:'h'},pattern:'meteor',sfx:'heavy',desc:'Zümrüt göktaşı',c1:'#5ce69d',c2:'#d9ffea',glow:'#2bb673',speed:1.0},
+  {id:'solarbeam',level:27,label:'Güneş Işını',icon:'star',swap:{o:'r'},pattern:'beam',bigImpact:true,sfx:'beam',desc:'Dev güneş ışını',c1:'#ffe066',c2:'#ffffff',glow:'#ffaa2b',speed:1.3},
+  {id:'chaosrain',level:28,label:'Kaos Yağmuru',icon:'wand',swap:{y:'p',o:'v',w:'m',b:'f'},pattern:'rain',count:5,bigImpact:true,sfx:'cosmic',desc:'5’li kozmik yağmur',c1:'#ff7eb6',c2:'#ffe87a',glow:'#c49aff',speed:1.1},
+  {id:'supernova',level:29,label:'Galaksi Süpernova',icon:'orb',swap:{v:'t',l:'c',f:'u',m:'w'},pattern:'nova',bigImpact:true,sfx:'cosmic',desc:'Kozmik patlama',c1:'#9b8cff',c2:'#9ff9ff',glow:'#6d5cff',speed:1.05},
   {id:'immortal',level:30,label:'Ölümsüz Kıyamet',icon:'crown',pattern:'cataclysm',bigImpact:true,sfx:'cosmic',desc:'Meteor + altın yıldırım',c1:'#ffd859',c2:'#ffffff',glow:'#ff6b4a',speed:1.0}
 ];
 let syncArsenal=()=>{};
+let getActiveHand=()=>arsenal[0];
+let drawFighter=()=>{};
+function heroEquip(inBattle=false) {
+  return inBattle
+    ? {...state.equip,hand:getActiveHand()}
+    : (state.equip.blade?state.equip:{...state.equip,hand:getActiveHand()});
+}
 
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.
 (()=>{
@@ -752,6 +759,11 @@ let syncArsenal=()=>{};
       });
     }
     saveFun();
+    drawFighter(true);
+    if(typeof renderCharacter==='function'&&typeof totals==='function'&&typeof dressed!=='undefined'){
+      dressed='';
+      renderCharacter(totals().level);
+    }
   }
 
   function unlockText(lv){
@@ -786,7 +798,7 @@ let syncArsenal=()=>{};
       btn.style.setProperty('--ammo-c',w.c1);
       const iconCv=node('canvas');
       iconCv.setAttribute('aria-hidden','true');
-      pixelArt.icon(iconCv,w.icon);
+      pixelArt.icon(iconCv,w.icon,w.swap);
       const info=node('span','ammoText');
       info.append(node('b','',w.label),node('small','ammoLv','Sv. '+w.level));
       btn.append(iconCv,info);
@@ -801,7 +813,7 @@ let syncArsenal=()=>{};
       teaser.setAttribute('aria-label',next.label+' kilitli, Seviye '+next.level);
       const iconCv=node('canvas');
       iconCv.setAttribute('aria-hidden','true');
-      pixelArt.icon(iconCv,next.icon);
+      pixelArt.icon(iconCv,next.icon,next.swap);
       const info=node('span','ammoText');
       info.append(node('b','','🔒 '+next.label),node('small','ammoLv',unlockText(next.level)));
       teaser.append(iconCv,info);
@@ -822,7 +834,7 @@ let syncArsenal=()=>{};
         const top=node('div','arsenalCardTop');
         const iconCv=node('canvas');
         iconCv.setAttribute('aria-hidden','true');
-        pixelArt.icon(iconCv,w.icon);
+        pixelArt.icon(iconCv,w.icon,w.swap);
         top.append(iconCv,node('span','arsenalLv',isOpen?'Sv. '+w.level:'🔒 Sv. '+w.level));
         card.append(top,node('strong','',w.label),node('small','',isOpen?w.desc:unlockText(w.level)));
         card.onclick=()=>{
@@ -833,6 +845,14 @@ let syncArsenal=()=>{};
       }));
     }
   }
+
+  getActiveHand=()=>activeAmmo();
+  drawFighter=(animate=false,levelOverride)=>{
+    if(typeof state==='undefined'||!state||typeof wearing!=='function'||!fighterEl) return;
+    const lvl=levelOverride||(typeof totals==='function'?totals().level:playerLevel);
+    pixelArt.portrait(fighterEl,tierOf(wearing('armor',lvl)),heroEquip(true));
+    if(animate) pulseClass(fighterEl,'equipSwap',180,'fighter');
+  };
 
   syncArsenal=function(level){
     const safeLevel=Math.max(1,Number(level)||1);

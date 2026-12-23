@@ -738,6 +738,8 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #enemy {z-index:2;transition:transform .12s,filter .12s,opacity .3s}
 #fighter {z-index:2;transition:transform .12s}
 #fighter.firing {transform:translate(16px,-4px) scale(1.06)}
+#fighter.equipSwap {animation:equipSwap .18s ease-out}
+@keyframes equipSwap {0%{transform:scale(1)}45%{transform:translateY(-4px) scale(1.09)}100%{transform:scale(1)}}
 #enemy.hit {filter:brightness(1.9) contrast(1.2) drop-shadow(0 0 14px var(--boss-accent,#ff6659));transform:translate(5px,-3px) scale(1.04)}
 #enemy.fallen.hit {filter:grayscale(.4) brightness(1.4);transform:translateY(22%) rotate(18deg)}
 .arena.shake {animation:arenaShake .2s steps(3)}
@@ -882,7 +884,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .soundToggle:hover {border-color:var(--accent);color:var(--ink)}
 }
 @media(prefers-reduced-motion:reduce){
-  .arena.shake,.bossBubble.pop,.superFireBtn.ready {animation:none}
+  .arena.shake,.bossBubble.pop,.superFireBtn.ready,#fighter.equipSwap {animation:none}
   #fighter.firing,#enemy.hit {transform:none}
 }
 @media(max-width:730px){
