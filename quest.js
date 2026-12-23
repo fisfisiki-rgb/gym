@@ -1,7 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'lifequest.v1';
-const STREAK_PERCENT = 60;
+// Share or number of the day's tasks that keeps the streak, until the user picks another.
+const DEFAULT_GOAL = {type:'percent', value:60};
 const DAY_START = 4;
 const FREEZE_COST = 150;
 const MAX_FREEZES = 3;
@@ -87,8 +88,13 @@ function scheduledTodayCount() {
   return state.tasks.filter(t=>t.once ? t.once <= day : runsOn(t, day)).length;
 }
 // Keep the goal of the day on which new main quests arrived.
+const streakRule = () => state.streakGoal || DEFAULT_GOAL;
+// A fixed number never asks for more tasks than the day has.
+function ruleTarget(total,{type,value}) {
+  return type==='count' ? Math.min(value,total) : Math.ceil(total * value / 100);
+}
 function streakTarget(total,key) {
-  const target = Math.ceil(total * STREAK_PERCENT / 100);
+  const target = ruleTarget(total,streakRule());
   return state.mainPlan?.start===key && state.mainPlan.need ? Math.min(state.mainPlan.need,target) : target;
 }
 // Required tasks decide the day on their own. Without any, a share of the list does.
@@ -968,6 +974,57 @@ function ask(title,hint,action,callback) {
   };
   $('confirm').showModal();
 }
+// The choice counts from today on. Verdicts of past days are stored and stay as they are.
+let goalDraft;
+const runningOn = key => state.tasks.filter(t=>t.once ? t.once===key : runsOn(t,key));
+const ruleText = ({type,value}) => type==='count' ? value + ' görev' : '%' + value;
+const sameRule = (a,b) => a.type===b.type && a.value===b.value;
+function renderGoalForm() {
+  const {type, value} = goalDraft;
+  const totals = Array.from({length:7},(_,i)=>runningOn(shifted(day,i)).length);
+  const slider = $('goalValue');
+  slider.min = type==='count' ? 1 : 10;
+  slider.max = type==='count' ? Math.max(10,value,todayTasks().length,...totals) : 100;
+  slider.step = type==='count' ? 1 : 5;
+  slider.value = value;
+  const text = ruleText(goalDraft);
+  $('goalPick').textContent = text;
+  slider.setAttribute('aria-valuetext',text);
+  const today = todayTasks(), required = today.filter(t=>t.required).length;
+  const need = sameRule(goalDraft,streakRule()) ? streakTarget(today.length,day) : ruleTarget(today.length,goalDraft);
+  $('goalEffect').textContent = required ?
+    'Bugün ' + required + ' zorunlu görevin var. Zorunlu görev olan günlerde seri yalnızca onlara bakar.' :
+    today.length ? 'Bugün ' + today.length + ' görevden en az ' + need + ' tanesini bitirmen gerekir.' :
+    'Bugün planlı görevin yok, serin bozulmaz.';
+  $('goalHelp').hidden = type!=='count';
+}
+$('goalEdit').onclick = () => {
+  goalDraft = {...streakRule()};
+  $('goalForm').elements.goalType.value = goalDraft.type;
+  renderGoalForm();
+  $('goalDialog').showModal();
+};
+$('goalValue').oninput = () => {
+  goalDraft.value = $('goalValue').valueAsNumber;
+  renderGoalForm();
+};
+for (const radio of document.querySelectorAll('#goalForm input[name=goalType]')) radio.onchange = () => {
+  // Start from an equal goal in the other unit, so switching alone changes little.
+  const total = todayTasks().length || 10, need = Math.max(1,ruleTarget(total,goalDraft));
+  goalDraft = radio.value==='count' ? {type:'count', value:need} :
+    {type:'percent', value:Math.min(100,Math.max(10,Math.floor(need / total * 20) * 5))};
+  renderGoalForm();
+};
+$('goalForm').onsubmit = event => {
+  event.preventDefault();
+  $('goalDialog').close();
+  if (sameRule(goalDraft,streakRule())) return;
+  state.streakGoal = goalDraft;
+  // An explicit choice replaces the goal kept for the day new quests arrived.
+  if (state.mainPlan) delete state.mainPlan.need;
+  save();
+  toast('Seri hedefin değişti · ' + ruleText(goalDraft));
+};
 let editing;
 function openEditor(task,skill='focus') {
   $('taskSkill').value = task?.skill ?? skill;

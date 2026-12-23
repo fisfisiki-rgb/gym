@@ -410,6 +410,9 @@
       if (Number.isSafeInteger(wave) && wave>1) data.mainPlan.wave = Math.min(wave,mainWaves.length);
       if (Number.isSafeInteger(need) && need>0) data.mainPlan.need = need;
     }
+    const {type, value} = raw.streakGoal || {};
+    if (Number.isInteger(value) && (type==='percent' ? value>=10 && value<=100 : type==='count' && value>=1 && value<=99))
+      data.streakGoal = {type, value};
     if (validDate(raw.seen)) data.seen = raw.seen;
     if (Number.isInteger(raw.headStart) && raw.headStart>=0 && raw.headStart<=1000000) data.headStart = raw.headStart;
     data.inventory=Array.isArray(raw.inventory)?[...new Set(raw.inventory.filter(i=>typeof i==='string'&&Object.hasOwn(equipment,i)))]:[];

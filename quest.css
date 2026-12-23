@@ -444,8 +444,9 @@ code {user-select:all;color:var(--gold)}
 
 /* Görevler sekmesi: hedef kartı, filtreler, sayaç, notlar, seri rozeti ve hızlı şablonlar */
 #goal.goalCard {display:grid;gap:9px;padding:12px 15px;margin-bottom:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.goalHead {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#goalText {margin-right:auto}
+.goalHead {display:flex;align-items:center;gap:8px}
+.goalHead canvas,#goalEdit {flex:none}
+#goalText {flex:1;min-width:0}
 #goalMeta {font-size:12px;font-weight:650;color:var(--accent);white-space:nowrap}
 #goalBar {height:7px;border-color:#ffffff22}
 #goal.met {border-color:#5a4a2c;background:linear-gradient(120deg,#252024,var(--card));color:var(--gold)}
@@ -713,3 +714,13 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .badgeItem {flex-direction:row;align-items:center}
   #bossDate {font-size:11px}
 }
+
+/* Seri hedefi ayarı */
+#goalEdit {width:44px;height:36px;margin:-6px -8px -6px 0;border-radius:10px;color:var(--accent)}
+#goalEdit svg {width:19px}
+#goalDialog p {font-size:14px;margin:0 0 12px}
+#goalDialog .modalHead {margin-bottom:12px}
+#goalPick {display:block;text-align:center;font-size:34px;font-weight:750;color:var(--accent)}
+#goalDialog #goalValue {min-height:44px;padding:0;margin:0 0 6px;border:0;background:none;accent-color:var(--accent);cursor:pointer}
+#goalDialog #goalEffect {color:var(--ink);font-weight:600}
+@media(max-width:360px){#goalMeta {white-space:normal;max-width:80px;text-align:right}}

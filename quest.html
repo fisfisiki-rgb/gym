@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=22">
+  <link rel="stylesheet" href="quest.css?v=23">
 </head>
 <body>
   <header>
@@ -113,6 +113,7 @@
           <canvas data-art="fire" aria-hidden="true"></canvas>
           <span id="goalText"></span>
           <small id="goalMeta"></small>
+          <button type="button" id="goalEdit" title="Seri hedefini değiştir" aria-label="Seri hedefini değiştir" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
         </div>
         <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
       </div>
@@ -374,7 +375,7 @@
       </details>
       <fieldset><legend>Simge</legend><div id="symbols"></div></fieldset>
       <label class="check"><input id="taskRequired" type="checkbox" aria-describedby="requiredHint">Seri için zorunlu</label>
-      <p id="requiredHint">O gün zorunlu görevin varsa seri yalnızca onlara bakar. Yoksa o günkü görevlerin en az %60’ı yeter.</p>
+      <p id="requiredHint">O gün zorunlu görevin varsa seri yalnızca onlara bakar. Yoksa ana ekranda seçtiğin seri hedefi geçerli olur.</p>
       <p id="repeat"></p>
       <div class="actions">
         <button class="danger" id="remove" type="button">Görevi sil</button>
@@ -382,6 +383,22 @@
         <button class="skipAction" id="skipToday" type="button" hidden>Bugün atla</button>
         <button class="primary">Kaydet</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="goalDialog" aria-labelledby="goalTitle">
+    <form id="goalForm">
+      <div class="modalHead"><h2 id="goalTitle">Seri hedefi</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <p>Bir günün seriye sayılması için kaç ana görev bitireceğini sen seç.</p>
+      <div class="modeSwitch">
+        <label><input type="radio" name="goalType" value="percent">Yüzde</label>
+        <label><input type="radio" name="goalType" value="count">Görev sayısı</label>
+      </div>
+      <output id="goalPick" for="goalValue"></output>
+      <input id="goalValue" type="range" aria-label="Günlük seri hedefi">
+      <p id="goalEffect" role="status"></p>
+      <p id="goalHelp">Görevi bundan az olan günlerde hepsini bitirmen yeter.</p>
+      <p>Bugünden itibaren geçerli olur, geçmiş günler değişmez.</p>
+      <div class="actions"><button type="button" class="close">Vazgeç</button><button class="primary">Kaydet</button></div>
     </form>
   </dialog>
   <dialog id="library" aria-labelledby="libraryTitle">
@@ -411,13 +428,13 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=22"></script>
-  <script src="character.js?v=22"></script>
-  <script src="library.js?v=22"></script>
-  <script src="adventure.js?v=22"></script>
-  <script src="insights.js?v=22"></script>
-  <script src="quest.js?v=22"></script>
-  <script src="cloud.js?v=22"></script>
-  <script src="alerts.js?v=22"></script>
+  <script src="art.js?v=23"></script>
+  <script src="character.js?v=23"></script>
+  <script src="library.js?v=23"></script>
+  <script src="adventure.js?v=23"></script>
+  <script src="insights.js?v=23"></script>
+  <script src="quest.js?v=23"></script>
+  <script src="cloud.js?v=23"></script>
+  <script src="alerts.js?v=23"></script>
 </body>
 </html>
