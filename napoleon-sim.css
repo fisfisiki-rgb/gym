@@ -794,19 +794,20 @@ dialog::backdrop { background: #050612cc; backdrop-filter: blur(4px); }
 .endingItem span {min-width:0}
 .endingItem em {display:block;font-style:normal;font-size:12.5px;font-weight:500}
 .endingItem small {flex:none;max-width:58%;text-align:right}
-#dailyBtn {display:flex;align-items:center;gap:12px;margin:14px 0;padding:14px 18px;border-radius:16px;border:1px solid #a98843;background:linear-gradient(100deg,#45301f,#241d38)}
-#dailyBtn span {flex:1;display:grid;gap:2px}
-#dailyBtn b {font:700 19px Georgia,serif;color:#ffe9b8}
-#dailyBtn small {font-size:13px;color:#e4d3b4}
-#dailyBtn i {font-style:normal;font-weight:800;font-size:13px;color:var(--gold)}
-#dailyBtn svg {width:18px}
-#dailyBtn:hover {border-color:var(--gold)}
-#dailyScreen {
+.modeLinks {display:grid;gap:12px;margin:14px 0}
+.modeLinks a {display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;border:1px solid #a98843;background:linear-gradient(100deg,#45301f,#241d38)}
+.modeLinks span {flex:1;display:grid;gap:2px}
+.modeLinks b {font:700 19px Georgia,serif;color:#ffe9b8}
+.modeLinks small {font-size:13px;color:#e4d3b4}
+.modeLinks i {font-style:normal;font-weight:800;font-size:13px;color:var(--gold)}
+.modeLinks svg {width:18px}
+.modeLinks a:hover {border-color:var(--gold)}
+.modeScreen {
   width:min(560px,100%);margin:20px auto 0;display:grid;gap:14px;padding:20px;
   background:linear-gradient(145deg,#1e2542,#121627 72%);border:1px solid #464e73;border-radius:21px;box-shadow:0 20px 50px #06070d70
 }
-#dailyScreen h1 {margin:0;font:700 28px Georgia,serif;color:#ffe9b8}
-#dailyScreen p {margin:0}
+.modeScreen h1 {margin:0;font:700 28px Georgia,serif;color:#ffe9b8}
+.modeScreen p {margin:0}
 .dailyMap {padding-block:26px}
 .watchRow {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .watchRow div {display:grid;justify-items:center;gap:2px;padding:8px 0;border-radius:10px;background:#101324;border:1px solid #323a5c}
@@ -853,10 +854,59 @@ dialog::backdrop { background: #050612cc; backdrop-filter: blur(4px); }
 @media(max-width:560px) {
   .orders {gap:7px}
   .orders button {font-size:14px}
-  #dailyScreen {padding:14px;margin-top:10px;border-radius:16px}
+  .modeScreen {padding:14px;margin-top:10px;border-radius:16px}
   .cycle {font-size:12.5px}
 }
 .fatal {color:#ff9f98;font-weight:700}
 .introSub .panel {align-content:start;align-self:start}
-@media(min-width:760px) {.introSub .panel:last-child {grid-column:1/-1}}
+@media(min-width:760px) {.introSub .wide {grid-column:1/-1}
+  .modeLinks {grid-template-columns:1fr 1fr}}
 @media(max-width:360px) {.orders button {font-size:13px;padding-inline:6px}}
+
+/* Emir kartları ve Uzun Yürüyüş */
+#marchBtn {border-color:#6d6ab5;background:linear-gradient(100deg,#2b2a56,#241d38)}
+.introSub summary,.deckList summary {cursor:pointer;list-style:none}
+.introSub summary::-webkit-details-marker,.deckList summary::-webkit-details-marker {display:none}
+.introSub summary h2 {margin:0}
+.introSub summary h2 small {margin-left:auto}
+.introSub summary h2::after,.deckList summary::after {content:"";width:8px;height:8px;margin-left:12px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.introSub details[open] summary h2::after,.deckList[open] summary::after {transform:rotate(225deg)}
+.introSub details[open] summary {margin-bottom:12px}
+.introSub #cardNote {margin:0 0 12px}
+.cardShelf {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.cardFace,.orderCard {--ink:#a98843;border:1px solid var(--ink);border-left-width:5px;background:#1a1d33}
+.cardFace {display:grid;gap:3px;align-content:start;padding:10px 12px;border-radius:11px}
+.cardFace b {font-size:15px}
+.cardFace span {font-size:13px;line-height:1.4;color:#c8cbe2}
+.cardFace small {font-size:12px;color:var(--gold)}
+.hucum {--ink:#c0564b}
+.plan {--ink:#4f8fcf}
+.hedef {--ink:#d6ac52}
+.ikmal {--ink:#4f9b78}
+.cardFace.shut {--ink:#434a6b;background:#131628}
+.cardFace.shut b,.cardFace.shut span {color:#a3a6c4}
+.deckList {border-top:1px solid #323a5c;padding-top:12px}
+.deckList summary {display:flex;align-items:center;font-weight:700;font-size:14px;color:#d6dbed}
+.deckList[open] summary {margin-bottom:10px}
+.hand {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hand[hidden] {display:none}
+.orderCard {display:grid;gap:2px;align-content:start;text-align:left;padding:8px 10px;border-radius:10px;min-height:62px;transition:transform .12s}
+.orderCard b {font-size:14px;line-height:1.25}
+.orderCard span {font-size:12.5px;line-height:1.35;color:#c8cbe2}
+.orderCard[aria-pressed=true] {background:color-mix(in srgb,var(--ink) 38%,#1a1d33);box-shadow:0 0 0 2px var(--ink);transform:translateY(-3px)}
+.orderCard[aria-pressed=true] span,.orderCard.aiming span {color:#fff}
+.orderCard.aiming {outline:2px dashed #ffe7a5;outline-offset:2px}
+.orderCard.shut {--ink:#434a6b}
+.orderCard.shut b,.orderCard.shut span {color:#a3a6c4}
+.usedCard {grid-column:1/-1;margin:0;font-size:13.5px;color:var(--gold);text-align:center}
+.front.target .location {outline:2px dashed #7a3c0d;outline-offset:2px}
+.front.marked .location {box-shadow:0 0 0 3px #d6ac52}
+.marchBar {display:flex;align-items:center;gap:12px}
+.marchBar b {font:700 24px Georgia,serif;color:#ffe9b8}
+.marchBar span {font-size:14px;color:#d6dbed}
+.morale {display:flex;gap:5px;margin-left:auto}
+.morale i {width:12px;height:18px;border-radius:2px 2px 6px 6px;border:1px solid #6b7196}
+.morale .on {background:linear-gradient(90deg,#2d5fc4 33%,#f4f1e6 33% 66%,#c9413b 66%);border-color:#f4f1e6}
+.modeScreen .textLink {justify-self:center}
+.modeScreen .stageBadgeRow .textLink {justify-self:auto}
+@media(max-width:700px) {.hand {grid-template-columns:1fr 1fr}}

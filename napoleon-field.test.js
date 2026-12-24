@@ -137,3 +137,86 @@ test('Yılın her günü aynı ve kazanılabilir bir muharebe gelir',()=>{
   assert.deepEqual(field.daily(dates[7]),field.daily(dates[7]));
   assert.ok(seen.size > 45);
 });
+
+const armed = (id, hand, seed = 'kart') => field.begin(id,false,null,{ ...field.deploy(id,seed,3), officer:null, deck:hand });
+const powers = f => field.preview(f).map(l => l.power);
+
+test('Bir turda tek emir oynanır, emir verilene kadar geri alınır ve kart bir kez kullanılır',() => {
+  const f = armed('italya',['baraj','sungu','ihtiyat','gedik','akin']), plain = powers(f);
+  assert.equal(f.hand.length,field.HAND);
+  field.command(f,'baraj');
+  assert.deepEqual(powers(f),plain.map((n,i) => n + (f.order[i] === 'art' ? 2 : 0)));
+  field.command(f,'sungu');
+  assert.deepEqual(powers(f),plain.map((n,i) => n + (f.order[i] === 'inf' ? 2 : 0)));
+  field.command(f,null);
+  assert.deepEqual(powers(f),plain);
+  field.command(f,'akin');
+  assert.equal(f.card,null,'elde olmayan kart oynanmaz');
+  field.command(f,'gedik');
+  assert.equal(f.card,null,'hedefsiz oynanmaz');
+  const foe = field.preview(f)[2].opposing;
+  field.command(f,'gedik',2);
+  assert.equal(field.preview(f)[2].opposing,foe - 3);
+  field.resolve(f);
+  field.advance(f);
+  assert.deepEqual(f.hand,['baraj','sungu','ihtiyat']);
+  field.command(f,'ihtiyat');
+  assert.equal(field.reserves(f),2);
+  field.command(f,null);
+  field.command(f,'baraj');
+  assert.equal(f.card.id,'ihtiyat','hemen etki eden kart geri alınmaz');
+  field.resolve(f);
+  assert.deepEqual(f.hand,['baraj','sungu']);
+});
+
+test('Tura bağlı kartlar yalnız zamanında oynanır ve etkisini gösterir',() => {
+  const start = hand => { const f = armed('misir',hand); f.waves.forEach(w => w.enemy.forEach(u => { u.power = 50; })); return f; };
+  const next = f => { field.resolve(f); field.advance(f); return f; };
+  const swap = f => { f.order = [f.order[1],f.order[2],f.order[0]]; return f; };
+  for (const id of ['siper','karsi','takip']) assert.ok(field.blocked(start([id]),id));
+  assert.ok(field.blocked(start(['muhafiz']),'muhafiz'));
+  const march = start(['yuruyus','karsi','muhafiz','casus']);
+  field.command(march,'yuruyus');
+  next(march);
+  const f = swap(march), rested = swap(next(start([])));
+  assert.deepEqual(powers(f),powers(rested).map(n => n + 3));
+  field.command(f,'karsi');
+  assert.deepEqual(powers(f),powers(rested).map(n => n + 7),'kaybedilen üç cephede +4');
+  next(f);
+  assert.equal(field.blocked(f,'muhafiz'),'');
+  field.command(f,'casus');
+  assert.equal(field.fogOf(f),null);
+});
+
+test('Yıldızı taşıyan ve cephe bırakan kartlar puanı değiştirir',() => {
+  const f = armed('rusya',['hedef','sahte']);
+  const at = (field.waveOf(f).objective + 1) % 3;
+  field.command(f,'hedef',at);
+  assert.deepEqual(field.preview(f).map(l => l.points),[0,1,2].map(i => i === at ? 2 : 1));
+  field.command(f,'sahte',at);
+  for (const u of field.waveOf(f).enemy) u.power = 0;
+  assert.deepEqual(field.preview(f).map(l => l.won),[0,1,2].map(i => i !== at));
+  assert.equal(field.starOf(f),field.waveOf(f).objective);
+});
+
+test('Sis altındaki tahmin kart oynanınca da gerçeği içerir ve sızdırmaz',() => {
+  for (const id of Object.keys(field.cards)) for (const seed of ['a','b','c']) {
+    const f = armed('leipzig',[id],seed);
+    if (field.blocked(f,id) || id === 'casus') continue;
+    field.command(f,id,field.cards[id].aim ? 0 : null);
+    const at = f.fog[0].front, mirror = structuredClone(f);
+    [mirror.waves[0].enemy[at].type,mirror.fog[0].decoy] = [f.fog[0].decoy,f.waves[0].enemy[at].type];
+    const view = field.outlook(f), truth = field.gain(field.preview(f));
+    assert.ok(view.low <= truth && truth <= view.high);
+    assert.deepEqual([view.low,view.high],[field.outlook(mirror).low,field.outlook(mirror).high],id);
+  }
+});
+
+test('Kartlar disiplinli gün sayısıyla sırayla açılır, talimde kart yoktur',() => {
+  const ids = Object.keys(field.cards);
+  assert.deepEqual(field.open(999),ids);
+  assert.equal(field.open(0).length,8);
+  for (let days = 0; days < 80; days++) assert.deepEqual(field.open(days),ids.slice(0,field.open(days).length));
+  assert.equal(field.begin('toulon').hand,undefined);
+  assert.equal(field.daily(dates[0]).plan.deck.length,3);
+});

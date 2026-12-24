@@ -8,7 +8,8 @@ const NapoleonSave = (() => {
     maps: ['toulon','italya','misir','austerlitz','rusya','leipzig','waterloo'],
     officers: ['marmont','berthier','lannes','massena','murat','davout','ney','soult'],
     endings: ['prague','elba','supreme','peace','exile','winter','revolt','collapse'],
-    phases: ['step','field','event','camp','result','ending'],
+    phases: ['step','field','cards','event','camp','result','ending'],
+    cards: ['sungu','akin','baraj','siper','sahte','gedik','ihtiyat','casus','yuruyus','sancak','karsi','arazi','takip','batarya','hedef','muhafiz'],
     types: ['inf','cav','art'],
     pillars: ['army','treasury','people','prestige']
   };
@@ -17,6 +18,8 @@ const NapoleonSave = (() => {
   const three = (list, ok) => Array.isArray(list) && list.length === 3 && list.every(ok);
   const texts = list => Array.isArray(list) && list.length <= 500 && list.every(l => object(l) && typeof l.text === 'string');
   const pick = (list, from) => Array.isArray(list) ? from.filter(v => list.includes(v)) : [];
+  const deck = list => Array.isArray(list) && list.every(id => known.cards.includes(id)) && new Set(list).size === list.length;
+  const numbers = ['bestScore','bestRankIdx','runs','battlesWon','bestWins','hardWins','bestWatch','perfectDays','discipline','marchBest'];
   const ranks = Array.from({ length:13 },(_,i) => i);
   // Sorted keys, so two devices agree on whether they hold the same save.
   const print = v => JSON.stringify(v,(k,x) => object(x) ? Object.fromEntries(Object.entries(x).sort(([a],[b]) => a < b ? -1 : 1)) : x);
@@ -27,6 +30,7 @@ const NapoleonSave = (() => {
       (f.reserve === null || whole(f.reserve,2)) && Array.isArray(f.history) && f.history.length <= 3 && f.history.length >= f.round &&
       f.history.every(h => object(h) && whole(h.points,4)) &&
       (f.officer == null || known.officers.includes(f.officer)) &&
+      (f.hand === undefined || deck(f.hand) && (f.card == null || object(f.card) && known.cards.includes(f.card.id) && (f.card.at === null || whole(f.card.at,2)))) &&
       (f.waves === undefined || three(f.waves,w => object(w) && whole(w.objective,2) && three(w.enemy,u => object(u) && known.types.includes(u.type) && whole(u.power,99))) &&
         three(f.fog,g => object(g) && whole(g.front,2) && known.types.includes(g.decoy)) && Array.isArray(f.scouted));
   }
@@ -36,9 +40,25 @@ const NapoleonSave = (() => {
       object(r.pillars) && known.pillars.every(k => Number.isFinite(r.pillars[k])) &&
       object(r.units) && known.types.every(t => whole(r.units[t])) && texts(r.log) &&
       (r.staff === undefined || Array.isArray(r.staff) && r.staff.every(o => known.officers.includes(o))) &&
+      (r.deck === undefined || deck(r.deck)) && (r.phase !== 'cards' || deck(r.offer)) &&
       (r.phase !== 'field' || validField(r.field)) &&
       (r.phase !== 'result' || object(r.pendingResult) && typeof r.pendingResult.text === 'string') &&
       (r.phase !== 'ending' || known.endings.includes(r.endingId));
+  }
+  const reward = o => object(o) && (known.cards.includes(o.card) || known.officers.includes(o.officer) || known.types.includes(o.train) || o.rest === true);
+  function validMarch(m) {
+    return object(m) && whole(m.born,Number.MAX_SAFE_INTEGER) && typeof m.seed === 'string' && ['ready','offer','field','over'].includes(m.phase) &&
+      whole(m.stage,9999) && whole(m.wins,9999) && whole(m.points,99999) && whole(m.morale,9) && (m.morale > 0 || m.phase === 'over') && deck(m.deck) &&
+      object(m.army) && known.types.every(t => whole(m.army[t],999)) && (m.officer === null || known.officers.includes(m.officer)) &&
+      (m.last === null || object(m.last) && known.maps.includes(m.last.map) && whole(m.last.points,12)) &&
+      (m.phase !== 'offer' || Array.isArray(m.offer) && m.offer.every(reward)) && (m.phase !== 'field' || validField(m.field));
+  }
+  // The march started last wins, and within one march the device that got further.
+  const reach = m => [m.born,Number(m.phase === 'over'),m.stage,['ready','field'].indexOf(m.phase),m.field ? m.field.round * 2 + m.field.history.length : 0];
+  function further(a, b) {
+    if (!a || !b) return a || b || null;
+    const x = reach(a), y = reach(b), i = x.findIndex((n,k) => n !== y[k]);
+    return (i < 0 ? print(a) > print(b) : x[i] > y[i]) ? a : b;
   }
   function cleanMeta(raw) {
     const m = object(raw) ? raw : {}, days = {}, drills = {};
@@ -48,10 +68,9 @@ const NapoleonSave = (() => {
       const id = map + '-' + level;
       if (whole(m.drills?.[id],12)) drills[id] = m.drills[id];
     }
-    const numbers = {};
-    for (const k of ['bestScore','bestRankIdx','runs','battlesWon','bestWins','hardWins','bestWatch','perfectDays'])
-      numbers[k] = whole(m[k],k === 'bestRankIdx' ? 12 : 1e6) ? m[k] : 0;
-    return { ...numbers, days, drills, unlockedRanks:pick(m.unlockedRanks,ranks), endings:pick(m.endings,known.endings),
+    const sums = {};
+    for (const k of numbers) sums[k] = whole(m[k],k === 'bestRankIdx' ? 12 : 1e6) ? m[k] : 0;
+    return { ...sums, cardsPlayed:pick(m.cardsPlayed,known.cards), days, drills, unlockedRanks:pick(m.unlockedRanks,ranks), endings:pick(m.endings,known.endings),
       officersWon:pick(m.officersWon,known.officers), hard:m.hard === true, sound:m.sound !== false };
   }
   // A damaged campaign is dropped, the records next to it survive.
@@ -62,7 +81,8 @@ const NapoleonSave = (() => {
       meta: cleanMeta(raw.meta),
       run: validRun(raw.run) ? raw.run : null,
       drill: validField(raw.drill) ? raw.drill : null,
-      daily: object(raw.daily) && typeof raw.daily.date === 'string' && validField(raw.daily.field) ? raw.daily : null
+      daily: object(raw.daily) && typeof raw.daily.date === 'string' && validField(raw.daily.field) ? raw.daily : null,
+      march: validMarch(raw.march) ? raw.march : null
     };
   }
 
@@ -75,10 +95,11 @@ const NapoleonSave = (() => {
   function merge(a, b) {
     if (!a || !b) return a || b || null;
     const last = later(a,b) ? a : b, m = a.meta, o = b.meta, meta = { ...last.meta };
-    for (const k of ['bestScore','bestRankIdx','runs','battlesWon','bestWins','hardWins','bestWatch','perfectDays']) meta[k] = Math.max(m[k],o[k]);
+    for (const k of numbers) meta[k] = Math.max(m[k],o[k]);
     meta.unlockedRanks = pick([...m.unlockedRanks,...o.unlockedRanks],ranks);
     meta.endings = pick([...m.endings,...o.endings],known.endings);
     meta.officersWon = pick([...m.officersWon,...o.officersWon],known.officers);
+    meta.cardsPlayed = pick([...m.cardsPlayed,...o.cardsPlayed],known.cards);
     meta.drills = { ...m.drills };
     for (const [id,n] of Object.entries(o.drills)) meta.drills[id] = Math.max(n,meta.drills[id] ?? 0);
     const days = { ...m.days };
@@ -95,7 +116,7 @@ const NapoleonSave = (() => {
     meta.perfectDays = Math.max(meta.perfectDays,Object.values(meta.days).filter(d => d.score >= d.best).length);
     // One attempt per day also holds across devices.
     const daily = last.daily && !meta.days[last.daily.date] ? last.daily : null;
-    return { at:last.at, meta, run:last.run, drill:last.drill, daily };
+    return { at:last.at, meta, run:last.run, drill:last.drill, daily, march:further(a.march,b.march) };
   }
 
   function read() {

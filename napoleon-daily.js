@@ -21,7 +21,7 @@ const Daily = (() => {
   function active() {
     if (store.daily && store.daily.date !== questDay()) {
       store.daily = null;
-      saveStore();
+      saveStore(false);
     }
     return store.daily?.field || null;
   }
@@ -29,14 +29,14 @@ const Daily = (() => {
     const date = questDay();
     if (store.meta.days[date] || store.daily) return render();
     const { id, plan:orders } = plan(date);
-    store.daily = { date, field:Field.begin(id,false,null,{ ...orders, extra:Number(disciplined()) }) };
+    store.daily = { date, best:plan(date).best, field:Field.begin(id,false,null,{ ...orders, extra:Number(disciplined()) }) };
     playSfx('click');
     saveStore();
     render();
     window.scrollTo(0,0);
   }
   function finish(field) {
-    const { date } = store.daily, { best } = plan(date), points = score(field), meta = store.meta;
+    const { date } = store.daily, best = store.daily.best ?? plan(date).best, points = score(field), meta = store.meta;
     if (meta.days[date]) return;
     meta.days[date] = { score:points, best };
     for (const old of Object.keys(meta.days).sort().slice(0,-120)) delete meta.days[old];
@@ -71,7 +71,7 @@ const Daily = (() => {
     } else {
       const command = node('p','commander');
       command.append(node('b','',lead.name),' ' + lead.text);
-      kids.push(command,node('p','stageText','Her gün tek muharebe, tek hak. Düşman dizilişi de komutan da bugüne özel. ' + (n ? n + ' günlük nöbetini sürdür.' : '7 puanla kazan, nöbetini başlat.')),
+      kids.push(command,node('p','stageText','Her gün tek muharebe, tek hak. Diziliş, komutan ve üç emir kartı bugüne özel. ' + (n ? n + ' günlük nöbetini sürdür.' : '7 puanla kazan, nöbetini başlat.')),
         node('p','questLink' + (bonus ? ' on' : ''),bonus ? 'Disiplin ödülü: bugünkü LifeQuest hedefini tuttun, bir yedeğin daha var.' :
           'Bugünkü LifeQuest hedefini tuttuktan sonra gelirsen bir yedeğin daha olur.'),
         button('btnPrimary','Muharebeye başla',start),week);

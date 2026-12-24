@@ -16,11 +16,12 @@ test('Bilinen adlar oyunun kaynaklarıyla aynıdır',() => {
   assert.deepEqual(Save.known.maps,Object.keys(Field.maps));
   assert.deepEqual(Save.known.officers.toSorted(),Object.keys(Field.officers).toSorted());
   assert.deepEqual(Save.known.types,Field.types);
+  assert.deepEqual(Save.known.cards,Object.keys(Field.cards));
   const sim = source('napoleon-sim.js');
   for (const id of Save.known.endings) assert.match(sim,new RegExp(`['"]?${id}['"]?\\s*:`));
   // A record that the game writes but the backup does not know would vanish on a merge.
   const known = Object.keys(save(1).meta);
-  for (const file of ['napoleon-sim.js','napoleon-daily.js','napoleon-table.js','napoleon-events.js'])
+  for (const file of ['napoleon-sim.js','napoleon-daily.js','napoleon-march.js','napoleon-table.js','napoleon-events.js'])
     for (const [,name] of source(file).matchAll(/\bmeta\.([a-zA-Z]+)/g)) assert.ok(known.includes(name),file + ' · ' + name);
 });
 
@@ -77,4 +78,55 @@ test('Bozuk sefer atılır, rekorlar kurtulur',() => {
   }
   for (const junk of [null,undefined,3,'x',[],{},{ meta:[] }]) assert.equal(Save.clean(junk),null);
   assert.ok(save(5,{},run({ phase:'field', field:Field.begin('toulon') })).run);
+});
+
+// The march rules run here without a page.
+const March = new Function('Field','openingDeck',source('napoleon-march.js') + ';return March;')(Field,() => ['sungu','akin','gedik']);
+
+test('Uzun Yürüyüş her adımda yedeğe olduğu gibi girer',() => {
+  const seen = new Set();
+  for (const seed of ['a','b','c','d']) {
+    const m = March.create(seed,seed === 'a',5);
+    for (let i = 0; m.phase !== 'over'; i++) {
+      const check = () => { seen.add(m.phase); assert.deepEqual(save(1,{},null,{ march:structuredClone(m) }).march,m); };
+      assert.notEqual(March.mapOf(m,i),March.mapOf(m,i + 1),'aynı harita art arda gelmez');
+      check();
+      m.field = March.field(m);
+      m.phase = 'field';
+      check();
+      March.settle(m,i < 12 ? 7 + i % 6 : 3,Field.open(70));
+      check();
+      if (m.phase === 'offer') {
+        assert.equal(m.offer.length,3);
+        const { morale, deck, army } = structuredClone(m), reward = m.offer[i % 3];
+        March.take(m,reward);
+        assert.ok(m.morale > morale || m.deck.length > deck.length || m.officer || Field.types.some(t => m.army[t] > army[t]));
+      }
+    }
+    assert.equal(m.wins,12);
+    assert.deepEqual(save(1,{},null,{ march:m }).march,m);
+  }
+  assert.deepEqual([...seen].sort(),['field','offer','over','ready']);
+  for (const bad of [{ morale:0 },{ deck:['yok'] },{ stage:-1 },{ phase:'offer', offer:null },{ phase:'field', field:{} },{ officer:'yok' }])
+    assert.equal(save(1,{},null,{ march:{ ...March.create('x'), ...bad } }).march,null);
+});
+
+test('Yürüyüşün ilerisi ve en yenisi kalır, kartlar birleşir',() => {
+  const at = (born, extra) => ({ ...March.create('s',false,born), ...extra });
+  const pair = (a, b) => Save.merge(save(9,{ marchBest:4, cardsPlayed:['akin'], discipline:3 },null,{ march:a }),save(2,{ marchBest:6, cardsPlayed:['sungu','yok'], discipline:9 },null,{ march:b }));
+  const far = at(1,{ stage:5 }), both = pair(at(1,{ stage:2 }),far);
+  assert.equal(both.march.stage,5);
+  assert.deepEqual([both.meta.marchBest,both.meta.discipline,both.meta.cardsPlayed],[6,9,['sungu','akin']]);
+  assert.equal(pair(at(1,{ stage:5 }),at(2)).march.born,2);
+  assert.equal(pair(at(1,{ stage:3, phase:'over' }),at(1,{ stage:3 })).march.phase,'over');
+  assert.equal(pair(null,far).march.stage,5);
+});
+
+test('Kart seçimi ve kartlı muharebe seferde geçerlidir, bozuk deste düşer',() => {
+  const field = Field.begin('italya',false,null,{ ...Field.deploy('italya','x'), officer:null, deck:['gedik','casus'] });
+  Field.command(field,'gedik',1);
+  const good = [run({ deck:['sungu'], phase:'cards', offer:['akin','siper'] }),run({ deck:['sungu'], phase:'field', field })];
+  for (const r of good) assert.deepEqual(save(1,{},r).run,r);
+  for (const r of [run({ deck:['yok'] }),run({ deck:['akin','akin'] }),run({ phase:'cards', offer:null }),run({ phase:'field', field:{ ...field, card:{ id:'gedik', at:7 } } })])
+    assert.equal(save(1,{},r).run,null);
 });

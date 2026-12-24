@@ -137,5 +137,8 @@ const HONOURS = [
   { name:'Talim Ustası', text:'Talimde 14 altın madalya topla.', value:m => Object.entries(m.drills).filter(([k,n]) => Field.medal(n,k.endsWith('-hard')) === 'Altın').length, goal:14 },
   { name:'Nöbetçi', text:'Günün Muharebesi’ni 7 gün üst üste kazan.', value:m => m.bestWatch || 0, goal:7 },
   { name:'Kusursuz Emir', text:'Günün Muharebesi’nde olası en iyi sonucu al.', value:m => m.perfectDays || 0, goal:1 },
+  { name:'Emir Ustası', text:'16 emir kartının hepsini en az bir kez oyna.', value:m => (m.cardsPlayed || []).length, goal:16 },
+  { name:'Uzun Yürüyüş', text:'Bir yürüyüşte 10 muharebe kazan.', value:m => m.marchBest || 0, goal:10 },
+  { name:'Demir Disiplin', text:'LifeQuest hedefini 30 gün tut.', value:m => m.discipline || 0, goal:30 },
   { name:'Bütün Yollar', text:'Sekiz sonun hepsini aç.', value:m => m.endings.length, goal:8 }
 ];

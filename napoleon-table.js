@@ -1,7 +1,7 @@
 'use strict';
 
 const Table = (() => {
-  const { maps, corps, officers, medal, outlook, score, settled, waveOf, fogOf, reserves } = Field;
+  const { maps, corps, officers, cards, medal, outlook, score, settled, waveOf, starOf, fogOf, reserves } = Field;
   const node = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -156,7 +156,7 @@ const Table = (() => {
       return b;
     }));
   }
-  // mode: 'run' for the campaign, 'drill' for exercises, 'daily' for the battle of the day.
+  // mode: 'run' for the campaign, 'drill' for exercises, 'daily' for the battle of the day, 'march' for the endless march.
   let clash=false;
   function show(field, mode) {
     const stage=$('fieldScreen');
@@ -168,17 +168,22 @@ const Table = (() => {
     const animate=clash && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     clash=false;
     const head=node('div','stageBadgeRow');
-    head.append(node('span','stageType',drill?'Talim · '+(field.veteran?'Mareşal':'Subay'):mode==='daily'?'Günün Muharebesi':'Sefer · '+map.year),
+    head.append(node('span','stageType',drill?'Talim · '+(field.veteran?'Mareşal':'Subay'):mode==='daily'?'Günün Muharebesi':mode==='march'?'Uzun Yürüyüş · '+(store.march.stage+1)+'. muharebe':'Sefer · '+map.year),
       node('b','stageYear','Tur '+(field.round+1)+' / 3'));
     const title=node('div','battleTitle');
     title.append(node('h1','',map.name),node('b','',score(field)+' / 12 puan'));
     const history=node('div','roundHistory');
     for (let i=0;i<3;i++) {
       const item=node('div',i===field.round?'current':'');
-      item.append(node('span','', (i+1)+'. tur · '+map.lines[waveOf(field,i).objective].name),
+      item.append(node('span'),
         node('b','',field.history[i] ? '+'+field.history[i].points : ''));
       history.append(item);
     }
+    // A card can move the star, so the current label follows every order.
+    const nameRounds=()=>[...history.children].forEach((item,i)=>{
+      const star=field.history[i]?.star ?? (i===field.round?starOf(field):waveOf(field,i).objective);
+      item.firstChild.textContent=(i+1)+'. tur · '+map.lines[star].name;
+    });
     const track=node('div','fieldTrack');
     const board=node('div','warBoard');
     board.append(cartography(map));
@@ -189,6 +194,9 @@ const Table = (() => {
     cycle.append(node('b','','Piyade'),' › ',node('b','','Süvari'),' › ',node('b','','Topçu'),' › ',node('b','','Piyade'),node('span','','üstünlük +3'));
     const status=node('div','battleStatus');
     status.setAttribute('role','status');
+    const hand=node('div','hand');
+    hand.setAttribute('role','group');
+    hand.setAttribute('aria-label','Emir kartların');
     const orders=node('div','orders');
     const guide=node('details','fieldGuide');
     guide.open=!drill && !field.round && !store.meta.runs && !store.meta.battlesWon;
@@ -197,6 +205,7 @@ const Table = (() => {
       node('p','','Piyade süvariye, süvari topçuya, topçu piyadeye karşı +3 alır. Araziye uygun birlik +'+(field.officer==='soult'?3:2)+' alır. '+
         (field.officer==='davout'?'Davout’nun birlikleri yorulmaz. ':'Aynı cephede üst üste kalan birlik 1 güç kaybeder. ')+'Bir turda tek cepheye yedek gönderebilirsin.'),
       ...(live?[node('p','','Her turda bir cephe sis altındadır. Gözcüler iki birlik bildirir, yalnızca biri gerçektir. Keşif kolu muharebe boyunca bir turun sisini kaldırır.')]:[]),
+      ...(field.hand?[node('p','','Her tur bir emir kartı oynayabilirsin, her kart muharebede bir kez kullanılır. Kartı emri verene kadar geri alabilirsin. Hemen etki eden kartlar geri alınmaz.')]:[]),
       node('p','','Temel güç · '+Field.types.map(t=>corps[t].name+' '+field.base[t]).join(' · ')));
     if (mode==='run') guide.append(node('p','','7 piyade, 3 süvari veya 3 topçu kendi sınıfına +1 verir. 14 piyade, 6 süvari veya 6 topçu bir +1 daha ekler. Hiç birliğin kalmadıysa o sınıf −1 alır. Ordu 25’in altındayken tüm birlikler −1 alır.'));
     for (let round=field.round+1;round<3;round++) {
@@ -206,14 +215,52 @@ const Table = (() => {
         return (i===wave.objective?'★ ':'')+names+' '+(u.power+Number(field.veteran && i===wave.objective));
       }).join(' / ')));
     }
-    let selected=null;
+    let selected=null, aim=null, note='';
+    // Aimed cards wait for a front, instant ones for a second tap.
+    function play(id) {
+      const reason=Field.blocked(field,id);
+      if (field.card?.id===id) Field.command(field,null);
+      else if (reason) {note=cards[id].name+' · '+reason;selected=aim=null;return paint();}
+      else if (aim===id && cards[id].instant) {Field.command(field,id);aim=null;playSfx('click');}
+      else if (cards[id].aim && selected!==null) {Field.command(field,id,selected);selected=aim=null;}
+      else if (cards[id].aim || cards[id].instant) {aim=aim===id?null:id;selected=null;return paint();}
+      else {Field.command(field,id);aim=null;}
+      saveStore();
+      paint();
+    }
+    function paintHand() {
+      if (!field.hand) return;
+      const held=over ? [] : field.hand;
+      const used=field.card && (over || cards[field.card.id].instant) ? field.card.id : null;
+      const face=id=>{
+        const on=field.card?.id===id, reason=Field.blocked(field,id);
+        const b=button('orderCard '+cards[id].kind,'',()=>{
+          play(id);
+          [...hand.children].find(c=>c.dataset.card===id)?.focus({preventScroll:true});
+        });
+        b.dataset.card=id;
+        b.classList.toggle('aiming',aim===id);
+        b.classList.toggle('shut',!on && Boolean(reason));
+        b.setAttribute('aria-pressed',on);
+        b.append(node('b','',cards[id].name),node('span','',aim===id ? (cards[id].aim?'Bir cepheye dokun.':'Oynamak için yeniden dokun. Geri alınmaz.') :
+          on && cards[id].aim ? map.lines[field.card.at].name+' cephesine verildi.' : cards[id].text));
+        return b;
+      };
+      hand.replaceChildren(...held.map(face));
+      if (used) hand.append(node('p','usedCard','Bu turun emri · '+cards[used].name));
+      hand.hidden=!hand.childElementCount;
+    }
     function paint() {
       const {lines,low,high}=outlook(field);
       const earned=score(field), points=over?field.history[field.round].points:low;
       const tiles=lines.map((line,i)=>{
         const land=map.lines[i], mist=!line.enemy;
         const tile=button('front','',()=>{
-          if (selected===null) selected=i;
+          if (aim && cards[aim].aim) {
+            Field.command(field,aim,i);
+            aim=null;
+            saveStore();
+          } else if (selected===null) selected=i;
           else if (selected===i) selected=null;
           else {
             [field.order[selected],field.order[i]]=[field.order[i],field.order[selected]];
@@ -225,6 +272,8 @@ const Table = (() => {
         });
         tile.disabled=over;
         tile.classList.toggle('selected',selected===i);
+        tile.classList.toggle('target',Boolean(aim && cards[aim].aim));
+        tile.classList.toggle('marked',field.card?.at===i);
         tile.style.setProperty('--n',i);
         tile.setAttribute('aria-pressed',selected===i);
         const power=mist && line.range[0]!==line.range[1] ? line.range.join('–') : mist ? line.range[0] : line.power;
@@ -237,22 +286,28 @@ const Table = (() => {
         const mine=counter(line.type,power,'blue');
         if (line.reserve) mine.append(node('i','','+'+line.reserve));
         tile.append(mist?fogged(line):counter(line.enemy,line.opposing,'red'),location,mine,
-          node('span','verdict '+(line.won===null?'open':line.won?'hold':'lost'),line.won===null?'? '+line.points+' puan':line.won?'✓ +'+line.points+' puan':'× 0 puan'));
+          node('span','verdict '+(line.won===null?'open':line.won?'hold':'lost'),line.left?'Bırakıldı':line.won===null?'? '+line.points+' puan':line.won?'✓ +'+line.points+' puan':'× 0 puan'));
         if (over) tile.classList.add(line.won?'taken':'given');
         return tile;
       });
       fronts.replaceChildren(...tiles);
+      paintHand();
+      nameRounds();
       track.replaceChildren(...Array.from({length:12},(_,i)=>node('i',i<earned?'filled':over?'':i<earned+low?'forecast':i<earned+high?'maybe':'')));
       const range=low===high?'+'+low:'+'+low+' ile +'+high+' arası';
       const caption=last ? (earned>=7?'Zafer':'Yenilgi')+(drill && earned>=7?' · '+medal(earned,field.veteran)+' madalya':'') :
         over ? 'Tur sonucu · +'+points+' puan' : 'Bu dizilişle '+range+' puan';
       const need=7-earned;
-      const hint=last ? (drill?'En iyi sonuç bu harita ve zorluk için kaydedildi.':mode==='daily'?'Bugünkü sonucun kaydedildi.':'Sefer skoruna +'+earned*10+' puan.') :
+      const hint=last ? (drill?'En iyi sonuç bu harita ve zorluk için kaydedildi.':mode==='daily'?'Bugünkü sonucun kaydedildi.':mode==='march'?(earned>=7?'Ödülünü seçebilirsin.':'Bir moral kaybettin.'):'Sefer skoruna +'+earned*10+' puan.') :
         over ? (need>0?'Zafer için '+need+' puan daha gerekiyor. ':'Zafer garanti. ')+(field.officer==='davout'?'':'Aynı yerde kalan birlikler 1 güç kaybeder.') :
+        note ? note :
+        aim ? cards[aim].name+' · '+(cards[aim].aim?'etkileyeceği cepheye dokun.':'hemen etki eder, geri alınmaz.') :
+        field.hand && !field.card && !store.meta.cardsPlayed?.length ? 'Haritanın altındaki emir kartlarından her tur birini oynayabilirsin. Düşman kartsız geçilemeyecek kadar güçlü.' :
         selected===null ? (fogOf(field)?'Sisli cephede iki birlikten biri var. ':'')+'Yer değiştirmek için iki mavi birliğe sırayla dokun.' :
         !reserves(field) || field.reserve!==null ? 'Yer değiştirmek için diğer mavi birliğe dokun.' :
         'Başka bir birlikle değiştir veya seçili cepheye yedek gönder.';
       status.replaceChildren(node('b','',caption),node('span','',hint));
+      note='';
       if (selected!==null) {
         const l=lines[selected];
         const parts=[corps[l.type].name+' '+field.base[l.type]];
@@ -261,6 +316,8 @@ const Table = (() => {
         if (l.command) parts.push(lead.name+' +1');
         if (l.fatigue) parts.push('yorgunluk −1');
         if (l.reserve) parts.push('yedek +'+l.reserve);
+        if (l.order) parts.push(cards[field.card.id].name+' '+(l.order<0?'−'+-l.order:'+'+l.order));
+        if (l.march) parts.push('yürüyüş +'+l.march);
         if (l.range && l.range[0]!==l.range[1]) parts.push('üstünlük varsa +3');
         status.append(node('small','',parts.join(' · ')+' = '+(l.range?l.range[0]===l.range[1]?l.range[0]:l.range.join('–'):l.power)));
       }
@@ -277,6 +334,8 @@ const Table = (() => {
         reserve.disabled=!stock && field.reserve===null;
         const send=button('btnPrimary','Emri ver',()=>{
           if (settled(field)) return;
+          const card=field.card?.id;
+          if (card) store.meta.cardsPlayed=[...new Set([...(store.meta.cardsPlayed||[]),card])];
           Field.resolve(field);
           if (drill && field.round===2) {
             const key=recordKey(field.map,field.veteran);
@@ -319,6 +378,8 @@ const Table = (() => {
           render();
           window.scrollTo(0,0);
         }));
+      } else if (mode==='march') {
+        orders.replaceChildren(button('btnPrimary','Yürüyüşe devam et ›',()=>March.finish(field)));
       } else {
         orders.replaceChildren(button('btnPrimary','Sefere devam et ›',()=>{
           const r=store.run;
@@ -342,7 +403,7 @@ const Table = (() => {
     const command=node('p','commander');
     if (lead) command.append(node('b','',lead.name),' '+lead.text);
     paint();
-    stage.replaceChildren(head,title,track,...(lead?[command]:[]),board,cycle,status,orders,history,guide,footer);
+    stage.replaceChildren(head,title,track,...(lead?[command]:[]),board,cycle,...(field.hand?[hand]:[]),status,orders,history,guide,footer);
     if (over) board.classList.add('settled');
     if (animate) board.classList.add('clash');
   }

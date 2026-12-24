@@ -481,7 +481,7 @@ const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(v)))
 const unitPower = u => u.inf * 3 + u.cav * 4.5 + u.art * 6;
 
 // Later enemies bring more strength, so the campaign keeps pace with a growing army.
-const PRESSURE = { toulon:3, italya:4, misir:4, austerlitz:6, rusya:6, leipzig:7, waterloo:7 };
+const PRESSURE = { toulon:6, italya:8, misir:9, austerlitz:10, rusya:11, leipzig:11, waterloo:12 };
 const HARD_BONUS = 1.25;
 
 // LifeQuest is only read here. Meeting today's goal there earns extra supplies in this game.
@@ -490,9 +490,25 @@ function questDay(date = new Date()) {
   if (d.getHours() < 4) d.setDate(d.getDate() - 1);
   return [d.getFullYear(),d.getMonth() + 1,d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
 }
-function disciplined() {
-  try { return JSON.parse(localStorage.getItem('lifequest.v1'))?.kept?.[questDay()] === true; } catch { return false; }
+function questKept() {
+  try { return JSON.parse(localStorage.getItem('lifequest.v1'))?.kept || {}; } catch { return {}; }
 }
+const disciplined = () => questKept()[questDay()] === true;
+
+// Every day with a met goal counts for good, so a missed day never takes a card away.
+function openCards() {
+  const meta = store.meta, before = meta.discipline || 0;
+  const days = Math.max(before,Object.values(questKept()).filter(v => v === true).length);
+  if (days > before) {
+    const fresh = Field.open(days).slice(Field.open(before).length);
+    meta.discipline = days;
+    saveStore(false);
+    if (fresh.length) showToast('Yeni emir kartı açıldı: ' + fresh.map(id => Field.cards[id].name).join(', '));
+  }
+  return Field.open(days);
+}
+const START_CARDS = 3;
+const openingDeck = (seed, size = START_CARDS) => Field.shuffled(Field.open(0),Field.random(seed + ':deste')).slice(0,size);
 
 const DEFAULT_META = () => ({
   drills: {},
@@ -524,11 +540,13 @@ function loadStore() {
       if (r && r.revision === 2) {
         Object.assign(r,{ hard:false, seed:newSeed(), staff:[], tired:null, lead:null, revision:3 });
       }
+      if (r && r.revision === 3) Object.assign(r,{ deck:openingDeck(r.seed,START_CARDS + r.wins), offer:null, revision:4 });
       if (r && !CHAPTERS[r.chapterIdx]?.steps[r.stepIdx]) raw.run = null;
       return {
         at: raw.at,
         drill: raw.drill || null,
         daily: raw.daily || null,
+        march: raw.march || null,
         meta: { ...DEFAULT_META(), ...(raw.meta || {}) },
         run: raw.run || null
       };
@@ -537,9 +555,11 @@ function loadStore() {
   return { meta: DEFAULT_META(), run: null };
 }
 
-function saveStore() {
+// played is false for housekeeping, so merely opening the game never makes this device's
+// campaign the one played last.
+function saveStore(played = true) {
   // Always newer than the save it replaces, even if another device's clock runs ahead.
-  store.at = Math.max(Date.now(),(store.at || 0) + 1);
+  if (played) store.at = Math.max(Date.now(),(store.at || 0) + 1);
   try { localStorage.setItem(SIM_KEY, JSON.stringify(store)); }
   catch { showToast('Sefer kaydedilemedi. Tarayıcının depolama alanını kontrol et.'); }
 }
@@ -611,16 +631,19 @@ function showToast(msg) {
 }
 
 function newRunState() {
+  const seed = newSeed();
   return {
-    revision: 3,
+    revision: 4,
     hard: Boolean(store.meta.hard),
-    seed: newSeed(),
+    seed,
+    deck: openingDeck(seed),
+    offer: null,
     staff: [],
     tired: null,
     lead: null,
     chapterIdx: 0,
     stepIdx: 0,
-    phase: 'step', // 'step' | 'field' | 'event' | 'camp' | 'result' | 'ending'
+    phase: 'step', // 'step' | 'field' | 'cards' | 'event' | 'camp' | 'result' | 'ending'
     rankIdx: 0,
     year: 1785,
     wins: 0,
@@ -764,6 +787,14 @@ function renderIntro() {
     $(id).onclick = () => { store.meta.hard = hard; saveStore(); renderIntro(); };
   }
   $('levelNote').textContent = store.meta.hard ? 'Yıldızlı cephede düşman +1 güç alır. Sefer skorun ×1,25.' : 'Yeni seferler için. Düşman dizilişi ve olaylar her seferde değişir.';
+  const shelf = openCards(), days = store.meta.discipline || 0, ids = Object.keys(Field.cards), next = ids.find(id => !shelf.includes(id));
+  $('cardProgress').textContent = shelf.length + ' / ' + ids.length;
+  $('cardNote').textContent = 'LifeQuest’te hedefini tuttuğun her gün yeni kartlara yaklaştırır. ' + (days ? days + ' disiplinli günün var. ' : 'Henüz disiplinli günün yok. ') +
+    (next ? 'Sıradaki kart ' + Field.cards[next].name + ', ' + Field.cards[next].days + '. günde açılır. ' : 'Bütün kartlar açık. ') + 'Kaçırdığın gün kart kaybettirmez.';
+  $('cardShelf').replaceChildren(...ids.map(id => cardFace(id,shelf.includes(id) ? '' : Field.cards[id].days + '. disiplinli günde açılır')));
+  const march = store.march && store.march.phase !== 'over' ? store.march : null, record = store.meta.marchBest || 0;
+  $('marchBtn').querySelector('small').textContent = march ? (march.stage + 1) + '. muharebe seni bekliyor' : 'Yenilene kadar ilerle';
+  $('marchBtn').querySelector('i').textContent = record ? 'Rekor ' + record : '';
   const today = store.meta.days[questDay()], watch = Daily.watch();
   $('dailyBtn').querySelector('small').textContent = today ? (today.score >= 7 ? 'Kazandın' : 'Kaybettin') + ' · ' + today.score + '/12' :
     store.daily?.date === questDay() ? 'Devam ediyor' : 'Bugün bir hakkın var';
@@ -887,9 +918,37 @@ function renderSidebar(r) {
 
 function advanceAfterResult() {
   const r = store.run;
-  const skip = r.pendingResult?.skipBattle;
+  const skip = r.pendingResult?.skipBattle, won = r.pendingResult?.battleOutcome === 'win';
   r.pendingResult = null;
   r.deltas = {};
+  if (won) {
+    r.offer = cardOffer(r.deck,r.seed + ':' + r.chapterIdx);
+    if (r.offer.length) {
+      r.phase = 'cards';
+      saveStore();
+      render();
+      return;
+    }
+  }
+  proceed(skip);
+}
+
+const cardOffer = (deck, seed, size = 3) => Field.shuffled(openCards().filter(id => !deck.includes(id)),Field.random(seed + ':kart')).slice(0,size);
+const cardChoice = id => ({ label:Field.cards[id].name, desc:Field.cards[id].text, card:id, kind:Field.cards[id].kind });
+
+function chooseCard(choice) {
+  const r = store.run;
+  if (r.phase !== 'cards') return;
+  playSfx('click');
+  applyEffects(choice.fx);
+  if (choice.card) r.deck.push(choice.card);
+  r.offer = null;
+  r.log.unshift({ year:r.year, text:choice.card ? choice.label + ' emri desteye girdi.' : 'Ganimet satıldı, hazine doldu.' });
+  proceed(false);
+}
+
+function proceed(skip) {
+  const r = store.run;
   const ch = CHAPTERS[r.chapterIdx];
   if (!skip && r.stepIdx + 1 < ch.steps.length) {
     r.stepIdx++;
@@ -1066,6 +1125,29 @@ function runBattle(battle, tactic, points = null) {
   render();
 }
 
+function deckList(deck) {
+  const box = document.createElement('details'), label = document.createElement('summary'), list = document.createElement('div');
+  box.className = 'deckList';
+  label.textContent = 'Desten · ' + deck.length + ' emir kartı';
+  list.className = 'cardShelf';
+  list.append(...deck.map(id => cardFace(id)));
+  box.append(label,list);
+  return box;
+}
+function cardFace(id, note = '') {
+  const card = Field.cards[id], face = document.createElement('div'), name = document.createElement('b'), text = document.createElement('span');
+  face.className = 'cardFace ' + card.kind + (note ? ' shut' : '');
+  name.textContent = card.name;
+  text.textContent = card.text;
+  face.append(name,text);
+  if (note) {
+    const sm = document.createElement('small');
+    sm.textContent = note;
+    face.append(sm);
+  }
+  return face;
+}
+
 // Recruiting pays off at fixed sizes, so say how far the next step is.
 function growth(r, type) {
   const step = type === 'inf' ? 7 : 3, have = r.units[type];
@@ -1201,6 +1283,14 @@ function renderStage(r) {
     return;
   }
 
+  if (r.phase === 'cards') {
+    renderChoices(card,{ badge:'Ganimet', year:r.year, title:'Destene Bir Emir Ekle',
+      text:'Her muharebede destenden ' + Field.HAND + ' kart çekersin ve her tur birini oynayabilirsin. Küçük bir deste, en iyi kartların daha sık gelmesi demektir.',
+      choices:[...r.offer.map(cardChoice),{ label:'Kart alma, ganimeti sat', desc:'Deste olduğu gibi kalır.', fx:{ treasury:8 } }] },'cards',chooseCard);
+    card.append(deckList(r.deck));
+    return;
+  }
+
   if (r.phase === 'event') {
     const event = currentEvent(r);
     return renderChoices(card,event,'event',chooseEvent);
@@ -1210,7 +1300,7 @@ function renderStage(r) {
     if (!r.campBonus && disciplined()) {
       r.campBonus = true;
       r.campMoves++;
-      saveStore();
+      saveStore(false);
     }
     const ch = CHAPTERS[r.chapterIdx];
     const head = document.createElement('div');
@@ -1365,7 +1455,8 @@ function renderStage(r) {
   command.textContent = 'Komutayı al · 3 tur';
   command.onclick = () => {
     if (r.phase !== 'step') return;
-    r.field = Field.begin(ch.id,r.hard,r,{ officer:lead, ...Field.deploy(ch.id,r.seed,PRESSURE[ch.id]) });
+    r.field = Field.begin(ch.id,r.hard,r,{ officer:lead, deck:Field.shuffled(r.deck,Field.random(r.seed + ':el:' + ch.id)),
+      ...Field.deploy(ch.id,r.seed,PRESSURE[ch.id]) });
     r.phase = 'field';
     saveStore();
     render();
@@ -1408,7 +1499,7 @@ function renderStage(r) {
     list.append(btn);
   }
   quick.append(label,list);
-  card.replaceChildren(head, title, text, vs, ...(r.staff.length ? [staff,lore] : []), command, guide, quick);
+  card.replaceChildren(head, title, text, vs, ...(r.staff.length ? [staff,lore] : []), command, guide, deckList(r.deck), quick);
 }
 
 function renderChoices(card, step, kind, choose) {
@@ -1435,7 +1526,7 @@ function renderChoices(card, step, kind, choose) {
   for (const c of step.choices) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'choiceBtn';
+    btn.className = 'choiceBtn' + (c.kind ? ' cardFace ' + c.kind : '');
     const chd = document.createElement('div');
     chd.className = 'choiceHead';
     const b = document.createElement('b');
@@ -1504,11 +1595,13 @@ function render() {
   const drill = location.hash === '#talim';
   const menu = location.hash === '#menu';
   const daily = location.hash === '#gunluk';
-  const field = drill ? store.drill : daily ? Daily.active() : !menu && store.run?.phase === 'field' ? store.run.field : null;
+  const march = location.hash === '#yuruyus';
+  const field = drill ? store.drill : daily ? Daily.active() : march ? March.active() : !menu && store.run?.phase === 'field' ? store.run.field : null;
   $('introScreen').hidden = $('gameScreen').hidden = $('restartTopBtn').hidden = true;
-  $('fieldScreen').hidden = $('drillScreen').hidden = $('dailyScreen').hidden = true;
-  if (field) return Table.render(field,drill ? 'drill' : daily ? 'daily' : 'run');
+  $('fieldScreen').hidden = $('drillScreen').hidden = $('dailyScreen').hidden = $('marchScreen').hidden = true;
+  if (field) return Table.render(field,drill ? 'drill' : daily ? 'daily' : march ? 'march' : 'run');
   if (daily) return Daily.lobby();
+  if (march) return March.lobby();
   if (drill) return Table.lobby();
   if (!store.run || menu) {
     renderIntro();
@@ -1565,5 +1658,7 @@ $('galleryClose').onclick = () => $('galleryModal').close();
 $('galleryModal').addEventListener('click', e => {
   if (e.target === $('galleryModal')) $('galleryModal').close();
 });
+// The shelves are long. They start open only where there is room beside them.
+if (matchMedia('(min-width:760px)').matches) document.querySelectorAll('.introSub details').forEach(box => { box.open = true; });
 
 render();
