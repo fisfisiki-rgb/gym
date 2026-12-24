@@ -628,3 +628,162 @@ dialog::backdrop { background: #050612cc; backdrop-filter: blur(4px); }
   .galleryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mapLabel { font-size: 10px; }
 }
+
+/* Karargâh ve sefer */
+.drillBtn,.textLink {color:var(--gold);font-weight:750}
+.textLink {font-size:13px;display:inline-flex;align-items:center;min-height:38px}
+.introRules {margin:0;color:#d1cfe4;font-size:14px;line-height:1.5}
+.introBody h1,.battleTitle h1,#drillTitle {font-family:Georgia,serif;font-weight:700}
+.introActions>* {padding-inline:15px}
+#introGalleryBtn {background:none;border-color:transparent}
+.introCard,.playGrid,.introBody,.introSub,.panel,.statusCol,.stageCard,.choiceBtn {min-width:0}
+.stageCard {scroll-margin-top:74px}
+.mapLabel {stroke:none;font-size:12px}
+#chapterRail {display:none}
+.requires {color:#ffd488}
+.quickOrders {border-top:1px solid var(--line)}
+.quickOrders summary,.fieldGuide summary {font-size:14px;color:#e6d9ba;font-weight:700;cursor:pointer;padding:12px 0}
+.leadBattle {width:100%}
+#drillScreen,#fieldScreen {
+  width:min(680px,100%);margin:20px auto 0;display:grid;gap:12px;
+  padding:22px;background:linear-gradient(145deg,#1e2542,#121627 72%);
+  border:1px solid #464e73;border-radius:21px;box-shadow:0 20px 50px #06070d70
+}
+#drillTitle,.battleTitle h1 {font-size:30px;line-height:1.15;margin:0}
+.drillModes {display:flex;gap:8px}
+.drillModes button {flex:1;background:#111627;border:1px solid #434d71;padding:10px;border-radius:11px;font-weight:700}
+.drillModes button[aria-pressed=true] {background:#3b3021;border-color:#d6ac52;color:#ffe7a5}
+#drillMaps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mapTile {position:relative;isolation:isolate;display:grid;gap:4px;text-align:left;padding:16px;border:1px solid #8b7143;border-radius:14px;overflow:hidden}
+.mapTile:hover {border-color:var(--gold)}
+.atlas,.mapTile::before {position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.mapTile::before {content:"";z-index:-1;background:linear-gradient(110deg,#0d1427 0%,#151626df 46%,#130f1e4d)}
+.mapTile b {font:700 23px Georgia,serif}
+.mapTile small,.mapTile em {font-size:13px;font-weight:750;color:var(--gold);font-style:normal}
+.mapTile em {margin-top:10px}
+.mapTile .earned {color:#99f8ce}
+.mapTile span {font-size:13px}
+.mapTile:last-child {grid-column:1/-1}
+.mapTile:last-child canvas {object-fit:cover}
+
+/* Muharebe masası */
+#fieldScreen {width:min(620px,100%);gap:10px}
+.battleTitle {display:flex;gap:8px;justify-content:space-between;align-items:center}
+.battleTitle b {font-size:15px;color:var(--gold)}
+.fieldTrack {display:flex;gap:4px;margin:2px 0 6px}
+.fieldTrack i {height:7px;flex:1;border:1px solid #495476;background:#0f1428;border-radius:3px}
+.fieldTrack i:nth-child(7) {outline:2px solid var(--gold);outline-offset:1px}
+.fieldTrack i.filled {background:#77edb6;border-color:var(--emerald)}
+.fieldTrack i.forecast {background:repeating-linear-gradient(120deg,#5b89d2 0 4px,#305696 4px 7px);border-color:#8bb8fd}
+.warBoard {position:relative;isolation:isolate;border-radius:15px;overflow:hidden;border:2px solid #c6a057;box-shadow:0 5px 18px #0006;background:#e5c08c}
+.warBoard::after {content:"";pointer-events:none;position:absolute;inset:5px;border:1px solid #5130059e;border-radius:9px}
+.fronts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.front {display:grid;justify-items:center;gap:12px;padding:17px 2px;min-width:0}
+.front:disabled {opacity:1}
+.front:focus-visible {outline-offset:-6px;outline-color:white}
+.front.selected {background:#ffe68942;box-shadow:inset 0 0 0 3px #ffea9d}
+.counter {
+  width:clamp(76px,22vw,110px);min-height:59px;display:grid;padding:6px 5px 5px;
+  grid-template-columns:1fr 1fr;justify-items:center;align-items:center;
+  border-radius:10px;border:2px solid #ffe3bb;position:relative;
+  box-shadow:0 3px 0 #572031,0 6px 10px #301a0f77,inset 0 0 0 2px #fff2;
+  background:linear-gradient(#b9454b,#6c1e2a);text-shadow:0 1px 2px #130e22
+}
+.counter.blue {background:linear-gradient(#396bb6,#162e66);box-shadow:0 3px 0 #0a204a,0 6px 10px #24140d80,inset 0 0 0 2px #ffffff25;transition:transform .16s}
+.front.selected .blue {outline:3px solid #ffdc66;outline-offset:2px;transform:translateY(-3px)}
+.counter svg {width:26px;height:23px;stroke:#fff2d4;stroke-width:2.5px}
+.counter b {font-size:23px;line-height:1.15}
+.counter small {grid-column:1/-1;font-size:12px;font-weight:700}
+.counter i {position:absolute;right:-6px;top:-10px;background:var(--gold);color:#443009;border-radius:20px;font-size:12px;font-style:normal;padding:3px 5px;text-shadow:none;font-weight:900}
+.location {display:grid;gap:1px;text-align:center;color:#301d0a;font-size:14px;background:#ffe5adf2;border:1px solid #805a25;border-radius:7px;padding:4px 7px;box-shadow:0 2px 4px #43200c38}
+.location small {font-size:12px;font-weight:650}
+.verdict {font-weight:800;border-radius:6px;font-size:12px;padding:4px 8px;box-shadow:0 1px 3px #321d12aa}
+.verdict.hold {background:#113c33;color:#a8ffcf}
+.verdict.lost {background:#4f2326;color:#ffdfd1}
+.battleStatus {display:grid;gap:4px;font-size:14px;color:#c8cbe2}
+.battleStatus b {font-size:17px;color:#fff1c2}
+.battleStatus small {color:#9fddff;font-size:13px}
+.orders {display:flex;gap:9px}
+.orders button {flex:1;min-width:0;padding-inline:6px}
+.fieldGuide {border-block:1px solid #383e61}
+.fieldGuide p {margin:0 0 12px;color:#d6dbed;line-height:1.6;font-size:14px}
+#fieldScreen>.stageBadgeRow small {color:#e5d4ac}
+@media (prefers-reduced-motion:no-preference) {
+  .settled .verdict {animation:seal .32s ease-out}
+  @keyframes seal {from {transform:scale(1.28);opacity:.4} to {transform:scale(1);opacity:1}}
+  .front:not(:disabled):hover .blue {transform:translateY(-3px)}
+}
+@media(max-width:780px) {
+  .mapSvg {display:none}
+  #chapterRail {display:flex;gap:4px;margin-top:3px}
+  #chapterRail i {height:5px;flex:1;border-radius:5px;background:#363b5c}
+  #chapterRail .done {background:var(--emerald)}
+  #chapterRail .now {background:var(--gold)}
+  .gameView,.playGrid,.statusCol {gap:9px}
+  .gameView {margin-top:10px}
+  .pillars {grid-template-columns:1fr 1fr;gap:6px 16px}
+  .portraitCard {grid-template-columns:auto 1fr;gap:9px}
+  .rankImgWrap {width:50px;height:50px}
+  .rankMeta small,.unitChip em,.armyHead {display:none}
+  .rankMeta b {font-size:15px}
+  .portraitTop {gap:8px}
+  .yearRow {border:0;padding:0;flex-wrap:wrap;justify-content:end;gap:2px 10px}
+  .pillars {grid-column:1/-1}
+  .armyBox {padding:7px}
+  .unitChip {display:flex;align-items:center;justify-content:center;gap:6px;padding:4px}
+  .unitChip b {font-size:13px}
+  .campGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .campBtn {padding:10px}
+  .introArt {width:min(100%,275px);aspect-ratio:1.65}
+  .introArt img {object-position:center 16%}
+  .introActions {justify-content:center}
+  .introBody p {font-size:14px}
+}
+@media(max-width:560px) {
+  .simToolbar {gap:6px;min-height:54px}
+  .drillBtn {width:auto;padding-inline:9px}
+  .introCard {margin-top:14px;gap:12px;padding:15px}
+  .introBody {gap:10px}
+  .introKicker {font-size:10px}
+  .introStats {gap:5px}
+  .miniStat {padding:8px 4px}
+  .introActions>* {min-height:42px;padding-inline:12px;font-size:14px}
+  .introActions .btnPrimary {width:100%}
+  .mapTop b {font-size:12px}
+  .mapTop small {font-size:11px}
+  .mapCard {padding:9px 12px}
+  .choiceHead {flex-wrap:wrap}
+  .choiceBtn {padding:12px}
+  .stageText {font-size:14px}
+  #drillScreen,#fieldScreen {padding:12px;gap:9px;margin-top:10px;border-radius:16px}
+  .mapTile {padding:12px}
+  .mapTile b {font-size:20px}
+  .mapTile span {font-size:12px}
+  .front {gap:10px;padding:14px 0}
+  .location {font-size:13px;padding:4px}
+  .location small,.verdict {font-size:11px}
+  .counter {min-height:54px}
+  .counter b {font-size:20px}
+  .battleTitle h1,#drillTitle {font-size:25px}
+  .battleStatus {font-size:13px}
+  #fieldScreen>.stageBadgeRow {gap:5px}
+  .textLink,#fieldScreen>.stageBadgeRow small {font-size:12px}
+}
+@media(max-width:380px) {
+  .simBrand {font-size:15px;gap:4px}
+  .simBrand .eagle {width:22px;height:24px}
+  .hdrBtn.iconOnly,.hdrBtn:not(.drillBtn) {width:31px}
+  .drillBtn {padding-inline:5px}
+  .location {font-size:12px}
+  .introStats .miniStat small {font-size:10px}
+  .fieldGuide summary {font-size:13px}
+  .campGrid {grid-template-columns:1fr}
+}
+.roundHistory {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.roundHistory div {display:flex;align-items:center;justify-content:space-between;gap:3px;padding:7px;border-radius:7px;color:#b6bbd6;background:#101324;font-size:12px}
+.roundHistory b {color:var(--emerald)}
+.roundHistory .current {background:#282d48;color:#ffe4a1}
+@media(max-width:460px) {
+  .roundHistory div {font-size:11px;padding:6px 4px;flex-wrap:wrap;justify-content:center}
+  .stageBadgeRow small {min-width:0}
+}

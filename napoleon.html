@@ -7,12 +7,13 @@
   <title>Napolyon: İmparatorluk Yolu</title>
   <link rel="icon" href="quest192.png">
   <link rel="apple-touch-icon" href="quest192.png">
-  <link rel="stylesheet" href="napoleon-sim.css?v=1">
+  <link rel="stylesheet" href="napoleon-sim.css?v=2">
 </head>
 <body>
   <header class="simHeader">
     <div class="wrap simToolbar">
-      <div class="simBrand"><span class="eagle" aria-hidden="true">♛</span>Napolyon <span>Simülatörü</span></div>
+      <a class="simBrand" href="#menu" aria-label="Napolyon ana menüsü"><span class="eagle" aria-hidden="true">♛</span>Napolyon</a>
+      <a href="#talim" class="hdrBtn drillBtn">Talim</a>
       <a href="quest.html" class="hdrBtn" title="LifeQuest" aria-label="LifeQuest’e dön">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
         <span>LifeQuest</span>
@@ -37,21 +38,22 @@
       <div class="introCard">
         <div class="introArt">
           <img src="napoleon/imparator.webp?v=33" width="512" height="512" alt="Napoleon Bonaparte portresi">
-          <span>1785 – 1815 · 8 Tarihsel Sefer</span>
+          <span>1785 – 1815</span>
         </div>
         <div class="introBody">
-          <span class="introKicker">Bağımsız Strateji &amp; Karar Oyunu</span>
+          <span class="introKicker">10 bölüm · 7 muharebe · 8 son</span>
           <h1>Napolyon: İmparatorluk Yolu</h1>
-          <p>Genç bir topçu teğmeni olarak başla; <strong>Ordu, Hazine, Halk ve İtibar</strong> dengesini yönet, piyade–süvari–topçu ordunu kur, Toulon’dan Austerlitz ve Waterloo’ya kadar kritik kararlar ver. Bu oyun LifeQuest’ten tamamen bağımsızdır ve kendi kaydını tutar.</p>
+          <p>Bir topçu teğmeninden imparatora uzanan otuz yıl. Fransa’yı yönet, ordunu kur ve üç cephede komutayı al.</p>
           <div class="introStats">
             <div class="miniStat"><small>En yüksek skor</small><b id="bestScore">0</b></div>
-            <div class="miniStat"><small>Açılan sonlar</small><b id="endingsCount">0 / 6</b></div>
+            <div class="miniStat"><small>Açılan sonlar</small><b id="endingsCount">0 / 8</b></div>
             <div class="miniStat"><small>En iyi rütbe</small><b id="bestRankName">—</b></div>
           </div>
           <div class="introActions">
             <button type="button" id="continueBtn" class="btnPrimary" hidden>Sefere Devam Et</button>
             <button type="button" id="startBtn" class="btnPrimary">Yeni Sefer Başlat</button>
-            <button type="button" id="introGalleryBtn" class="btnSecondary">13 Portreyi Gör</button>
+            <a href="#talim" class="btnSecondary">Talim Meydanı</a>
+            <button type="button" id="introGalleryBtn" class="btnSecondary">Rütbeler</button>
           </div>
         </div>
       </div>
@@ -63,16 +65,25 @@
         </div>
         <div class="panel">
           <h2>Oynanış Özeti</h2>
-          <p style="margin:0;color:var(--dim);font-size:14px;line-height:1.55">
-            • Her bölümde tarihsel kararlar vererek rütbe ve yıl atlarsın.<br>
-            • Kampta hazineyle <strong>Piyade, Süvari ve Topçu</strong> alabilir, orduyu dinlendirebilir veya vergi toplayabilirsin.<br>
-            • Büyük meydan muharebelerinde düşman dizilişine göre doğru taktiği seç; kazanma ihtimalini ordun, moralin ve seçtiğin taktik belirler.<br>
-            • Dört dengeden biri <strong>0</strong>’a düşerse imparatorluk çöker!
+          <p class="introRules">Kampta iki hamlen var. Ordu, hazine, halk ve itibarı sıfırın üstünde tut.<br><br>Muharebelerde üç turda 7 puan topla veya hızlı çözüm için bir taktik seç. Talim Meydanı’nda yedi haritayı da seferini etkilemeden deneyebilirsin.<br><br>Sefer ve talim bu tarayıcıda otomatik kaydedilir. Sol üstteki taçla menüye dön.
           </p>
         </div>
       </div>
     </section>
 
+    <section id="drillScreen" hidden aria-labelledby="drillTitle">
+      <div class="stageBadgeRow"><span class="stageType">Bağımsız muharebe</span><a class="textLink" href="#sefer" id="drillExit">Geri dön</a></div>
+      <h1 id="drillTitle">Talim Meydanı</h1>
+      <b id="drillProgress" class="stageYear"></b>
+      <p class="stageText">Üç turda 7 puan topla. Talim ordularında her birlik 5 güçle başlar. Sefer kaydın ayrı tutulur.</p>
+      <div class="drillModes">
+        <button id="drillNormal" aria-pressed="true">Subay</button>
+        <button id="drillVeteran" aria-pressed="false">Mareşal</button>
+      </div>
+      <p class="stageNote" id="drillGuide"></p>
+      <div id="drillMaps"></div>
+    </section>
+    <section id="fieldScreen" hidden aria-label="Muharebe alanı"></section>
     <!-- Aktif Oyun Ekranı -->
     <section id="gameScreen" class="gameView" hidden>
       <div class="mapCard" aria-label="Avrupa sefer haritası">
@@ -130,6 +141,8 @@
   </dialog>
 
   <div id="simToast" class="simToast" role="status"></div>
-  <script src="napoleon-sim.js?v=1"></script>
+  <script src="napoleon-field.js?v=2"></script>
+  <script src="napoleon-table.js?v=2"></script>
+  <script src="napoleon-sim.js?v=2"></script>
 </body>
 </html>

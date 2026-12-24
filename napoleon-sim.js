@@ -30,15 +30,17 @@ const PILLARS = [
 ];
 
 const ENDINGS = {
+  prague: { title:'Prag Barışı', desc:'Avusturya koalisyona katılmadı. Orta Avrupa’daki hâkimiyetinden vazgeçtin ve Fransa’nın sınırlarını anlaşmayla güvenceye aldın.' },
+  elba: { title:'Elba Prensi', desc:'İmparatorluk geride kaldı. Küçük adanda yeni yollar açtırdın, limanı büyüttün ve Avrupa’ya dönmek için gelen teklifleri geri çevirdin.' },
   supreme: { title: 'Avrupa’nın Hâkimi', desc: 'Waterloo’da koalisyon dağıldı. Üç renkli sancak Londra’dan Viyana’ya kadar dalgalanıyor; tarihin akışını yeniden yazdın!' },
   peace: { title: 'Altın Barış', desc: 'Sürekli savaş yerine akıllı diplomasi ve refahı seçtin. Fransa güçlü, hazine dolu ve halkın senin yanında.' },
   exile: { title: 'St. Helena Sürgünü', desc: 'Büyük Waterloo yenilgisi imparatorluğun sonunu getirdi. Uzak bir adada hatıraların ve efsanenle baş başa kaldın.' },
   winter: { title: 'Rusya Kışında Çöküş', desc: 'Soğuk ve ikmalsizlik Büyük Ordu’yu tüketti. Paris’e dönsen de Avrupa artık eski gücünden korkmuyor.' },
   revolt: { title: 'Halk İsyanı', desc: 'Ağır vergiler ve bitmeyen seferberlikler halkın sabrını taşırdı. Sokaklar barikatlarla doldu ve tahttan indirildin.' },
-  collapse: { title: 'İflas ve Darbe', desc: 'Boş hazine ya da sarsılan itibar rakiplerine fırsat verdi. Senato ve mareşallerin seni terk etti.' }
+  collapse: { title: 'İflas ve Darbe', desc: 'Ordunun, hazinenin veya itibarının çöküşü rakiplerine fırsat verdi. Senato ve mareşallerin seni terk etti.' }
 };
 
-// 8 chapters progressing from 1785 Brienne (Teğmen) to 1815 Waterloo (İmparator).
+// 10 chapters progressing from 1785 Brienne (Teğmen) to 1815 Waterloo (İmparator).
 // Each step in a chapter is either a 'decision' or a 'battle', with optional 'camp' afterwards.
 const CHAPTERS = [
   {
@@ -66,7 +68,7 @@ const CHAPTERS = [
             result: 'Siyasi sezgilerin erken gelişti; kulislerde adını bilenlerin sayısı hızla arttı.'
           },
           {
-            label: 'Askerlerle omuz omuza eğit',
+            label: 'Askerlerle birlikte talim yap',
             desc: 'Sıradan erlerle aynı disiplini paylaş.',
             fx: { people: 10, army: 6, treasury: -5 },
             units: { inf: 2 },
@@ -365,7 +367,7 @@ const CHAPTERS = [
     ]
   },
   {
-    id: 'waterloo', name: 'Waterloo', year: 1812, title: '1812–1815 · Kader Seferi', rankMin: 12, camp: true,
+    id: 'rusya', name: 'Rusya', year: 1812, title: '1812 · Rusya Seferi', rankMin: 12, camp: true,
     steps: [
       {
         type: 'decision',
@@ -374,20 +376,83 @@ const CHAPTERS = [
         text: 'Çar I. Aleksandr ticaret yasağını deldi. Moskova’ya kadar yürüyecek misin, yoksa kışı bekleyip diplomasi mi yapacaksın?',
         choices: [
           {
-            label: 'Sınırda dur ve güçlü barış masası kur',
-            desc: 'Orduyu kıştan koru, diplomasiyi zorla.',
+            label: 'Sınırda dur ve müzakere et', skipBattle:true,
+            desc: 'Borodino’yu atla ve askerlerini Leipzig’e sakla.',
             fx: { people: 14, army: 6, treasury: 10, prestige: -8 },
             rankTo: 12,
-            result: 'Askerlerin soğukta donmaktan kurtuldu; İngiltere’ye karşı büyük son hesaplaşmaya diri çıkıyorsun!'
+            result: 'Askerlerin soğukta donmaktan kurtuldu; Almanya’ya doğru ilerliyorsun.'
           },
           {
-            label: 'Moskova’ya yürü! (Büyük Kumar)',
-            desc: 'Kazanırsan mutlak prestij, kaybedersen kış felaketi.',
+            label: 'Moskova’ya yürü',
+            desc: 'Ek zafer fırsatı. Yenilgiden sonra Ordu 30 veya altına düşerse kışta sefer biter.',
             fx: { prestige: 18, army: -22, treasury: -12, people: -8 },
             units: { inf: -2, cav: -1 },
             rankTo: 12,
-            result: 'Moskova yandı, Rus kışı Büyük Ordu’yu ağır yaraladı. Hayatta kalan gazilerle Avrupa’ya döndün.'
+            result: 'Uzayan ikmal hattı Büyük Ordu’yu yıprattı. Kutuzov’un kuvvetlerini Borodino’da yakaladın.'
           }
+        ]
+      },
+      {
+        type: 'battle', year: 1812, title: 'Borodino Muharebesi',
+        enemyName: 'Kutuzov’un Batı Ordusu', terrain: 'Orman ve Büyük Tabya',
+        enemyPower: 126, enemyDesc: 'Piyade 14 · Süvari 5 · Topçu 8',
+        winRank: 12, loseRank: 12,
+        text: 'Moskova yolunu Büyük Tabya kapatıyor. Solunda sık bir orman, sağında dar bir geçit var. Yedeklerini nerede kullanacaksın?',
+        tactics: [
+          { id:'redoubt', label:'Büyük Tabya’yı kuşat', desc:'Topçularla yolu açıp piyadeyi ilerlet.', bonus:u=>u.art*4+u.inf*2+6, loot:{ prestige:18, treasury:14, army:6 } },
+          { id:'crossing', label:'Koloça’yı geç', desc:'Süvariyle geçidi tut ve ikmal yolunu güvenceye al.', bonus:u=>u.cav*6+u.inf*1.5+4, loot:{ army:14, people:8, treasury:8 } }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'leipzig', name: 'Leipzig', year: 1813, title: '1813 · Almanya Seferi', rankMin: 12, camp: true,
+    steps: [
+      {
+        type: 'decision', year: 1813, title: 'Prag’da Son Görüşme',
+        text: 'Metternich arabuluculuk teklif ediyor. Bir anlaşma için hem Paris’in desteğine hem de dolu bir hazineye ihtiyacın var. Masadan kalkarsan Leipzig seni bekliyor.',
+        choices: [
+          {
+            label: 'Avusturya’nın şartlarını kabul et', desc:'Ren’in doğusundan çekil ve savaşı burada bitir.',
+            requires:{people:65,prestige:75,treasury:35}, ending:'prague',
+            fx:{treasury:-20, people:14, army:8, prestige:-15},
+            result:'Prag’da mühürler basıldı. Askerler Ren’i batıya doğru geçiyor.'
+          },
+          {
+            label:'Nehir geçişlerini tahkim et', desc:'Köprülere mühendis ve topçu gönder.',
+            fx:{treasury:-12,army:8}, units:{art:1,inf:1},
+            result:'Elster üzerindeki geçişler koruma altında. Topçular mevzilerine yerleşti.'
+          },
+          {
+            label:'Saksonya’da gönüllü topla', desc:'Halkın desteğini yeni süvari birliklerine dönüştür.',
+            fx:{people:-10,treasury:8,prestige:4}, units:{cav:2},
+            result:'Süvarilerin çevre yollarda keşfe çıktı. Koalisyon üç yönden yaklaşıyor.'
+          }
+        ]
+      },
+      {
+        type:'battle', year:1813, title:'Leipzig Muharebesi',
+        enemyName:'Altıncı Koalisyon', terrain:'Elster Nehri ve köprüler',
+        enemyPower:139, enemyDesc:'Piyade 18 · Süvari 8 · Topçu 7',
+        winRank:12, loseRank:12,
+        text:'Sağ kanadındaki köprü, ordunun tek geri çekilme yolu. Köyü savunurken bağlantını açık tutmalısın.',
+        tactics:[
+          { id:'village', label:'Köyü savun', desc:'Piyadeyi binalara yerleştir, köprüyü top ateşiyle koru.', bonus:u=>u.inf*2.5+u.art*4+4, loot:{army:12,prestige:12,treasury:15} },
+          { id:'plain', label:'Ovaya çık', desc:'Süvariyle kuşatma tamamlanmadan çemberi yar.', bonus:u=>u.cav*6+u.art*2+9, loot:{army:8,treasury:20,people:10} }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'waterloo', name: 'Waterloo', year:1814, title: '1814–1815 · Son Sefer', rankMin:12, camp:false,
+    steps: [
+      {
+        type:'decision', year:1814, title:'Fontainebleau’da Bir Gece',
+        text:'Koalisyon Paris kapılarına dayandı. Mareşaller son bir karar bekliyor. Elba’da küçük bir prenslik mi, yoksa taht için bir şans daha mı?',
+        choices:[
+          { label:'Tahttan çekil ve Elba’da kal', desc:'Burada seferi bitir. Askerler evlerine dönecek.', ending:'elba', fx:{people:16,prestige:-12}, result:'İmzanı attın. Muhafızların avluda son kez seni selamlıyor.' },
+          { label:'Elba’dan dön ve orduyu topla', desc:'1815’te yeniden sahaya çık. Son durak Waterloo.', fx:{army:10,treasury:-8}, units:{inf:2}, result:'Yüz Gün başladı. Alaylar birer birer sancağının altında toplanıyor.' },
+          { label:'Savaş öncesi destek ara', desc:'Halkın desteğini ve hazineyi güçlendir, cephede daha az askerle yetin.', fx:{treasury:12,people:10,army:-8}, result:'Paris dönüşünü destekliyor. Wellington’a bir elçi yollama fırsatın doğdu.' }
         ]
       },
       {
@@ -416,6 +481,7 @@ const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(v)))
 const unitPower = u => u.inf * 3 + u.cav * 4.5 + u.art * 6;
 
 const DEFAULT_META = () => ({
+  drills: {},
   bestScore: 0,
   bestRankIdx: 0,
   unlockedRanks: [0],
@@ -428,7 +494,18 @@ function loadStore() {
   try {
     const raw = JSON.parse(localStorage.getItem(SIM_KEY) || 'null');
     if (raw && typeof raw === 'object') {
+      // V1 combined Russia and Waterloo in chapter 8. Never replay an
+      // encounter or charge a second decision on an existing save.
+      const r = raw.run;
+      if (r && !r.revision) {
+        if (r.chapterIdx === 7 && r.stepIdx === 1) r.chapterIdx = 9;
+        if (r.chapterIdx === 7 && r.phase === 'result' && r.pendingResult?.title?.startsWith('Sınırda')) {
+          r.pendingResult.skipBattle = true;
+        }
+        r.revision = 2;
+      }
       return {
+        drill: raw.drill || null,
         meta: { ...DEFAULT_META(), ...(raw.meta || {}) },
         run: raw.run || null
       };
@@ -438,7 +515,8 @@ function loadStore() {
 }
 
 function saveStore() {
-  try { localStorage.setItem(SIM_KEY, JSON.stringify(store)); } catch {}
+  try { localStorage.setItem(SIM_KEY, JSON.stringify(store)); }
+  catch { showToast('Sefer kaydedilemedi. Tarayıcının depolama alanını kontrol et.'); }
 }
 
 let store = loadStore();
@@ -509,9 +587,10 @@ function showToast(msg) {
 
 function newRunState() {
   return {
+    revision: 2,
     chapterIdx: 0,
     stepIdx: 0,
-    phase: 'step', // 'step' | 'camp' | 'result' | 'ending'
+    phase: 'step', // 'step' | 'field' | 'camp' | 'result' | 'ending'
     rankIdx: 0,
     year: 1785,
     wins: 0,
@@ -552,12 +631,12 @@ function applyEffects(fx = {}, unitDelta = {}) {
 function computeScore(r) {
   const pSum = r.pillars.army + r.pillars.treasury + r.pillars.people + r.pillars.prestige;
   const uPts = Math.round(unitPower(r.units) * 2.5);
-  return Math.max(0, Math.round(pSum * 3 + uPts + r.wins * 120 + r.rankIdx * 75));
+  return Math.max(0, Math.round(pSum * 3 + uPts + r.wins * 120 + r.rankIdx * 75 + (r.commandPoints || 0)));
 }
 
 function checkCollapse() {
   const r = store.run;
-  if (r.pillars.army <= 0) return 'winter';
+  if (r.pillars.army <= 0) return CHAPTERS[r.chapterIdx].id === 'rusya' ? 'winter' : 'collapse';
   if (r.pillars.people <= 0) return 'revolt';
   if (r.pillars.treasury <= 0 || r.pillars.prestige <= 0) return 'collapse';
   return null;
@@ -567,12 +646,12 @@ function finishGame(endingId, note) {
   const r = store.run;
   r.endingId = endingId;
   r.phase = 'ending';
-  r.score = computeScore(r) + (endingId === 'supreme' ? 500 : endingId === 'peace' ? 350 : 0);
+  r.score = computeScore(r) + (endingId === 'supreme' ? 500 : ['peace','prague'].includes(endingId) ? 350 : 0);
   if (note) r.log.unshift({ year: r.year, text: note });
   if (!store.meta.endings.includes(endingId)) store.meta.endings.push(endingId);
   if (r.score > store.meta.bestScore) store.meta.bestScore = r.score;
   store.meta.runs = (store.meta.runs || 0) + 1;
-  playSfx(endingId === 'supreme' || endingId === 'peace' ? 'fanfare' : 'cannon');
+  playSfx(endingId === 'supreme' || ['peace','prague'].includes(endingId) ? 'fanfare' : 'cannon');
   saveStore();
   render();
 }
@@ -613,7 +692,8 @@ function renderIntro() {
   $('introScreen').hidden = false;
   $('gameScreen').hidden = true;
   $('restartTopBtn').hidden = true;
-  $('continueBtn').hidden = !store.run || store.run.phase === 'ending';
+  $('continueBtn').hidden = !store.run;
+  $('continueBtn').textContent = store.run?.phase === 'ending' ? 'Sonucu Gör' : 'Sefere Devam Et';
   $('bestScore').textContent = String(store.meta.bestScore || 0);
   $('endingsCount').textContent = store.meta.endings.length + ' / ' + Object.keys(ENDINGS).length;
   $('bestRankName').textContent = SIM_RANKS[store.meta.bestRankIdx]?.name || 'Teğmen';
@@ -670,6 +750,18 @@ function renderMap(r) {
     kids.push(t);
   }
   svg.replaceChildren(...kids);
+  let rail = $('chapterRail');
+  if (!rail) {
+    rail = document.createElement('div');
+    rail.id = 'chapterRail';
+    rail.setAttribute('aria-hidden','true');
+    svg.after(rail);
+  }
+  rail.replaceChildren(...nodes.map(n=>{
+    const dot = document.createElement('i');
+    dot.className = n.state;
+    return dot;
+  }));
   const ch = CHAPTERS[Math.min(r.chapterIdx, CHAPTERS.length - 1)];
   $('chapterHeading').textContent = ch.title;
   $('progressText').textContent = r.phase === 'ending' ? 'Sefer Tamamlandı' : 'Bölüm ' + (r.chapterIdx + 1) + ' / ' + CHAPTERS.length;
@@ -685,7 +777,7 @@ function renderSidebar(r) {
   $('simRankStep').textContent = 'Rütbe ' + (r.rankIdx + 1) + ' / ' + SIM_RANKS.length;
   $('simYear').textContent = String(r.year);
   $('simWins').textContent = String(r.wins);
-  $('simScore').textContent = String(computeScore(r));
+  $('simScore').textContent = String(r.phase === 'ending' ? r.score : computeScore(r));
 
   $('pillars').replaceChildren(...PILLARS.map(p => {
     const val = r.pillars[p.key];
@@ -722,7 +814,7 @@ function renderSidebar(r) {
   $('armyPower').textContent = 'Güç: ' + Math.round(unitPower(r.units));
 
   $('logCount').textContent = r.log.length + ' kayıt';
-  $('logList').replaceChildren(...r.log.slice(0, 24).map(item => {
+  $('logList').replaceChildren(...r.log.map(item => {
     const row = document.createElement('div');
     row.className = 'logItem';
     const yr = document.createElement('small');
@@ -736,10 +828,11 @@ function renderSidebar(r) {
 
 function advanceAfterResult() {
   const r = store.run;
+  const skip = r.pendingResult?.skipBattle;
   r.pendingResult = null;
   r.deltas = {};
   const ch = CHAPTERS[r.chapterIdx];
-  if (r.stepIdx + 1 < ch.steps.length) {
+  if (!skip && r.stepIdx + 1 < ch.steps.length) {
     r.stepIdx++;
     r.phase = 'step';
   } else if (ch.camp && r.chapterIdx < CHAPTERS.length - 1) {
@@ -758,8 +851,13 @@ function advanceAfterResult() {
   render();
 }
 
+function available(choice, r) {
+  return Object.entries(choice.requires || {}).every(([key, minimum]) => r.pillars[key] >= minimum);
+}
+
 function chooseDecision(choice) {
   const r = store.run;
+  if (r.phase !== 'step' || !available(choice,r)) return;
   playSfx('click');
   const prevRank = r.rankIdx;
   applyEffects(choice.fx, choice.units);
@@ -773,7 +871,9 @@ function chooseDecision(choice) {
     finishGame(collapsed, choice.result);
     return;
   }
+  if (choice.ending) return finishGame(choice.ending);
   r.pendingResult = {
+    skipBattle:choice.skipBattle,
     type: 'Karar Sonucu',
     title: choice.label,
     text: choice.result,
@@ -787,12 +887,16 @@ function chooseDecision(choice) {
   render();
 }
 
-function runBattle(battle, tactic) {
+function runBattle(battle, tactic, points = null) {
   const r = store.run;
+  const manual = points !== null;
+  if (r.phase !== (manual ? 'field' : 'step')) return;
+  delete r.field;
   playSfx('cannon');
-  const chance = calcWinChance(battle, tactic);
-  const roll = Math.random() * 100;
-  const won = roll < chance;
+  const chance = manual ? null : calcWinChance(battle, tactic);
+  const won = manual ? points >= 7 : Math.random() * 100 < chance;
+  const report = manual ? points + '/12 saha puanı · +' + points * 10 + ' sefer puanı' : '%' + chance + ' başarı ihtimali';
+  if (manual) r.commandPoints = (r.commandPoints || 0) + points * 10;
   const prevRank = r.rankIdx;
 
   // Diplomatic peace ending branch at Waterloo
@@ -812,7 +916,7 @@ function runBattle(battle, tactic) {
       r.rankIdx = battle.winRank;
       unlockRank(r.rankIdx);
     }
-    text = tactic.label + ' mükemmel işledi! (' + chance + '% şansla zafer). Düşman hattı dağıldı, ganimet ve şan kazandın.';
+    text = report + '. Düşman hattı dağıldı ve ikmal yolları açıldı.';
   } else {
     fx = { army: -14, prestige: -12, people: -8, treasury: -6 };
     units = { inf: r.units.inf > 1 ? -1 : 0 };
@@ -820,22 +924,25 @@ function runBattle(battle, tactic) {
       r.rankIdx = battle.loseRank;
       unlockRank(r.rankIdx);
     }
-    text = tactic.label + ' beklenen sonucu vermedi (' + chance + '% şans). Ağır kayıplar vererek geri çekildin.';
+    text = report + '. Hatlarını koruyamadın ve geri çekilmek zorunda kaldın.';
   }
 
   applyEffects(fx, units);
-  r.log.unshift({ year: battle.year, text: battle.title + ': ' + (won ? 'Zafer!' : 'Yenilgi.') + ' (' + tactic.label + ')' });
+  r.log.unshift({ year: battle.year, text: battle.title + ': ' + (won ? 'Zafer!' : 'Yenilgi.') + ' (' + tactic.label + ') · ' + report });
 
   if (battle.finalBattle) {
     if (won) {
       finishGame('supreme', 'Waterloo’da tarihi zafer kazanıldı!');
     } else {
-      finishGame(r.pillars.army <= 25 ? 'winter' : 'exile', 'Waterloo’da yenilgiyle sürgüne gönderildin.');
+      finishGame('exile', 'Waterloo’da yenilgiyle sürgüne gönderildin.');
     }
     return;
   }
 
   const collapsed = checkCollapse();
+  if (!won && CHAPTERS[r.chapterIdx].id==='rusya' && r.pillars.army <= 30) {
+    return finishGame('winter','Borodino’dan çekilirken kış bastırdı.');
+  }
   if (collapsed) {
     finishGame(collapsed, text);
     return;
@@ -857,6 +964,7 @@ function runBattle(battle, tactic) {
 
 function renderStage(r) {
   const card = $('stageCard');
+  if (card.getBoundingClientRect().top < 50) card.scrollIntoView({block:'start'});
   card.classList.remove('battleFlash');
 
   if (r.phase === 'ending') {
@@ -1058,7 +1166,6 @@ function renderStage(r) {
   // Active Step: Decision or Battle
   const ch = CHAPTERS[r.chapterIdx];
   const step = ch.steps[r.stepIdx];
-  r.year = step.year || ch.year;
 
   if (step.type === 'decision') {
     const head = document.createElement('div');
@@ -1101,6 +1208,13 @@ function renderStage(r) {
       tags.className = 'effectTags';
       tags.append(...renderEffectTags(c.fx, c.units));
       btn.append(chd, desc, tags);
+      if (c.requires) {
+        btn.disabled = !available(c,r);
+        const req = document.createElement('small');
+        req.className = 'requires';
+        req.textContent = 'Gerekli minimum · ' + PILLARS.filter(p=>c.requires[p.key]).map(p=>p.label+' '+c.requires[p.key]).join(' · ');
+        btn.append(req);
+      }
       btn.onclick = () => chooseDecision(c);
       list.append(btn);
     }
@@ -1144,6 +1258,24 @@ function renderStage(r) {
   right.append(rb, rs);
   vs.append(left, mid, right);
 
+  const command = document.createElement('button');
+  command.className = 'btnPrimary leadBattle';
+  command.textContent = 'Komutayı al · 3 tur';
+  command.onclick = () => {
+    if (r.phase !== 'step') return;
+    r.field = Field.begin(ch.id,false,r);
+    r.phase = 'field';
+    saveStore();
+    render();
+    window.scrollTo(0,0);
+  };
+  const guide = document.createElement('p');
+  guide.className = 'choiceDesc';
+  guide.textContent = '7 saha puanıyla kesin zafer. Her saha puanı sefer skoruna 10 puan ekler.';
+  const quick = document.createElement('details');
+  quick.className = 'quickOrders';
+  const label = document.createElement('summary');
+  label.textContent = step.finalBattle ? 'Hızlı çözüm ve barış teklifi' : 'Hızlı çözüm · Şansa bağlı taktikler';
   const list = document.createElement('div');
   list.className = 'choicesList';
   for (const t of step.tactics) {
@@ -1173,7 +1305,8 @@ function renderStage(r) {
     btn.onclick = () => runBattle(step, t);
     list.append(btn);
   }
-  card.replaceChildren(head, title, text, vs, list);
+  quick.append(label,list);
+  card.replaceChildren(head, title, text, vs, command, guide, quick);
 }
 
 function renderGallery() {
@@ -1198,25 +1331,35 @@ function renderGallery() {
 function renderSound() {
   const on = Boolean(store.meta.sound);
   $('soundBtn').setAttribute('aria-pressed', String(on));
-  $('soundIconOn').hidden = !on;
-  $('soundIconOff').hidden = on;
+  $('soundIconOn').toggleAttribute('hidden', !on);
+  $('soundIconOff').toggleAttribute('hidden', on);
 }
 
 function render() {
   renderSound();
-  if (!store.run) {
+  const drill = location.hash === '#talim';
+  const menu = location.hash === '#menu';
+  const field = drill ? store.drill : !menu && store.run?.phase === 'field' ? store.run.field : null;
+  $('introScreen').hidden = $('gameScreen').hidden = $('restartTopBtn').hidden = true;
+  $('fieldScreen').hidden = $('drillScreen').hidden = true;
+  if (field) return Table.render(field,drill);
+  if (drill) return Table.lobby();
+  if (!store.run || menu) {
     renderIntro();
     return;
   }
-  $('introScreen').hidden = true;
   $('gameScreen').hidden = false;
   $('restartTopBtn').hidden = false;
+  const r = store.run;
+  if (r.phase === 'step') r.year = CHAPTERS[r.chapterIdx].steps[r.stepIdx].year;
   renderMap(store.run);
   renderSidebar(store.run);
   renderStage(store.run);
 }
 
 function startNewRun() {
+  if (store.run && store.run.phase !== 'ending' && !confirm('Mevcut seferin yerine 1785’ten yeni bir sefer başlatılsın mı?')) return;
+  if (location.hash) history.replaceState(null,'','#sefer');
   playSfx('click');
   store.run = newRunState();
   unlockRank(0);
@@ -1226,15 +1369,14 @@ function startNewRun() {
 }
 
 $('startBtn').onclick = startNewRun;
-$('continueBtn').onclick = () => {
-  playSfx('click');
+$('continueBtn').onclick = () => { location.hash = 'sefer'; };
+$('restartTopBtn').onclick = startNewRun;
+window.addEventListener('storage', event => {
+  if (event.key !== SIM_KEY && event.key !== null) return;
+  store = loadStore();
   render();
-};
-$('restartTopBtn').onclick = () => {
-  if (confirm('Mevcut seferi bırakıp 1785’ten yeni bir sefer başlatmak istiyor musun?')) {
-    startNewRun();
-  }
-};
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
 $('soundBtn').onclick = () => {
   store.meta.sound = !store.meta.sound;
   saveStore();

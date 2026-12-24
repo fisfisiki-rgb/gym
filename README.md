@@ -19,6 +19,18 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
+## Napolyon · İmparatorluk Yolu
+
+[Seferi aç](https://fisfisiki-rgb.github.io/gym/napoleon.html) veya [Talim Meydanı’nda](https://fisfisiki-rgb.github.io/gym/napoleon.html#talim) doğrudan bir muharebe seç. Oyun 1785–1815 döneminden esinlenen 10 bölüm, 7 muharebe ve 8 farklı son içerir. Kararların tarihin akışını değiştirebilir. Sol üstteki taç ana menüyü açar.
+
+- **Seferde** ordu, hazine, halk ve itibarı yönet. Kampta iki hamlen var. Piyade, süvari ve topçu sayılarını sırasıyla 7, 3 ve 3'e çıkarmak o sınıfın saha gücünü 1 artırır. Ordu 25’in altına düşerse bütün birlikler 1 güç kaybeder.
+- **Komutayı al** ile üç tur oyna. İki mavi birliğe sırayla dokunarak yerlerini değiştir. Kırmızı rakibin gücüne ulaşmak cepheyi almaya yeter. Piyade süvariye, süvari topçuya, topçu piyadeye karşı 3 güç kazanır. Uygun arazi 2 güç kazandırır. Aynı cephede kalan birlik sonraki turda 1 güç kaybeder.
+- Bir cephe seçip **Yedek +3** ile destek gönder. Emri verene kadar yedeği geri çekebilirsin. Yedeği muharebe başına bir kez kullanabilirsin. Yıldızlı cephe 2, diğerleri 1 puan verir. Her saha puanı sefer skoruna 10 puan ekler. 12 üzerinden en az 7 saha puanı kazanırsan muharebe senin. **Hızlı çözüm** önceki olasılık temelli taktikleri ve Waterloo’daki barış seçeneğini korur.
+- **Talimde** her birliğin temel gücü 5. Mareşal seviyesinde düşman yıldızlı cephede 1 ek güç alır. Her harita ve zorluk için en yüksek puanın ve madalyan saklanır.
+- Sefer ve talim bu tarayıcıda `napoleon.sim.v1` içinde ayrı tutulur. LifeQuest ilerlemesini etkilemez ve LifeQuest bulut yedeğine girmez. Eski Waterloo kayıtları doğrudan son muharebeden devam eder.
+
+Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır.
+
 ## Odak Kampı
 
 [Odak](https://fisfisiki-rgb.github.io/gym/quest.html#odak) sekmesinde bugünkü bir ana görevi veya **Serbest odak** seç. 5, 15, 25 ya da 45 dakikalık seans başlatabilirsin. Seçtiğin görevin sayacı, alt görevleri ve tamamlanma kutusu kampta da çalışır. Sürenin bitmesi kendiliğinden görev tamamlamaz. En az 5 dakikalık seansı kaydettiğinde XP ve altın alırsın. Seans sürerken ekran açık kalır, süre dolunca ses çalar.
