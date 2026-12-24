@@ -15,11 +15,13 @@ const SHELL = [
   './character.js?v=39',
   './napoleon-save.js?v=40',
   './cloud.js?v=39',
-  './alerts.js?v=39',
+  './alerts.js?v=41',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'
 ];
+// The game has its own page and versions. Its files are read from the page itself.
+const GAME = 'napoleon.html';
 
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
@@ -42,7 +44,7 @@ self.addEventListener('install',event=>{
       await Promise.allSettled(SHELL.map(url=>
         url==='./quest.html'
           ? cache.add(new Request(url,{cache:'no-cache'}))
-          : cache.add(url)));
+          : cache.add(url)).concat(fetch('./'+GAME,{cache:'no-cache'}).then(res=>res.ok && keep(null,res,GAME))));
     } catch { /* Push notifications must still install if shell caching fails. */ }
     await self.skipWaiting();
   })());
@@ -53,7 +55,7 @@ self.addEventListener('activate',event=>{
     try {
       // An update over a bad connection can miss files. Until all are here, the older copy stays.
       const cache = await caches.open(APP_CACHE);
-      const files = await Promise.all(SHELL.map(url=>cache.match(url)));
+      const files = await Promise.all([...SHELL,'./'+GAME].map(url=>cache.match(url)));
       if (files.every(Boolean)) await Promise.all((await appCaches()).filter(name=>name!==APP_CACHE).map(name=>caches.delete(name)));
     } catch { /* Ignore cache cleanup failures. */ }
     await self.clients.claim();
@@ -81,38 +83,45 @@ async function stored(req,ignoreSearch) {
   return null;
 }
 // A page is kept only together with the files it names, so a stalled start never mixes versions.
-async function keep(req,res,isHtml) {
+async function keep(req,res,page) {
   const cache = await caches.open(APP_CACHE);
-  if (isHtml) {
-    const files = [...(await res.clone().text()).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)\?v=\d+)"/g)].map(m=>'./'+m[1]);
-    await Promise.all(files.map(async file=>await cache.match(file) || cache.add(file)));
+  const list = (text,pattern) => [...text.matchAll(pattern)].map(m=>'./'+m[1]);
+  const add = async file => await cache.match(file) || cache.add(file);
+  if (page) {
+    const html = await res.clone().text(), files = list(html,/(?:src|href)="([\w-]+\.(?:js|css)\?v=\d+)"/g);
+    await Promise.all(files.map(add));
+    // Pictures are welcome but the page works without them.
+    const pictures = list(html,/src="([\w/-]+\.webp\?v=\d+)"/g);
+    for (const file of files.filter(name=>name.includes('.css')))
+      pictures.push(...list(await (await cache.match(file)).text(),/url\('([\w/-]+\.svg\?v=\d+)'\)/g));
+    await Promise.allSettled(pictures.map(add));
   }
-  await cache.put(isHtml ? './quest.html' : req,res);
+  await cache.put(page ? './'+page : req,res);
 }
-async function download(event,isHtml) {
+async function download(event,page) {
   const req = event.request, stop = new AbortController();
   const timer = setTimeout(()=>stop.abort(),60000);
   try {
-    const res = await (isHtml
+    const res = await (page
       ? fetch(req.url,{cache:'no-cache',credentials:'same-origin',signal:stop.signal})
       : fetch(req,{signal:stop.signal}));
     // The connection can also stall halfway through a file.
     await res.clone().arrayBuffer();
-    if (res.ok && res.type==='basic') event.waitUntil(keep(req,res.clone(),isHtml).catch(()=>{}));
+    if (res.ok && res.type==='basic') event.waitUntil(keep(req,res.clone(),page).catch(()=>{}));
     return res;
   } finally {clearTimeout(timer);}
 }
 function unreachable() {
   return new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LifeQuest</title>' +
     '<body style="margin:0;padding:22vh 24px;background:#10101c;color:#f4f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center"><b style="font-size:23px">Bu ağdan LifeQuest’e ulaşılamıyor</b>' +
-    '<p>İlerlemen bu telefonda duruyor, silinmedi. Mobil veriye geçip yeniden dene.</p><a href="./quest.html" style="display:inline-block;padding:12px 26px;border-radius:12px;background:#ffd166;color:#241a05;font-weight:700;text-decoration:none">Yeniden dene</a>',
+    '<p>İlerlemen bu telefonda duruyor, silinmedi. Mobil veriye geçip yeniden dene.</p><a href="" style="display:inline-block;padding:12px 26px;border-radius:12px;background:#ffd166;color:#241a05;font-weight:700;text-decoration:none">Yeniden dene</a>',
     {status:503,headers:{'content-type':'text/html; charset=utf-8'}});
 }
-async function answer(event,isHtml) {
+async function answer(event,page) {
   const req = event.request;
-  const fresh = download(event,isHtml), settled = fresh.catch(()=>null);
+  const fresh = download(event,page), settled = fresh.catch(()=>null);
   event.waitUntil(settled);
-  const copy = await stored(req,isHtml);
+  const copy = await stored(req,Boolean(page));
   if (copy) {
     const res = await Promise.race([settled,later(Date.now() < stalledUntil ? 0 : WAIT).then(()=>'slow')]);
     // The files of this page need not wait for the same dead connection again.
@@ -121,7 +130,7 @@ async function answer(event,isHtml) {
   }
   const old = await stored(req,true);
   // Failing here would leave the phone on a dark screen under a browser error.
-  if (!old) return isHtml ? await Promise.race([settled,later(20000)]) || unreachable() : fresh;
+  if (!old) return page ? await Promise.race([settled,later(20000)]) || unreachable() : fresh;
   const res = await Promise.race([settled,later(WAIT_NEW)]);
   return res?.ok ? res : old;
 }
@@ -132,7 +141,7 @@ self.addEventListener('fetch',event=>{
   if (url.origin!==self.location.origin) return;
   const base = new URL('./',self.location.href).pathname;
   if (!url.pathname.startsWith(base)) return;
-  event.respondWith(answer(event,url.pathname.endsWith('/quest.html')));
+  event.respondWith(answer(event,['quest.html',GAME].find(name=>url.pathname===base+name)));
 });
 self.addEventListener('push',event=>{
   event.waitUntil((async()=>{

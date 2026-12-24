@@ -11,7 +11,7 @@ const page = v => `<script src="quest.js?v=${v}"></script>`;
 
 // The worker with a small in-memory cache. Its waits run 100 times faster.
 function worker(network) {
-  const store = new Map(), on = {}, address = r => new URL(r.url || r,base).href;
+  const store = new Map(), on = {}, address = r => new URL(r.url || r,base).href.split('#')[0];
   const open = async name => {
     if (!store.has(name)) store.set(name,new Map());
     const files = store.get(name);
@@ -84,6 +84,17 @@ test('Yarım kalan güncelleme eski kopyayı silmez, tam olan siler',async () =>
     assert.equal(w.store.size,left);
     if (left === 2) assert.equal(await w.text('camp.js?v=39'),'eski');
   }
+});
+
+test('Oyun kurulumda dosyalarıyla birlikte saklanır ve ulaşılamayan ağda açılır',async () => {
+  let up = true;
+  const files = { 'napoleon.html':'<link href="oyun.css?v=2"><img src="napoleon/a.webp?v=3"><script src="oyun.js?v=2"></script>', 'oyun.css':"a{background:url('harita.svg?v=6')}" };
+  const w = worker(async url => { if (!up) return never(); return new Response(files[url.split('/').pop().split('?')[0]] || 'x'); });
+  await (await w.fire('install')).done();
+  up = false;
+  assert.equal(await w.text('napoleon.html#avrupa'),files['napoleon.html']);
+  for (const file of ['oyun.js?v=2','oyun.css?v=2','harita.svg?v=6','napoleon/a.webp?v=3']) assert.ok(await w.text(file),file);
+  assert.equal(await w.text('quest.html'),'x');
 });
 
 test('Hiç kopya yoksa karanlık ekran yerine açıklama gelir',async () => {

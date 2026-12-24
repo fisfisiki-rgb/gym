@@ -37,6 +37,7 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Bugünkü LifeQuest seri hedefini tutarsan kampta bir hamle, Günün Muharebesi’nde bir yedek ve başlattığın Uzun Yürüyüş’te bir moral daha alırsın. Oyun bunun için `lifequest.v1` kaydını yalnızca okur.
 - **Talimde** diziliş sabittir, sis, subay ve emir kartı yoktur, her birliğin temel gücü 5’tir. Mareşal seviyesinde düşman yıldızlı cephede 1 ek güç alır. Her harita ve zorluk için en yüksek puanın ve madalyan saklanır.
 - Sefer, yürüyüş, talim ve günlük sonuçlar bu tarayıcıda `napoleon.sim.v1` içinde tutulur. LifeQuest ilerlemesini etkilemez ama LifeQuest’in [bulut kaydına ve JSON yedeğine](#bulut-kaydı) girer. Önceki sürümlerin kayıtları kaldığı yerden devam eder.
+- LifeQuest’i çalışan bir bağlantıyla bir kez açtıktan sonra LifeQuest de oyun da bağlantı yokken veya ağ yanıt vermezken telefondaki kopyadan açılır.
 
 Kurallar `napoleon-field.js`, olaylar ve nişanlar `napoleon-events.js`, günlük muharebe `napoleon-daily.js`, Uzun Yürüyüş `napoleon-march.js`, yedeklenen kaydın denetimi ve birleştirilmesi `napoleon-save.js` dosyasındadır. Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır. Yedek birleştirme kuralları için `node --test napoleon-save.test.js` kullan.
 

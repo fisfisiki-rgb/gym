@@ -222,6 +222,8 @@
   }
   async function worker() {
     await navigator.serviceWorker.register('./reminder.js',{scope:'./quest.html',updateViaCache:'none'});
+    // The game is outside that scope. Its own registration lets it open on a dead network as well.
+    navigator.serviceWorker.register('./reminder.js',{scope:'./napoleon.html',updateViaCache:'none'}).catch(()=>{});
     return navigator.serviceWorker.ready;
   }
   async function sync() {
