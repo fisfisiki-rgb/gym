@@ -102,6 +102,12 @@ async function download(event,isHtml) {
     return res;
   } finally {clearTimeout(timer);}
 }
+function unreachable() {
+  return new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LifeQuest</title>' +
+    '<body style="margin:0;padding:22vh 24px;background:#10101c;color:#f4f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center"><b style="font-size:23px">Bu ağdan LifeQuest’e ulaşılamıyor</b>' +
+    '<p>İlerlemen bu telefonda duruyor, silinmedi. Mobil veriye geçip yeniden dene.</p><a href="./quest.html" style="display:inline-block;padding:12px 26px;border-radius:12px;background:#ffd166;color:#241a05;font-weight:700;text-decoration:none">Yeniden dene</a>',
+    {status:503,headers:{'content-type':'text/html; charset=utf-8'}});
+}
 async function answer(event,isHtml) {
   const req = event.request;
   const fresh = download(event,isHtml), settled = fresh.catch(()=>null);
@@ -114,7 +120,8 @@ async function answer(event,isHtml) {
     return res?.ok ? res : copy;
   }
   const old = await stored(req,true);
-  if (!old) return fresh;
+  // Failing here would leave the phone on a dark screen under a browser error.
+  if (!old) return isHtml ? await Promise.race([settled,later(20000)]) || unreachable() : fresh;
   const res = await Promise.race([settled,later(WAIT_NEW)]);
   return res?.ok ? res : old;
 }
