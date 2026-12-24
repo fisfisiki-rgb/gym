@@ -268,6 +268,7 @@ let state = loaded.data;
 let day = dayKey();
 let selectedDay = day;
 let activeFilter = 'all';
+let doneGroupOpen = false;
 let justDoneId = null;
 let toastTimer;
 function toast(message) {
@@ -483,8 +484,17 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
   noteEl.textContent = task.note || '';
   row.querySelector('time').textContent = task.time || 'Gün içinde';
   const skill = skills[state.earnedSkills[day]?.[task.id] ?? task.skill];
+  row.style.setProperty('--skill-c', skill[2]);
   row.querySelector('.skillTag').textContent = skill[0];
   row.querySelector('.skillTag').style.color = skill[2];
+  const redlineEl = row.querySelector('.redlineTag');
+  if (redlineEl) {
+    const isRed = !off && (
+      (typeof isCreatineTask === 'function' && isCreatineTask(task)) ||
+      (typeof isTeethTask === 'function' && isTeethTask(task))
+    );
+    redlineEl.hidden = !isRed;
+  }
   const repeatEl = row.querySelector('.repeat');
   repeatEl.hidden = !task.days && !task.once && !(task.from > day) && task.extra!==day;
   repeatEl.textContent = '· ' + repeatText(task);
@@ -558,14 +568,16 @@ function renderFilters(tasks, awards) {
     {id:'done', label:'Biten (' + done + ')'}
   ];
   if (required) options.push({id:'required', label:'Zorunlu (' + required + ')'});
+  const skillOptions = [];
   if (presentSkills.length >= 2) {
     for (const sk of presentSkills) {
-      if (skills[sk]) options.push({id:'skill:' + sk, label:skills[sk][0], color:skills[sk][2]});
+      if (skills[sk]) skillOptions.push({id:'skill:' + sk, label:skills[sk][0], color:skills[sk][2]});
     }
   }
-  if (!options.some(o=>o.id === activeFilter)) activeFilter = 'all';
+  const allOptions = [...options, ...skillOptions];
+  if (!allOptions.some(o=>o.id === activeFilter)) activeFilter = 'all';
   bar.hidden = false;
-  bar.replaceChildren(...options.map(opt=>{
+  const makeBtn = opt => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('aria-pressed', activeFilter === opt.id);
@@ -580,7 +592,15 @@ function renderFilters(tasks, awards) {
       render();
     };
     return btn;
-  }));
+  };
+  const items = options.map(makeBtn);
+  if (skillOptions.length) {
+    const sep = document.createElement('span');
+    sep.className = 'filterSep';
+    sep.setAttribute('aria-hidden', 'true');
+    items.push(sep, ...skillOptions.map(makeBtn));
+  }
+  bar.replaceChildren(...items);
 }
 function filterTasks(tasks, awards) {
   if (activeFilter === 'todo') return tasks.filter(t=>!awards[t.id]);
@@ -755,6 +775,14 @@ function renderHistory(totalXP) {
     $('taskStats').replaceChildren(...rows);
   }
 }
+function taskBucket(task, pickSet) {
+  if (pickSet.has(task.id)) return 'picks';
+  if (!task.time) return 'anytime';
+  const hour = Number(task.time.slice(0, 2));
+  if (hour >= DAY_START && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 18) return 'midday';
+  return 'evening';
+}
 function render() {
   const settled = settleDays();
   if (settled.changed) {
@@ -808,6 +836,20 @@ function render() {
   const nowOrder = currentClockKey();
   const nextTask = tasks.find(t=>!awards[t.id] && t.time && clockOrder(t.time) >= nowOrder);
   const visible = picksFirst(filterTasks(tasks, awards));
+  const bucketDefs = [
+    ['picks', 'Öncelikler'],
+    ['morning', 'Sabah'],
+    ['midday', 'Öğle & İkindi'],
+    ['evening', 'Akşam'],
+    ['anytime', 'Gün içinde']
+  ];
+  const pickSet = new Set(typeof todayPicks === 'function' ? todayPicks().map(p=>p.id) : []);
+  const makeGroupCard = list => {
+    const card = document.createElement('div');
+    card.className = 'taskGroupCard';
+    card.replaceChildren(...list.map(task=>taskRow(task, awards[task.id], {nextUpId:nextTask?.id, nowOrder})));
+    return card;
+  };
   if (tasks.length && !visible.length) {
     const empty = document.createElement('div');
     empty.className = 'filterEmpty';
@@ -819,8 +861,49 @@ function render() {
     reset.onclick = () => { activeFilter = 'all'; render(); };
     empty.append(text, reset);
     $('tasks').replaceChildren(empty);
+  } else if (activeFilter === 'done') {
+    $('tasks').replaceChildren(makeGroupCard(visible));
   } else {
-    $('tasks').replaceChildren(...visible.map(task=>taskRow(task, awards[task.id], {nextUpId:nextTask?.id, nowOrder})));
+    const openList = visible.filter(t=>!awards[t.id]);
+    const doneList = visible.filter(t=>Boolean(awards[t.id]));
+    const buckets = Object.fromEntries(bucketDefs.map(([k])=>[k,[]]));
+    for (const t of openList) buckets[taskBucket(t, pickSet)].push(t);
+    const activeGroups = bucketDefs.filter(([k])=>buckets[k].length);
+    const frag = [];
+    for (const [key, label] of activeGroups) {
+      const group = document.createElement('div');
+      group.className = 'taskGroup';
+      if (activeGroups.length > 1 || key === 'picks') {
+        const head = document.createElement('div');
+        head.className = 'taskGroupHead';
+        const title = document.createElement('span');
+        title.textContent = label;
+        const cnt = document.createElement('small');
+        cnt.textContent = String(buckets[key].length);
+        head.append(title, cnt);
+        group.append(head);
+      }
+      group.append(makeGroupCard(buckets[key]));
+      frag.push(group);
+    }
+    if (doneList.length) {
+      const det = document.createElement('details');
+      det.className = 'doneGroup';
+      det.open = openList.length === 0 || doneGroupOpen;
+      det.ontoggle = () => {
+        if (openList.length > 0) doneGroupOpen = det.open;
+      };
+      const sum = document.createElement('summary');
+      sum.className = 'doneGroupHead';
+      const title = document.createElement('span');
+      title.textContent = 'Tamamlananlar';
+      const cnt = document.createElement('small');
+      cnt.textContent = String(doneList.length);
+      sum.append(title, cnt);
+      det.append(sum, makeGroupCard(doneList));
+      frag.push(det);
+    }
+    $('tasks').replaceChildren(...frag);
   }
   justDoneId = null;
 

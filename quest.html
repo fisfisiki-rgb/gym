@@ -10,7 +10,7 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=33">
+  <link rel="stylesheet" href="quest.css?v=34">
 </head>
 <body>
   <header>
@@ -251,16 +251,6 @@
       </form>
     </dialog>
     <section id="daily" aria-labelledby="title">
-      <div id="ritual" aria-labelledby="ritualTitle" role="group">
-        <div class="ritualHead"><h2 id="ritualTitle">Günün turu</h2><span id="ritualCount"></span></div>
-        <div id="ritualSteps">
-          <button type="button" id="planStep"><canvas data-art="flag" aria-hidden="true"></canvas><b>Planla</b><small id="planStatus"></small></button>
-          <a href="#odak" id="campLink"><canvas data-art="fire" aria-hidden="true"></canvas><b>Odaklan</b><small id="campLinkTime"></small></a>
-          <button type="button" id="closeStep"><canvas data-art="moon" aria-hidden="true"></canvas><b>Günü kapat</b><small id="closeStatus"></small></button>
-        </div>
-        <button type="button" id="dayChest" class="primary" hidden><canvas data-art="chest" aria-hidden="true"></canvas>Günün sandığını aç</button>
-        <button type="button" class="tale"></button>
-      </div>
       <div class="heading">
         <div>
           <div class="date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><time id="today"></time></div>
@@ -273,33 +263,54 @@
           <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Görev ekle</button>
         </div>
       </div>
-      <div id="goal" class="goalCard">
-        <div class="goalHead">
-          <canvas data-art="fire" aria-hidden="true"></canvas>
-          <span id="goalText"></span>
-          <small id="goalMeta"></small>
-          <button type="button" id="goalEdit" title="Seri hedefini değiştir" aria-label="Seri hedefini değiştir" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+      <div class="dailyDash">
+        <div id="goal" class="goalCard">
+          <div class="goalHead">
+            <canvas data-art="fire" aria-hidden="true"></canvas>
+            <span id="goalText"></span>
+            <small id="goalMeta"></small>
+            <button type="button" id="goalEdit" title="Seri hedefini değiştir" aria-label="Seri hedefini değiştir" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+          </div>
+          <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
         </div>
-        <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
+        <a href="#savas" id="miniBoss"><canvas width="64" height="50" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       </div>
-      <a href="#savas" id="miniBoss"><canvas width="64" height="50" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
       <div id="tasks"></div>
       <p id="note"></p>
-      <details id="later" hidden>
-        <summary id="laterTitle"></summary>
-        <div id="laterTasks"></div>
-      </details>
-      <button type="button" id="browse" class="browse">
-        <canvas data-art="chest" aria-hidden="true"></canvas>
-        <span><b>Hazır görevlerden ekle</b><small><i class="libraryCount"></i> görev, 6 yetenek, <i id="packCount"></i> paket</small></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-      </button>
-      <div class="sideHead">
-        <h2 id="sideTitle">Yan görevler</h2><span id="sideCount"></span>
-        <p id="sideHint"></p>
+      <div class="dailyExtras">
+        <details id="later" class="extraDrawer" hidden>
+          <summary id="laterTitle" class="extraSummary"></summary>
+          <div id="laterTasks" class="taskGroupCard"></div>
+        </details>
+        <details id="sideDrawer" class="extraDrawer">
+          <summary class="extraSummary">
+            <span class="extraTitle"><b id="sideTitle">Yan görevler</b><small id="sideHint"></small></span>
+            <span id="sideCount" class="extraBadge"></span>
+          </summary>
+          <div id="sideTasks" class="taskGroupCard"></div>
+        </details>
+        <details id="ritual" class="extraDrawer" aria-labelledby="ritualTitle">
+          <summary class="extraSummary ritualHead">
+            <span class="extraTitle"><h2 id="ritualTitle">Günün turu</h2><span id="ritualCount"></span></span>
+            <span id="ritualBadge" class="extraBadge" hidden></span>
+          </summary>
+          <div class="ritualBody">
+            <div id="ritualSteps">
+              <button type="button" id="planStep"><canvas data-art="flag" aria-hidden="true"></canvas><b>Planla</b><small id="planStatus"></small></button>
+              <a href="#odak" id="campLink"><canvas data-art="fire" aria-hidden="true"></canvas><b>Odaklan</b><small id="campLinkTime"></small></a>
+              <button type="button" id="closeStep"><canvas data-art="moon" aria-hidden="true"></canvas><b>Günü kapat</b><small id="closeStatus"></small></button>
+            </div>
+            <button type="button" id="dayChest" class="primary" hidden><canvas data-art="chest" aria-hidden="true"></canvas>Günün sandığını aç</button>
+            <button type="button" class="tale"></button>
+          </div>
+        </details>
+        <button type="button" id="browse" class="browse">
+          <canvas data-art="chest" aria-hidden="true"></canvas>
+          <span><b>Hazır görevlerden ekle</b><small><i class="libraryCount"></i> görev, 6 yetenek, <i id="packCount"></i> paket</small></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
       </div>
-      <div id="sideTasks"></div>
     </section>
     <section id="character" aria-labelledby="napoleonRankTitle" hidden>
       <section id="napoleonCard" class="napoleonCard" aria-label="Napoleon rütbe durumu">
@@ -477,7 +488,7 @@
           <span class="taskNote" hidden></span>
           <span class="schedule">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <time></time><span>·</span><span class="skillTag"></span><span class="repeat" hidden></span><span class="mutedTag" hidden>· Sessiz</span><span class="must" hidden>· Zorunlu</span><span class="nextTag" hidden>· Sıradaki</span><span class="taskStreak" hidden></span>
+            <time></time><span>·</span><span class="skillTag"></span><span class="redlineTag" hidden>−1 rütbe</span><span class="repeat" hidden></span><span class="mutedTag" hidden>· Sessiz</span><span class="must" hidden>· Zorunlu</span><span class="nextTag" hidden>· Sıradaki</span><span class="taskStreak" hidden></span>
           </span>
         </span>
       </label>
@@ -684,17 +695,17 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="art.js?v=33"></script>
-  <script src="character.js?v=33"></script>
-  <script src="napoleon.js?v=33"></script>
-  <script src="library.js?v=33"></script>
-  <script src="adventure.js?v=33"></script>
-  <script src="insights.js?v=33"></script>
-  <script src="tale.js?v=33"></script>
-  <script src="ritual.js?v=33"></script>
-  <script src="quest.js?v=33"></script>
-  <script src="camp.js?v=33"></script>
-  <script src="cloud.js?v=33"></script>
-  <script src="alerts.js?v=33"></script>
+  <script src="art.js?v=34"></script>
+  <script src="character.js?v=34"></script>
+  <script src="napoleon.js?v=34"></script>
+  <script src="library.js?v=34"></script>
+  <script src="adventure.js?v=34"></script>
+  <script src="insights.js?v=34"></script>
+  <script src="tale.js?v=34"></script>
+  <script src="ritual.js?v=34"></script>
+  <script src="quest.js?v=34"></script>
+  <script src="camp.js?v=34"></script>
+  <script src="cloud.js?v=34"></script>
+  <script src="alerts.js?v=34"></script>
 </body>
 </html>

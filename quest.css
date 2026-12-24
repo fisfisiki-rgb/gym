@@ -1173,3 +1173,124 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .napoleonHero {grid-template-columns:92px 1fr;gap:10px}
   .napoleonHead h2 {font-size:16.5px}
 }
+
+/* Derli toplu görevler görünümü */
+.hero {margin-bottom:12px}
+#daily .heading {margin-bottom:10px}
+
+.dailyDash {display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-bottom:12px;align-items:stretch}
+.dailyDash:has(#goal[hidden]) {grid-template-columns:1fr}
+.dailyDash #goal.goalCard {margin:0;padding:10px 13px;gap:7px;border-radius:14px;align-content:center}
+.dailyDash .goalHead {gap:7px;font-size:13px}
+.dailyDash .goalHead canvas {width:18px}
+.dailyDash #goalMeta {font-size:11.5px}
+.dailyDash #goalBar {height:6px}
+.dailyDash #miniBoss {margin:0;padding:9px 12px;gap:10px;border-radius:14px;height:100%}
+.dailyDash #miniArt {width:40px}
+.dailyDash #miniName {font-size:13px}
+.dailyDash #miniHP {height:6px;margin:3px 0 0}
+.dailyDash #miniText {font-size:12px;white-space:nowrap}
+
+#daily #filters {gap:6px;margin-bottom:10px;padding:1px 0 3px}
+#daily #filters button {min-height:32px;padding:0 11px;font-size:12.5px}
+.filterSep {width:1px;height:18px;background:var(--line);align-self:center;flex:none;margin:0 2px}
+
+#daily #tasks {display:grid;gap:13px}
+.taskGroup {display:grid;gap:6px}
+.taskGroupHead {display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.taskGroupHead span {font-size:11.5px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;color:#a5a2c7}
+.taskGroupHead small {font-size:11px;font-weight:750;color:var(--dim);padding:1px 7px;border-radius:999px;background:#1a192e;border:1px solid #2f2e4a}
+
+.taskGroupCard {border-radius:15px;background:var(--card);border:1px solid var(--line);overflow:hidden;display:grid}
+.taskGroupCard > .row {border:0;border-radius:0;background:transparent;min-height:58px;padding-right:6px;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--skill-c,transparent) 58%,transparent)}
+.taskGroupCard > .row:not(:first-child) {border-top:1px solid #ffffff12}
+.taskGroupCard > .row.done {background:#161e26;box-shadow:inset 3px 0 0 color-mix(in srgb,#70dfb3 38%,transparent)}
+.taskGroupCard > .row.side {background:#16212c;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--skill-c,#70dfb3) 50%,transparent)}
+.taskGroupCard > .row.side.done {background:#151f26}
+.taskGroupCard > .row.nextUp {background:linear-gradient(95deg,#252044,var(--card) 60%);box-shadow:inset 3px 0 0 var(--accent)}
+.taskGroupCard > .row.picked {border-top-color:#6b5aa855}
+.taskGroupCard > .row:target {box-shadow:inset 3px 0 0 var(--accent),inset 0 0 0 1px var(--accent)}
+.taskGroupCard > .row label {padding:10px 8px 10px 14px;gap:12px}
+.taskGroupCard > .row label canvas {width:28px}
+.taskGroupCard > .row input[type=checkbox] {width:22px;height:22px}
+.taskGroupCard > .row .details {gap:3px}
+.taskGroupCard > .row strong {font-size:15px;line-height:1.25}
+.taskGroupCard > .row .taskNote {font-size:12px}
+.taskGroupCard > .row .schedule {font-size:12px;gap:4px 5px}
+.taskGroupCard > .row .schedule svg {width:13px;height:13px}
+.taskGroupCard > .row .schedule time {background:#131324;border:1px solid #2b2a44;padding:0 6px;border-radius:6px;font-weight:650;font-size:11.5px;line-height:1.5}
+.taskGroupCard > .row.overdue .schedule time {background:#2b1b20;border-color:#6e3a42;color:#ffad85}
+.taskGroupCard > .row .gain {display:grid;justify-items:end;gap:1px;flex:none;margin-right:2px}
+.taskGroupCard > .row .reward {font-size:13.5px;gap:4px}
+.taskGroupCard > .row .reward canvas {width:16px}
+.taskGroupCard > .row .xpTag {font-size:10.5px;color:var(--dim);font-weight:600;line-height:1.1}
+.taskGroupCard > .row .edit {width:34px;height:34px;margin-left:2px;opacity:.58}
+.taskGroupCard > .row .edit:hover,.taskGroupCard > .row .edit:focus-visible {opacity:1}
+.taskGroupCard > .row .swap {width:36px;height:36px;margin-left:2px}
+.taskGroupCard > .row .stepper {margin-right:8px}
+.taskGroupCard > .row .pickLine {padding:0 12px 9px 48px;font-size:12px}
+.taskGroupCard > .row .questExtra {padding:0 14px 10px 48px}
+.redlineTag {display:inline-flex;align-items:center;padding:0 6px;border-radius:999px;background:#381924;border:1px solid #8c3c4c;color:#ffb3bc;font-size:10.5px;font-weight:750;line-height:1.45;white-space:nowrap}
+
+.doneGroup {display:grid;gap:6px}
+.doneGroup > summary.doneGroupHead {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;border-radius:13px;border:1px solid #28363c;background:#151d25;color:#9ac5b7;font-size:13px;font-weight:700;list-style:none;cursor:pointer}
+.doneGroup > summary.doneGroupHead::-webkit-details-marker {display:none}
+.doneGroup > summary.doneGroupHead small {margin-left:auto;font-size:11.5px;padding:1px 8px;border-radius:999px;background:#1d2e2c;color:#8ff2ca;font-weight:750}
+.doneGroup > summary.doneGroupHead::after {content:"▸";font-size:12px;color:#7ca89b;transition:transform .15s ease}
+.doneGroup[open] > summary.doneGroupHead::after {transform:rotate(90deg)}
+.doneGroup[open] > .taskGroupCard {margin-top:0}
+
+#daily #note {padding:14px 4px 16px;font-size:12.5px}
+
+.dailyExtras {display:grid;gap:10px;margin:2px 0 34px}
+.extraDrawer {border-radius:15px;border:1px solid var(--line);background:#161627;overflow:hidden}
+.extraDrawer[hidden] {display:none}
+.extraDrawer > summary {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;list-style:none;cursor:pointer;font-size:14px;font-weight:700;color:var(--ink)}
+.extraDrawer > summary::-webkit-details-marker {display:none}
+.extraDrawer > summary::after {content:"▸";font-size:13px;color:var(--dim);flex:none;transition:transform .15s ease}
+.extraDrawer[open] > summary::after {transform:rotate(90deg)}
+.extraDrawer > .taskGroupCard {border:0;border-top:1px solid #ffffff12;border-radius:0}
+.extraTitle {display:grid;gap:1px;min-width:0;margin-right:auto}
+.extraTitle b,.extraTitle h2 {font-size:14.5px;font-weight:700;margin:0;color:var(--ink);line-height:1.25}
+.extraTitle small,#ritualCount {font-size:12px;font-weight:500;color:var(--dim);text-align:left}
+.extraBadge {flex:none;font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:999px;background:#232842;color:#b8c7ff;white-space:nowrap}
+.extraBadge.gold {background:#4a3512;border:1px solid #d4a644;color:var(--gold)}
+
+#daily #later:not([hidden]) {margin:0}
+#daily #sideTasks {margin:0;display:grid;gap:0}
+#daily #sideCount {color:#8ff2ca;background:#1b332d}
+#daily #ritual {display:block;padding:0;margin:0;border-radius:15px;border:1px solid #453d70;background:linear-gradient(155deg,#252046,#18182b 65%)}
+#daily #ritual .ritualHead {display:flex;align-items:center}
+#daily #ritualCount {color:var(--gold)}
+.ritualBody {display:grid;gap:10px;padding:0 12px 12px}
+#daily #ritualSteps>* {padding:10px 4px 9px}
+#daily #browse.browse {margin:0;padding:11px 14px;border-radius:15px;background:#161627}
+
+@media(hover:hover){
+  .taskGroupCard > .row:hover {background:#232138}
+  .taskGroupCard > .row.done:hover {background:#1b2630}
+  .extraDrawer > summary:hover {background:#1d1d33}
+  .doneGroup > summary.doneGroupHead:hover {border-color:#3a5c56}
+}
+@media(max-width:650px){
+  .dailyDash {grid-template-columns:1fr;gap:7px;margin-bottom:10px}
+  .dailyDash #goal.goalCard {padding:8px 11px;gap:6px}
+  .dailyDash #miniBoss {padding:7px 11px;gap:9px}
+  .dailyDash #miniArt {width:34px}
+  .dailyDash #miniText {font-size:11.5px}
+  .taskGroupCard > .row {min-height:54px;padding-right:2px}
+  .taskGroupCard > .row label {padding:9px 6px 9px 12px;gap:10px}
+  .taskGroupCard > .row label canvas {width:24px}
+  .taskGroupCard > .row strong {font-size:14.5px}
+  .taskGroupCard > .row .schedule {font-size:11.5px}
+  .taskGroupCard > .row .edit {width:32px;height:32px}
+  .taskGroupCard > .row .pickLine,.taskGroupCard > .row .questExtra {padding-left:12px}
+  .taskGroupCard > .row:has(.stepper:not([hidden])) .stepper {width:calc(100% - 24px);margin:0 12px 10px}
+  .dailyExtras {gap:8px;margin-bottom:28px}
+}
+@media(max-width:380px){
+  .taskGroupCard > .row label {gap:8px;padding-left:10px}
+  .taskGroupCard > .row .gain {display:grid}
+  .taskGroupCard > .row .reward canvas {width:14px}
+  .taskGroupCard > .row .reward {font-size:12.5px}
+}

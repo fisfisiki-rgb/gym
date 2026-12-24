@@ -214,6 +214,15 @@ function renderRitual() {
   $('ritualCount').textContent = r.chest ? 'Sandıktan +'+r.chest+' altın çıktı' : done===3 ? 'Sandığın hazır' : done+' / 3 · sonunda sandık var';
   $('dayChest').hidden = done<3 || Boolean(r.chest);
   const open = openChapters(), next = chapters[open], total = totalFocus(), unread = open>(state.read||0);
+  const chestReady = !$('dayChest').hidden;
+  const ritualBadge = $('ritualBadge');
+  if (ritualBadge) {
+    ritualBadge.hidden = !chestReady && !unread;
+    ritualBadge.textContent = chestReady ? 'Sandık hazır' : 'Yeni bölüm';
+    ritualBadge.classList.toggle('gold', chestReady);
+  }
+  const ritualEl = $('ritual');
+  if (ritualEl && chestReady) ritualEl.open = true;
   for (const row of document.querySelectorAll('.tale')) {
     row.querySelector('i').hidden = !unread;
     row.querySelector('small').textContent = unread ? open+'. bölüm okunmadı: '+chapters[open-1][2] :
