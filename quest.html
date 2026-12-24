@@ -699,15 +699,50 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
+  <div id="startError" role="alert" hidden style="position:fixed;inset:0;z-index:99;box-sizing:border-box;padding:18vh 24px 24px;overflow:auto;background:#10101c;color:#f4f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center">
+    <b style="font-size:23px">LifeQuest açılamadı</b>
+    <p>İlerlemen bu telefonda duruyor, silinmedi.</p>
+    <p id="startReason" style="font-size:14px;color:#b9b6d3;overflow-wrap:anywhere"></p>
+    <button type="button" id="startRetry" style="min-height:48px;padding:0 26px;border:0;border-radius:12px;background:#ffd166;color:#241a05;font:700 17px system-ui,sans-serif">Yeniden dene</button>
+  </div>
+  <script>
+    // A start that fails says so instead of leaving a dark screen. Saved progress is never touched here.
+    (() => {
+      const box = document.getElementById('startError'), reason = document.getElementById('startReason');
+      let cause = '';
+      const show = text => {
+        if (window.questStarted) return;
+        reason.textContent = cause || text;
+        box.hidden = false;
+      };
+      window.addEventListener('error',event => {
+        const file = event.target.src || event.target.href;
+        cause = cause || (file ? 'Yüklenemeyen dosya: ' + file.split('/').pop() :
+          event.message ? event.message + ' · ' + (event.filename || '').split('/').pop() + ':' + event.lineno : '');
+      },true);
+      window.addEventListener('load',() => show('Bilinmeyen bir hata oluştu.'));
+      const timer = setInterval(() => {
+        if (window.questStarted) {box.hidden = true;clearInterval(timer);}
+        else if (performance.now() > 15000) show('Bağlantı yanıt vermiyor.');
+      },1000);
+      document.getElementById('startRetry').onclick = async event => {
+        event.target.disabled = true;
+        event.target.textContent = 'Deneniyor…';
+        const files = [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(node => node.src || node.href);
+        await Promise.race([Promise.allSettled(files.map(file => fetch(file,{cache:'reload'}))),new Promise(done => setTimeout(done,8000))]);
+        location.reload();
+      };
+    })();
+  </script>
   <script src="art.js?v=39"></script>
   <script src="character.js?v=39"></script>
-  <script src="napoleon.js?v=39"></script>
+  <script src="napoleon.js?v=41"></script>
   <script src="library.js?v=39"></script>
   <script src="adventure.js?v=39"></script>
   <script src="insights.js?v=39"></script>
   <script src="tale.js?v=39"></script>
   <script src="ritual.js?v=39"></script>
-  <script src="quest.js?v=39"></script>
+  <script src="quest.js?v=41"></script>
   <script src="camp.js?v=39"></script>
   <script src="napoleon-save.js?v=40"></script>
   <script src="cloud.js?v=39"></script>

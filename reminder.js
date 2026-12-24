@@ -1,5 +1,5 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v40';
+const APP_CACHE = 'lifequest-app-v41';
 const SHELL = [
   './quest.html',
   './adventure.js?v=39',
@@ -8,9 +8,9 @@ const SHELL = [
   './ritual.js?v=39',
   './quest.css?v=39',
   './art.js?v=39',
-  './napoleon.js?v=39',
+  './napoleon.js?v=41',
   './camp.js?v=39',
-  './quest.js?v=39',
+  './quest.js?v=41',
   './library.js?v=39',
   './character.js?v=39',
   './napoleon-save.js?v=40',
@@ -51,15 +51,73 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     try {
-      const names = await caches.keys();
-      await Promise.all(names
-        .filter(name=>name.startsWith('lifequest-app-') && name!==APP_CACHE)
-        .map(name=>caches.delete(name)));
+      // An update over a bad connection can miss files. Until all are here, the older copy stays.
+      const cache = await caches.open(APP_CACHE);
+      const files = await Promise.all(SHELL.map(url=>cache.match(url)));
+      if (files.every(Boolean)) await Promise.all((await appCaches()).filter(name=>name!==APP_CACHE).map(name=>caches.delete(name)));
     } catch { /* Ignore cache cleanup failures. */ }
     await self.clients.claim();
   })());
 });
 
+// A phone can be connected to a network that never answers. Waiting for it kept the app on
+// its dark start screen, although every file was already on the phone.
+const WAIT = 2500;
+const WAIT_NEW = 10000;
+let stalledUntil = 0;
+const later = ms => new Promise(done=>setTimeout(done,ms,null));
+
+async function appCaches() {
+  const names = (await caches.keys()).filter(name=>name.startsWith('lifequest-app-') && name!==APP_CACHE);
+  return [APP_CACHE,...names.reverse()];
+}
+async function stored(req,ignoreSearch) {
+  try {
+    for (const name of await appCaches()) {
+      const hit = await (await caches.open(name)).match(req,{ignoreSearch});
+      if (hit) return hit;
+    }
+  } catch { /* Without storage only the network is left. */ }
+  return null;
+}
+// A page is kept only together with the files it names, so a stalled start never mixes versions.
+async function keep(req,res,isHtml) {
+  const cache = await caches.open(APP_CACHE);
+  if (isHtml) {
+    const files = [...(await res.clone().text()).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)\?v=\d+)"/g)].map(m=>'./'+m[1]);
+    await Promise.all(files.map(async file=>await cache.match(file) || cache.add(file)));
+  }
+  await cache.put(isHtml ? './quest.html' : req,res);
+}
+async function download(event,isHtml) {
+  const req = event.request, stop = new AbortController();
+  const timer = setTimeout(()=>stop.abort(),60000);
+  try {
+    const res = await (isHtml
+      ? fetch(req.url,{cache:'no-cache',credentials:'same-origin',signal:stop.signal})
+      : fetch(req,{signal:stop.signal}));
+    // The connection can also stall halfway through a file.
+    await res.clone().arrayBuffer();
+    if (res.ok && res.type==='basic') event.waitUntil(keep(req,res.clone(),isHtml).catch(()=>{}));
+    return res;
+  } finally {clearTimeout(timer);}
+}
+async function answer(event,isHtml) {
+  const req = event.request;
+  const fresh = download(event,isHtml), settled = fresh.catch(()=>null);
+  event.waitUntil(settled);
+  const copy = await stored(req,isHtml);
+  if (copy) {
+    const res = await Promise.race([settled,later(Date.now() < stalledUntil ? 0 : WAIT).then(()=>'slow')]);
+    // The files of this page need not wait for the same dead connection again.
+    if (res==='slow') stalledUntil = Date.now() + 15000;
+    return res?.ok ? res : copy;
+  }
+  const old = await stored(req,true);
+  if (!old) return fresh;
+  const res = await Promise.race([settled,later(WAIT_NEW)]);
+  return res?.ok ? res : old;
+}
 self.addEventListener('fetch',event=>{
   const req = event.request;
   if (req.method!=='GET') return;
@@ -67,28 +125,7 @@ self.addEventListener('fetch',event=>{
   if (url.origin!==self.location.origin) return;
   const base = new URL('./',self.location.href).pathname;
   if (!url.pathname.startsWith(base)) return;
-  event.respondWith((async()=>{
-    try {
-      const isHtml = req.mode==='navigate' || url.pathname.endsWith('/quest.html');
-      const res = isHtml
-        ? await fetch(req.url,{cache:'no-cache',credentials:'same-origin'})
-        : await fetch(req);
-      if (res.ok && res.type==='basic') {
-        const copy = res.clone();
-        event.waitUntil(caches.open(APP_CACHE).then(cache=>cache.put(req,copy)).catch(()=>{}));
-      }
-      return res;
-    } catch {
-      const cache = await caches.open(APP_CACHE);
-      const hit = await cache.match(req) || await cache.match(req,{ignoreSearch:true});
-      if (hit) return hit;
-      if (req.mode==='navigate') {
-        const page = await cache.match('./quest.html',{ignoreSearch:true});
-        if (page) return page;
-      }
-      throw new Error('offline');
-    }
-  })());
+  event.respondWith(answer(event,url.pathname.endsWith('/quest.html')));
 });
 self.addEventListener('push',event=>{
   event.waitUntil((async()=>{

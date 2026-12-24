@@ -31,7 +31,8 @@ const STUDY20_PENALTY = 12;
 
 const trLower = s => String(s || '').toLocaleLowerCase('tr-TR');
 const isCreatineTask = t => Boolean(t && (t.id === 'creatine' || /kreatin|creatine/.test(trLower(t.name))));
-const isTeethTask = t => Boolean(t && (t.id === 'teeth' || /diş.*fırça|diş.*firca|dis.*firca|fırçala|dişlerini|(?<![a-zçğıöşü])diş(?![a-zçğıöşü])/.test(trLower(t.name))));
+// No lookbehind here: iPhones before iOS 16.4 cannot read a file that contains one.
+const isTeethTask = t => Boolean(t && (t.id === 'teeth' || /diş.*fırça|diş.*firca|dis.*firca|fırçala|dişlerini|(?:^|[^a-zçğıöşü])diş(?![a-zçğıöşü])/.test(trLower(t.name))));
 const isStudy60Task = t => Boolean(t && (t.id === 'main-study60' || t.id === 'study60' || t.lib === 'study60' || t.lib === 'study' || /(1\s*saat|60\s*(dk|dakika)).*ders|ders.*(1\s*saat|60\s*(dk|dakika))/.test(trLower(t.name))));
 const isStudy20Task = t => Boolean(t && !isStudy60Task(t) && (t.id === 'main-study20' || t.id === 'study20' || t.lib === 'study20' || /(20\s*(dk|dakika)).*ders|ders.*(20\s*(dk|dakika))/.test(trLower(t.name))));
 

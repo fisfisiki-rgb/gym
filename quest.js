@@ -1481,3 +1481,4 @@ document.addEventListener('visibilitychange',refreshDay);
 window.addEventListener('pageshow',refreshDay);
 setInterval(refreshDay,10000);
 render();
+window.questStarted = true;
