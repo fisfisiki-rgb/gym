@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d18">
+  <title>Napolyon: İmparatorluk Yolu</title>
+  <link rel="icon" href="quest192.png">
+  <link rel="apple-touch-icon" href="quest192.png">
+  <link rel="stylesheet" href="napoleon-sim.css?v=1">
+</head>
+<body>
+  <header class="simHeader">
+    <div class="wrap simToolbar">
+      <div class="simBrand"><span class="eagle" aria-hidden="true">♛</span>Napolyon <span>Simülatörü</span></div>
+      <a href="quest.html" class="hdrBtn" title="LifeQuest" aria-label="LifeQuest’e dön">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+        <span>LifeQuest</span>
+      </a>
+      <button type="button" id="galleryBtn" class="hdrBtn" title="Rütbe galerisi" aria-label="Rütbe galerisi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+        <span>Galeri</span>
+      </button>
+      <button type="button" id="soundBtn" class="hdrBtn iconOnly" title="Ses efektleri" aria-label="Ses efektleri" aria-pressed="true">
+        <svg id="soundIconOn" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+        <svg id="soundIconOff" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>
+      </button>
+      <button type="button" id="restartTopBtn" class="hdrBtn iconOnly" title="Yeni sefer başlat" aria-label="Yeni sefer başlat" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Giriş Ekranı -->
+    <section id="introScreen">
+      <div class="introCard">
+        <div class="introArt">
+          <img src="napoleon/imparator.webp?v=33" width="512" height="512" alt="Napoleon Bonaparte portresi">
+          <span>1785 – 1815 · 8 Tarihsel Sefer</span>
+        </div>
+        <div class="introBody">
+          <span class="introKicker">Bağımsız Strateji &amp; Karar Oyunu</span>
+          <h1>Napolyon: İmparatorluk Yolu</h1>
+          <p>Genç bir topçu teğmeni olarak başla; <strong>Ordu, Hazine, Halk ve İtibar</strong> dengesini yönet, piyade–süvari–topçu ordunu kur, Toulon’dan Austerlitz ve Waterloo’ya kadar kritik kararlar ver. Bu oyun LifeQuest’ten tamamen bağımsızdır ve kendi kaydını tutar.</p>
+          <div class="introStats">
+            <div class="miniStat"><small>En yüksek skor</small><b id="bestScore">0</b></div>
+            <div class="miniStat"><small>Açılan sonlar</small><b id="endingsCount">0 / 6</b></div>
+            <div class="miniStat"><small>En iyi rütbe</small><b id="bestRankName">—</b></div>
+          </div>
+          <div class="introActions">
+            <button type="button" id="continueBtn" class="btnPrimary" hidden>Sefere Devam Et</button>
+            <button type="button" id="startBtn" class="btnPrimary">Yeni Sefer Başlat</button>
+            <button type="button" id="introGalleryBtn" class="btnSecondary">13 Portreyi Gör</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="introSub">
+        <div class="panel">
+          <h2>Sonlar <small id="endingProgress" style="font-size:12px;color:var(--gold)"></small></h2>
+          <div id="endingList" class="endingList"></div>
+        </div>
+        <div class="panel">
+          <h2>Oynanış Özeti</h2>
+          <p style="margin:0;color:var(--dim);font-size:14px;line-height:1.55">
+            • Her bölümde tarihsel kararlar vererek rütbe ve yıl atlarsın.<br>
+            • Kampta hazineyle <strong>Piyade, Süvari ve Topçu</strong> alabilir, orduyu dinlendirebilir veya vergi toplayabilirsin.<br>
+            • Büyük meydan muharebelerinde düşman dizilişine göre doğru taktiği seç; kazanma ihtimalini ordun, moralin ve seçtiğin taktik belirler.<br>
+            • Dört dengeden biri <strong>0</strong>’a düşerse imparatorluk çöker!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aktif Oyun Ekranı -->
+    <section id="gameScreen" class="gameView" hidden>
+      <div class="mapCard" aria-label="Avrupa sefer haritası">
+        <div class="mapTop">
+          <b id="chapterHeading">1785 · Brienne</b>
+          <small id="progressText">Bölüm 1 / 8</small>
+        </div>
+        <svg id="campaignMap" class="mapSvg" viewBox="0 0 800 92" role="img" aria-label="Sefer ilerleyişi"></svg>
+      </div>
+
+      <div class="playGrid">
+        <aside class="statusCol">
+          <div class="portraitCard">
+            <div class="portraitTop">
+              <div id="rankImgWrap" class="rankImgWrap">
+                <img id="simPortrait" width="512" height="512" alt="Napoleon portresi">
+              </div>
+              <div class="rankMeta">
+                <small id="simRankFr">Sous-Lieutenant</small>
+                <b id="simRankName">Teğmen</b>
+                <span id="simRankStep">Rütbe 1 / 13</span>
+              </div>
+            </div>
+            <div class="yearRow"><span>Yıl: <strong id="simYear">1785</strong></span><span>Zafer: <strong id="simWins">0</strong></span><span>Skor: <strong id="simScore">0</strong></span></div>
+            <div id="pillars" class="pillars"></div>
+          </div>
+
+          <div class="armyBox">
+            <div class="armyHead"><span>Büyük Ordu</span><small id="armyPower">Güç: 0</small></div>
+            <div class="unitGrid">
+              <div class="unitChip"><span>Piyade</span><b id="uInf">0</b><em>Hat savunması</em></div>
+              <div class="unitChip"><span>Süvari</span><b id="uCav">0</b><em>Kuşatma &amp; hız</em></div>
+              <div class="unitChip"><span>Topçu</span><b id="uArt">0</b><em>Ağır darbe</em></div>
+            </div>
+          </div>
+        </aside>
+
+        <section id="stageCard" class="stageCard" aria-live="polite"></section>
+      </div>
+
+      <details id="logDrawer" class="logDrawer">
+        <summary><span>Sefer Günlüğü</span><small id="logCount">0 kayıt</small></summary>
+        <div id="logList" class="logList"></div>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="galleryModal" aria-labelledby="galleryTitle">
+    <div class="modalHead">
+      <h2 id="galleryTitle">Napoleon Rütbe Galerisi</h2>
+      <button type="button" id="galleryClose" class="modalClose" aria-label="Kapat">×</button>
+    </div>
+    <p style="margin:0 0 12px;font-size:13px;color:var(--dim)">Sefer boyunca ulaştığın her rütbe burada açılır.</p>
+    <div id="galleryGrid" class="galleryGrid"></div>
+  </dialog>
+
+  <div id="simToast" class="simToast" role="status"></div>
+  <script src="napoleon-sim.js?v=1"></script>
+</body>
+</html>
