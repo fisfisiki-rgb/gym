@@ -480,8 +480,23 @@ const CHAPTERS = [
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(v)));
 const unitPower = u => u.inf * 3 + u.cav * 4.5 + u.art * 6;
 
+// Later enemies bring more strength, so the campaign keeps pace with a growing army.
+const PRESSURE = { toulon:3, italya:4, misir:4, austerlitz:6, rusya:6, leipzig:7, waterloo:7 };
+const HARD_BONUS = 1.25;
+
+// LifeQuest is only read here. Meeting today's goal there earns extra supplies in this game.
+function questDay(date = new Date()) {
+  const d = new Date(date);
+  if (d.getHours() < 4) d.setDate(d.getDate() - 1);
+  return [d.getFullYear(),d.getMonth() + 1,d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+}
+function disciplined() {
+  try { return JSON.parse(localStorage.getItem('lifequest.v1'))?.kept?.[questDay()] === true; } catch { return false; }
+}
+
 const DEFAULT_META = () => ({
   drills: {},
+  days: {},
   bestScore: 0,
   bestRankIdx: 0,
   unlockedRanks: [0],
@@ -489,6 +504,8 @@ const DEFAULT_META = () => ({
   runs: 0,
   sound: true
 });
+
+const newSeed = () => Math.random().toString(36).slice(2,10);
 
 function loadStore() {
   try {
@@ -504,8 +521,12 @@ function loadStore() {
         }
         r.revision = 2;
       }
+      if (r && r.revision === 2) {
+        Object.assign(r,{ hard:false, seed:newSeed(), staff:[], tired:null, lead:null, revision:3 });
+      }
       return {
         drill: raw.drill || null,
+        daily: raw.daily || null,
         meta: { ...DEFAULT_META(), ...(raw.meta || {}) },
         run: raw.run || null
       };
@@ -587,10 +608,15 @@ function showToast(msg) {
 
 function newRunState() {
   return {
-    revision: 2,
+    revision: 3,
+    hard: Boolean(store.meta.hard),
+    seed: newSeed(),
+    staff: [],
+    tired: null,
+    lead: null,
     chapterIdx: 0,
     stepIdx: 0,
-    phase: 'step', // 'step' | 'field' | 'camp' | 'result' | 'ending'
+    phase: 'step', // 'step' | 'field' | 'event' | 'camp' | 'result' | 'ending'
     rankIdx: 0,
     year: 1785,
     wins: 0,
@@ -646,12 +672,17 @@ function finishGame(endingId, note) {
   const r = store.run;
   r.endingId = endingId;
   r.phase = 'ending';
-  r.score = computeScore(r) + (endingId === 'supreme' ? 500 : ['peace','prague'].includes(endingId) ? 350 : 0);
+  const triumph = ['supreme','peace','prague'].includes(endingId);
+  r.score = Math.round((computeScore(r) + (endingId === 'supreme' ? 500 : triumph ? 350 : 0)) * (r.hard ? HARD_BONUS : 1));
+  r.record = r.score > store.meta.bestScore;
+  r.fresh = !store.meta.endings.includes(endingId);
+  store.meta.bestWins = Math.max(store.meta.bestWins || 0,r.wins);
+  if (r.hard && triumph) store.meta.hardWins = (store.meta.hardWins || 0) + 1;
   if (note) r.log.unshift({ year: r.year, text: note });
   if (!store.meta.endings.includes(endingId)) store.meta.endings.push(endingId);
   if (r.score > store.meta.bestScore) store.meta.bestScore = r.score;
   store.meta.runs = (store.meta.runs || 0) + 1;
-  playSfx(endingId === 'supreme' || ['peace','prague'].includes(endingId) ? 'fanfare' : 'cannon');
+  playSfx(triumph ? 'fanfare' : 'cannon');
   saveStore();
   render();
 }
@@ -685,7 +716,8 @@ function calcWinChance(battle, tactic) {
   }
   const myPow = unitPower(r.units) + tactic.bonus(r.units, r.pillars) + (r.pillars.army * 0.28) + (r.pillars.prestige * 0.14);
   const ratio = myPow / Math.max(10, battle.enemyPower);
-  return clamp(Math.round(10 + ratio * 44), 12, 95);
+  // Leaving it to chance is quick, never safer than a good plan.
+  return clamp(Math.round(8 + ratio * 38) - (r.hard ? 10 : 0), 10, 85);
 }
 
 function renderIntro() {
@@ -693,6 +725,7 @@ function renderIntro() {
   $('gameScreen').hidden = true;
   $('restartTopBtn').hidden = true;
   $('continueBtn').hidden = !store.run;
+  $('startBtn').className = store.run && store.run.phase !== 'ending' ? 'btnSecondary' : 'btnPrimary';
   $('continueBtn').textContent = store.run?.phase === 'ending' ? 'Sonucu Gör' : 'Sefere Devam Et';
   $('bestScore').textContent = String(store.meta.bestScore || 0);
   $('endingsCount').textContent = store.meta.endings.length + ' / ' + Object.keys(ENDINGS).length;
@@ -705,10 +738,32 @@ function renderIntro() {
     const name = document.createElement('span');
     name.textContent = ok ? info.title : '???';
     const sm = document.createElement('small');
-    sm.textContent = ok ? 'Açıldı ✓' : 'Kilitli';
+    sm.textContent = ok ? 'Açıldı ✓' : ENDING_HINTS[id];
     row.append(name, sm);
     return row;
   }));
+  const earned = HONOURS.filter(h => h.value(store.meta) >= h.goal).length;
+  $('honourProgress').textContent = earned + ' / ' + HONOURS.length;
+  $('honourList').replaceChildren(...HONOURS.map(h => {
+    const now = Math.min(h.goal,h.value(store.meta)), row = document.createElement('div');
+    row.className = 'endingItem ' + (now >= h.goal ? 'unlocked' : 'locked');
+    const name = document.createElement('span'), text = document.createElement('em'), sm = document.createElement('small');
+    name.textContent = h.name;
+    text.textContent = h.text;
+    name.append(text);
+    sm.textContent = now >= h.goal ? '✓' : now + ' / ' + h.goal;
+    row.append(name,sm);
+    return row;
+  }));
+  for (const [id,hard] of [['levelNormal',false],['levelHard',true]]) {
+    $(id).setAttribute('aria-pressed',Boolean(store.meta.hard) === hard);
+    $(id).onclick = () => { store.meta.hard = hard; saveStore(); renderIntro(); };
+  }
+  $('levelNote').textContent = store.meta.hard ? 'Yıldızlı cephede düşman +1 güç alır. Sefer skorun ×1,25.' : 'Yeni seferler için. Düşman dizilişi ve olaylar her seferde değişir.';
+  const today = store.meta.days[questDay()], watch = Daily.watch();
+  $('dailyBtn').querySelector('small').textContent = today ? (today.score >= 7 ? 'Kazandın' : 'Kaybettin') + ' · ' + today.score + '/12' :
+    store.daily?.date === questDay() ? 'Devam ediyor' : 'Bugün bir hakkın var';
+  $('dailyBtn').querySelector('i').textContent = watch ? watch + ' gün' : '';
 }
 
 function renderMap(r) {
@@ -764,7 +819,7 @@ function renderMap(r) {
   }));
   const ch = CHAPTERS[Math.min(r.chapterIdx, CHAPTERS.length - 1)];
   $('chapterHeading').textContent = ch.title;
-  $('progressText').textContent = r.phase === 'ending' ? 'Sefer Tamamlandı' : 'Bölüm ' + (r.chapterIdx + 1) + ' / ' + CHAPTERS.length;
+  $('progressText').textContent = r.phase === 'ending' ? 'Sefer Tamamlandı' : (r.hard ? 'Mareşal · ' : '') + 'Bölüm ' + (r.chapterIdx + 1) + ' / ' + CHAPTERS.length;
 }
 
 function renderSidebar(r) {
@@ -836,8 +891,13 @@ function advanceAfterResult() {
     r.stepIdx++;
     r.phase = 'step';
   } else if (ch.camp && r.chapterIdx < CHAPTERS.length - 1) {
-    r.campMoves = 2;
-    r.phase = 'camp';
+    if (ch.id === 'rusya') r.marched = !skip;
+    // A skipped battle is rest enough.
+    if (skip) r.tired = null;
+    r.phase = 'event';
+    const event = currentEvent(r);
+    if (event) r.year = event.year;
+    else openCamp(r);
   } else if (r.chapterIdx + 1 < CHAPTERS.length) {
     r.chapterIdx++;
     r.stepIdx = 0;
@@ -847,6 +907,40 @@ function advanceAfterResult() {
     finishGame('supreme', 'İmparatorluk zaferle taçlandı.');
     return;
   }
+  saveStore();
+  render();
+}
+
+function openCamp(r, echo = '') {
+  r.campMoves = 2;
+  r.campBonus = false;
+  r.echo = echo;
+  r.phase = 'camp';
+}
+
+// The slot after each chapter: an officer joins, or a courier arrives.
+function currentEvent(r) {
+  const id = CHAPTERS[r.chapterIdx].id, offer = STAFF_OFFERS[id]?.filter(o => !r.staff.includes(o));
+  if (offer?.length === 2) return {
+    badge:'Kurmay', year:r.year, title:'Kurmayına Kim Katılsın?',
+    text:'İki subay da seni takip etmek istiyor, ama karargâhta tek yer var. Muharebeden önce birini komutaya seçersin. Yönettiği muharebeden sonra bir muharebe dinlenir.',
+    choices:offer.map(o => ({ label:Field.officers[o].name + ' · ' + Field.officers[o].title, desc:Field.officers[o].text, officer:o,
+      result:Field.officers[o].name + ' karargâhına yerleşti.' }))
+  };
+  const event = courierFor(r,id);
+  return event && { ...event, badge:'Kurye' };
+}
+
+function chooseEvent(choice) {
+  const r = store.run;
+  if (r.phase !== 'event') return;
+  playSfx('click');
+  applyEffects(choice.fx,choice.units);
+  if (choice.officer) r.staff.push(choice.officer);
+  r.log.unshift({ year:r.year, text:choice.label + ' — ' + choice.result });
+  const collapsed = checkCollapse();
+  if (collapsed) return finishGame(collapsed,choice.result);
+  openCamp(r,choice.result);
   saveStore();
   render();
 }
@@ -907,8 +1001,14 @@ function runBattle(battle, tactic, points = null) {
   }
 
   let fx = {}, units = {}, text = '';
+  // An officer who led this battle rests through the next one.
+  const leader = manual ? tactic.officer || null : null;
+  r.tired = leader;
+  r.lead = null;
   if (won) {
     r.wins++;
+    store.meta.battlesWon = (store.meta.battlesWon || 0) + 1;
+    if (leader) store.meta.officersWon = [...new Set([...(store.meta.officersWon || []),leader])];
     fx = { ...tactic.loot };
     const lossInf = Math.max(0, Math.min(r.units.inf - 1, Math.round(battle.enemyPower * 0.02)));
     units = lossInf ? { inf: -lossInf } : {};
@@ -962,6 +1062,13 @@ function runBattle(battle, tactic, points = null) {
   render();
 }
 
+// Recruiting pays off at fixed sizes, so say how far the next step is.
+function growth(r, type) {
+  const step = type === 'inf' ? 7 : 3, have = r.units[type];
+  const next = have < step ? step : have < step * 2 ? step * 2 : 0;
+  return next ? 'Sahada +1 güç için ' + next + ' gerekli, sende ' + have + ' var' : 'Saha gücü en üst düzeyde';
+}
+
 function renderStage(r) {
   const card = $('stageCard');
   if (card.getBoundingClientRect().top < 50) card.scrollIntoView({block:'start'});
@@ -990,6 +1097,11 @@ function renderStage(r) {
     const sc = document.createElement('div');
     sc.className = 'scoreBig';
     sc.textContent = r.score + ' Puan';
+    if (r.record || r.fresh) {
+      const news = document.createElement('small');
+      news.textContent = [r.record && 'Yeni rekor', r.fresh && 'Yeni son açıldı'].filter(Boolean).join(' · ');
+      sc.append(news);
+    }
 
     const sum = document.createElement('div');
     sum.className = 'endingSummary';
@@ -1085,7 +1197,17 @@ function renderStage(r) {
     return;
   }
 
+  if (r.phase === 'event') {
+    const event = currentEvent(r);
+    return renderChoices(card,event,'event',chooseEvent);
+  }
+
   if (r.phase === 'camp') {
+    if (!r.campBonus && disciplined()) {
+      r.campBonus = true;
+      r.campMoves++;
+      saveStore();
+    }
     const ch = CHAPTERS[r.chapterIdx];
     const head = document.createElement('div');
     head.className = 'stageBadgeRow';
@@ -1102,12 +1224,16 @@ function renderStage(r) {
     title.textContent = ch.name + ' Sonrası Hazırlık';
     const text = document.createElement('p');
     text.className = 'stageText';
-    text.textContent = 'Bir sonraki sefere çıkmadan önce hazineni değerlendir, birlik topla veya orduyu dinlendir.';
+    text.textContent = (r.echo ? r.echo + ' ' : '') + 'Sonraki sefere çıkmadan önce birlik topla veya orduyu dinlendir.';
+    const link = document.createElement('p');
+    link.className = 'questLink' + (r.campBonus ? ' on' : '');
+    link.textContent = r.campBonus ? 'Disiplin ödülü: bugünkü LifeQuest hedefini tuttun, bir hamlen daha var.' :
+      'Bugünkü LifeQuest hedefini tutarsan kampta üçüncü bir hamle kazanırsın.';
 
     const campActions = [
-      { label: '+2 Piyade Al', desc: 'Güçlü hat savunması (+6 güç)', cost: '−8 Hazine', ok: r.pillars.treasury > 8 && r.campMoves > 0, run: () => { applyEffects({ treasury: -8, army: 4 }, { inf: 2 }); return 'Yeni piyade alayları sancağa katıldı.'; } },
-      { label: '+1 Süvari Al', desc: 'Hızlı çevirme ve keşif (+4,5 güç)', cost: '−10 Hazine', ok: r.pillars.treasury > 10 && r.campMoves > 0, run: () => { applyEffects({ treasury: -10, prestige: 3 }, { cav: 1 }); return 'Süvari birliği sefere hazır.'; } },
-      { label: '+1 Topçu Bataryası', desc: 'Kuşatma ve meydan üstünlüğü (+6 güç)', cost: '−12 Hazine', ok: r.pillars.treasury > 12 && r.campMoves > 0, run: () => { applyEffects({ treasury: -12, army: 5 }, { art: 1 }); return 'Yeni bronz toplar orduya eklendi.'; } },
+      { label: '+2 Piyade Al', desc: growth(r,'inf'), cost: '−8 Hazine', ok: r.pillars.treasury > 8 && r.campMoves > 0, run: () => { applyEffects({ treasury: -8, army: 4 }, { inf: 2 }); return 'Yeni piyade alayları sancağa katıldı.'; } },
+      { label: '+1 Süvari Al', desc: growth(r,'cav'), cost: '−10 Hazine', ok: r.pillars.treasury > 10 && r.campMoves > 0, run: () => { applyEffects({ treasury: -10, prestige: 3 }, { cav: 1 }); return 'Süvari birliği sefere hazır.'; } },
+      { label: '+1 Topçu Bataryası', desc: growth(r,'art'), cost: '−12 Hazine', ok: r.pillars.treasury > 12 && r.campMoves > 0, run: () => { applyEffects({ treasury: -12, army: 5 }, { art: 1 }); return 'Yeni bronz toplar orduya eklendi.'; } },
       { label: 'Orduyu Dinlendir', desc: 'Bakım, moral ve ikmal', cost: '+12 Ordu · −6 Hazine', ok: r.pillars.treasury > 6 && r.campMoves > 0, run: () => { applyEffects({ army: 12, treasury: -6, people: 3 }); return 'Askerler dinlendi, moraller yükseldi.'; } },
       { label: 'Savaş Vergisi Topla', desc: 'Hazineyi doldur (halk kızabilir)', cost: '+16 Hazine · −8 Halk', ok: r.pillars.people > 8 && r.campMoves > 0, run: () => { applyEffects({ treasury: 16, people: -8 }); return 'Yeni vergi hazineye ulaştı.'; } },
       { label: 'Halka Dağıtım Yap', desc: 'Şenlik ve destekle sadakat artır', cost: '+12 Halk · −8 Hazine', ok: r.pillars.treasury > 8 && r.campMoves > 0, run: () => { applyEffects({ people: 12, treasury: -8, prestige: 4 }); return 'Paris ve taşra zaferlerini alkışlıyor.'; } }
@@ -1159,7 +1285,7 @@ function renderStage(r) {
       render();
     };
     foot.append(nextBtn);
-    card.replaceChildren(head, title, text, grid, foot);
+    card.replaceChildren(head, title, text, link, grid, foot);
     return;
   }
 
@@ -1167,60 +1293,7 @@ function renderStage(r) {
   const ch = CHAPTERS[r.chapterIdx];
   const step = ch.steps[r.stepIdx];
 
-  if (step.type === 'decision') {
-    const head = document.createElement('div');
-    head.className = 'stageBadgeRow';
-    const badge = document.createElement('span');
-    badge.className = 'stageType';
-    badge.textContent = 'Tarihsel Karar';
-    const yr = document.createElement('span');
-    yr.className = 'stageYear';
-    yr.textContent = String(step.year);
-    head.append(badge, yr);
-
-    const title = document.createElement('h2');
-    title.className = 'stageTitle';
-    title.textContent = step.title;
-    const text = document.createElement('p');
-    text.className = 'stageText';
-    text.textContent = step.text;
-
-    const list = document.createElement('div');
-    list.className = 'choicesList';
-    for (const c of step.choices) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'choiceBtn';
-      const chd = document.createElement('div');
-      chd.className = 'choiceHead';
-      const b = document.createElement('b');
-      b.textContent = c.label;
-      chd.append(b);
-      if (typeof c.rankTo === 'number' && c.rankTo > r.rankIdx) {
-        const sm = document.createElement('small');
-        sm.textContent = '↑ ' + SIM_RANKS[c.rankTo].name;
-        chd.append(sm);
-      }
-      const desc = document.createElement('div');
-      desc.className = 'choiceDesc';
-      desc.textContent = c.desc;
-      const tags = document.createElement('div');
-      tags.className = 'effectTags';
-      tags.append(...renderEffectTags(c.fx, c.units));
-      btn.append(chd, desc, tags);
-      if (c.requires) {
-        btn.disabled = !available(c,r);
-        const req = document.createElement('small');
-        req.className = 'requires';
-        req.textContent = 'Gerekli minimum · ' + PILLARS.filter(p=>c.requires[p.key]).map(p=>p.label+' '+c.requires[p.key]).join(' · ');
-        btn.append(req);
-      }
-      btn.onclick = () => chooseDecision(c);
-      list.append(btn);
-    }
-    card.replaceChildren(head, title, text, list);
-    return;
-  }
+  if (step.type === 'decision') return renderChoices(card,step,'',chooseDecision);
 
   // Battle Step
   const head = document.createElement('div');
@@ -1258,12 +1331,37 @@ function renderStage(r) {
   right.append(rb, rs);
   vs.append(left, mid, right);
 
+  // Rested officers can lead. The first one is picked until the player chooses.
+  const ready = r.staff.filter(o => o !== r.tired);
+  let lead = ready.includes(r.lead) ? r.lead : ready.at(-1) || null;
+  const staff = document.createElement('div');
+  staff.className = 'staffRow';
+  staff.setAttribute('role','group');
+  staff.setAttribute('aria-label','Komutan seç');
+  const lore = document.createElement('p');
+  lore.className = 'choiceDesc';
+  const paintStaff = () => {
+    staff.replaceChildren(...r.staff.map(o => {
+      const b = document.createElement('button'), name = document.createElement('b'), sm = document.createElement('small');
+      b.type = 'button';
+      b.className = 'staffBtn';
+      b.disabled = o === r.tired;
+      b.setAttribute('aria-pressed',o === lead);
+      name.textContent = Field.officers[o].name;
+      sm.textContent = o === r.tired ? 'Dinleniyor' : Field.officers[o].title;
+      b.append(name,sm);
+      b.onclick = () => { lead = r.lead = o; saveStore(); paintStaff(); };
+      return b;
+    }));
+    lore.textContent = lead ? Field.officers[lead].name + ': ' + Field.officers[lead].text : 'Bu muharebeyi yönetecek dinlenmiş subayın yok.';
+  };
+  paintStaff();
   const command = document.createElement('button');
   command.className = 'btnPrimary leadBattle';
   command.textContent = 'Komutayı al · 3 tur';
   command.onclick = () => {
     if (r.phase !== 'step') return;
-    r.field = Field.begin(ch.id,false,r);
+    r.field = Field.begin(ch.id,r.hard,r,{ officer:lead, ...Field.deploy(ch.id,r.seed,PRESSURE[ch.id]) });
     r.phase = 'field';
     saveStore();
     render();
@@ -1271,7 +1369,7 @@ function renderStage(r) {
   };
   const guide = document.createElement('p');
   guide.className = 'choiceDesc';
-  guide.textContent = '7 saha puanıyla kesin zafer. Her saha puanı sefer skoruna 10 puan ekler.';
+  guide.textContent = 'Üç turda 7 saha puanı kesin zafer getirir. Her puan sefer skoruna 10 ekler.';
   const quick = document.createElement('details');
   quick.className = 'quickOrders';
   const label = document.createElement('summary');
@@ -1306,7 +1404,69 @@ function renderStage(r) {
     list.append(btn);
   }
   quick.append(label,list);
-  card.replaceChildren(head, title, text, vs, command, guide, quick);
+  card.replaceChildren(head, title, text, vs, ...(r.staff.length ? [staff,lore] : []), command, guide, quick);
+}
+
+function renderChoices(card, step, kind, choose) {
+  const r = store.run;
+  const head = document.createElement('div');
+  head.className = 'stageBadgeRow';
+  const badge = document.createElement('span');
+  badge.className = 'stageType' + (kind ? ' ' + kind : '');
+  badge.textContent = step.badge || 'Tarihsel Karar';
+  const yr = document.createElement('span');
+  yr.className = 'stageYear';
+  yr.textContent = String(step.year);
+  head.append(badge, yr);
+
+  const title = document.createElement('h2');
+  title.className = 'stageTitle';
+  title.textContent = step.title;
+  const text = document.createElement('p');
+  text.className = 'stageText';
+  text.textContent = step.text;
+
+  const list = document.createElement('div');
+  list.className = 'choicesList';
+  for (const c of step.choices) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choiceBtn';
+    const chd = document.createElement('div');
+    chd.className = 'choiceHead';
+    const b = document.createElement('b');
+    b.textContent = c.label;
+    chd.append(b);
+    if (typeof c.rankTo === 'number' && c.rankTo > r.rankIdx) {
+      const sm = document.createElement('small');
+      sm.textContent = '↑ ' + SIM_RANKS[c.rankTo].name;
+      chd.append(sm);
+    }
+    const desc = document.createElement('div');
+    desc.className = 'choiceDesc';
+    desc.textContent = c.desc;
+    const tags = document.createElement('div');
+    tags.className = 'effectTags';
+    tags.append(...renderEffectTags(c.fx, c.units));
+    btn.append(chd, desc, tags);
+    const fatal = PILLARS.filter(p => c.fx?.[p.key] < 0 && r.pillars[p.key] + c.fx[p.key] <= 0);
+    if (fatal.length) {
+      const warn = document.createElement('small');
+      warn.className = 'fatal';
+      warn.textContent = fatal.map(p => p.label).join(' ve ') + ' sıfırlanır, sefer biter.';
+      btn.append(warn);
+    }
+    if (c.requires) {
+      btn.disabled = !available(c,r);
+      const req = document.createElement('small');
+      req.className = 'requires';
+      req.textContent = 'Gerekli minimum · ' + PILLARS.filter(p=>c.requires[p.key]).map(p=>p.label+' '+c.requires[p.key]).join(' · ');
+      btn.append(req);
+    }
+    btn.onclick = () => choose(c);
+    list.append(btn);
+  }
+  card.replaceChildren(head, title, text, list);
 }
 
 function renderGallery() {
@@ -1339,10 +1499,12 @@ function render() {
   renderSound();
   const drill = location.hash === '#talim';
   const menu = location.hash === '#menu';
-  const field = drill ? store.drill : !menu && store.run?.phase === 'field' ? store.run.field : null;
+  const daily = location.hash === '#gunluk';
+  const field = drill ? store.drill : daily ? Daily.active() : !menu && store.run?.phase === 'field' ? store.run.field : null;
   $('introScreen').hidden = $('gameScreen').hidden = $('restartTopBtn').hidden = true;
-  $('fieldScreen').hidden = $('drillScreen').hidden = true;
-  if (field) return Table.render(field,drill);
+  $('fieldScreen').hidden = $('drillScreen').hidden = $('dailyScreen').hidden = true;
+  if (field) return Table.render(field,drill ? 'drill' : daily ? 'daily' : 'run');
+  if (daily) return Daily.lobby();
   if (drill) return Table.lobby();
   if (!store.run || menu) {
     renderIntro();

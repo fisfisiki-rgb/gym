@@ -237,7 +237,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   font-size: 13px;
 }
 .endingItem.unlocked { border-color: #4f7b65; background: #132521; color: #a7f5d2; }
-.endingItem.locked { color: #7e809e; }
+.endingItem.locked { color: #a3a6c4; }
 .endingItem small { font-size: 11px; font-weight: 700; }
 
 /* Active Game Layout */
@@ -787,3 +787,76 @@ dialog::backdrop { background: #050612cc; backdrop-filter: blur(4px); }
   .roundHistory div {font-size:11px;padding:6px 4px;flex-wrap:wrap;justify-content:center}
   .stageBadgeRow small {min-width:0}
 }
+
+/* Sis, kurmay ve günün muharebesi */
+.introBody #levelNote {font-size:13px;margin:0}
+.panel h2 small {font-size:12px;color:var(--gold)}
+.endingItem span {min-width:0}
+.endingItem em {display:block;font-style:normal;font-size:12.5px;font-weight:500}
+.endingItem small {flex:none;max-width:58%;text-align:right}
+#dailyBtn {display:flex;align-items:center;gap:12px;margin:14px 0;padding:14px 18px;border-radius:16px;border:1px solid #a98843;background:linear-gradient(100deg,#45301f,#241d38)}
+#dailyBtn span {flex:1;display:grid;gap:2px}
+#dailyBtn b {font:700 19px Georgia,serif;color:#ffe9b8}
+#dailyBtn small {font-size:13px;color:#e4d3b4}
+#dailyBtn i {font-style:normal;font-weight:800;font-size:13px;color:var(--gold)}
+#dailyBtn svg {width:18px}
+#dailyBtn:hover {border-color:var(--gold)}
+#dailyScreen {
+  width:min(560px,100%);margin:20px auto 0;display:grid;gap:14px;padding:20px;
+  background:linear-gradient(145deg,#1e2542,#121627 72%);border:1px solid #464e73;border-radius:21px;box-shadow:0 20px 50px #06070d70
+}
+#dailyScreen h1 {margin:0;font:700 28px Georgia,serif;color:#ffe9b8}
+#dailyScreen p {margin:0}
+.dailyMap {padding-block:26px}
+.watchRow {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.watchRow div {display:grid;justify-items:center;gap:2px;padding:8px 0;border-radius:10px;background:#101324;border:1px solid #323a5c}
+.watchRow b {font-size:16px}
+.watchRow small {font-size:12px;color:var(--dim)}
+.watchRow .won {background:#143428;border-color:#4f9b78;color:#a8ffcf}
+.watchRow .lost {background:#3a1b22;border-color:#7c3f48;color:#ffc9c4}
+.watchRow .now {border-color:var(--gold)}
+.questLink {margin:0;font-size:13.5px;line-height:1.45;color:var(--dim)}
+.questLink.on {color:#a7f5d2}
+.stageType.event {background:#3b3021;border-color:#a98843;color:#ffe7a5}
+.staffRow {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.staffBtn {display:grid;gap:1px;text-align:left;padding:10px 12px;border-radius:11px;border:1px solid #434d71;background:#111627}
+.staffBtn b {font-size:15px}
+.staffBtn small {font-size:12px;color:var(--dim)}
+.staffBtn[aria-pressed=true] {border-color:#d6ac52;background:#3b3021;color:#ffe7a5}
+.staffBtn:disabled {opacity:.5}
+.commander {margin:0;font-size:13.5px;color:#d6dbed}
+.commander b {color:var(--gold);margin-right:4px}
+.cycle {margin:0;font-size:13px;color:#c8cbe2;text-align:center}
+.cycle b {font-weight:700;color:#fff}
+.cycle span {display:inline-block;margin-left:8px;color:var(--gold);font-weight:700}
+.counter.fogged {background:repeating-linear-gradient(125deg,#6a6f86 0 9px,#7b8198 9px 18px);box-shadow:0 3px 0 #3c4055,0 6px 10px #301a0f77,inset 0 0 0 2px #fff3}
+.counter.fogged small {font-size:11px}
+.verdict.open {background:#4a4322;color:#ffeba6}
+.fieldTrack i.maybe {background:repeating-linear-gradient(120deg,#6d6236 0 4px,#2a2740 4px 7px);border-color:#a08c45}
+.scoreBig small {display:block;font-size:14px;font-weight:700;color:var(--emerald);margin-top:4px}
+@media (prefers-reduced-motion:no-preference) {
+  .clash .front {--t:calc(var(--n)*.24s)}
+  .clash .front::after {content:"";position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;pointer-events:none;opacity:0;
+    background:radial-gradient(circle,#fff6d8 0 12%,#ffb648 26%,#b9561fb0 44%,#6b5a4c80 60%,#0000 72%);animation:blast .62s var(--t) ease-out}
+  .clash .taken .red {animation:fall .5s calc(var(--t) + .12s) ease-in both}
+  .clash .given .blue {animation:fall .5s calc(var(--t) + .12s) ease-in both}
+  .clash .taken .blue {animation:push .45s var(--t) ease-out}
+  .clash .given .red {animation:charge .45s var(--t) ease-out}
+  .clash .verdict {animation:seal .3s calc(var(--t) + .34s) ease-out both}
+  @keyframes blast {0% {opacity:0;transform:scale(.2)} 25% {opacity:1} 100% {opacity:0;transform:scale(1.7)}}
+  @keyframes fall {40% {transform:rotate(-5deg)} 100% {transform:rotate(3deg) scale(.93);filter:grayscale(.7) brightness(.72)}}
+  @keyframes push {45% {transform:translateY(-15px)}}
+  @keyframes charge {45% {transform:translateY(15px)}}
+}
+.settled .taken .red,.settled .given .blue {filter:grayscale(.7) brightness(.72);transform:rotate(3deg) scale(.93)}
+.front {position:relative}
+@media(max-width:560px) {
+  .orders {gap:7px}
+  .orders button {font-size:14px}
+  #dailyScreen {padding:14px;margin-top:10px;border-radius:16px}
+  .cycle {font-size:12.5px}
+}
+.fatal {color:#ff9f98;font-weight:700}
+.introSub .panel {align-content:start;align-self:start}
+@media(min-width:760px) {.introSub .panel:last-child {grid-column:1/-1}}
+@media(max-width:360px) {.orders button {font-size:13px;padding-inline:6px}}

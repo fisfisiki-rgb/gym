@@ -1,7 +1,7 @@
 'use strict';
 
 const Table = (() => {
-  const { maps, corps, medal, preview, gain, score, settled } = Field;
+  const { maps, corps, officers, medal, outlook, score, settled, waveOf, fogOf, reserves } = Field;
   const node = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -125,6 +125,11 @@ const Table = (() => {
     box.append(icon,node('b','',value),node('small','',corps[type].name));
     return box;
   }
+  function fogged(line) {
+    const box=node('span','counter red fogged');
+    box.append(node('b','','?'),node('b','',line.opposing),node('small','',line.suspects.map(t=>corps[t].name).join(' / ')));
+    return box;
+  }
 
   let veteran=false;
   function lobby() {
@@ -151,49 +156,62 @@ const Table = (() => {
       return b;
     }));
   }
-  function show(field, drill) {
+  // mode: 'run' for the campaign, 'drill' for exercises, 'daily' for the battle of the day.
+  let clash=false;
+  function show(field, mode) {
     const stage=$('fieldScreen');
     stage.hidden=false;
-    const map=maps[field.map];
+    const map=maps[field.map], drill=mode==='drill', live=Boolean(field.waves);
+    const lead=officers[field.officer], reserveGain=field.officer==='ney'?5:3;
     if (drill) veteran=field.veteran;
     const over=settled(field), last=over && field.round===2;
+    const animate=clash && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    clash=false;
     const head=node('div','stageBadgeRow');
-    head.append(node('span','stageType',drill?'Talim · '+(field.veteran?'Mareşal':'Subay'):'Sefer · '+map.year),
+    head.append(node('span','stageType',drill?'Talim · '+(field.veteran?'Mareşal':'Subay'):mode==='daily'?'Günün Muharebesi':'Sefer · '+map.year),
       node('b','stageYear','Tur '+(field.round+1)+' / 3'));
     const title=node('div','battleTitle');
     title.append(node('h1','',map.name),node('b','',score(field)+' / 12 puan'));
     const history=node('div','roundHistory');
-    map.waves.forEach((wave,i)=>{
+    for (let i=0;i<3;i++) {
       const item=node('div',i===field.round?'current':'');
-      item.append(node('span','', (i+1)+'. tur · '+map.lines[wave.objective].name),
+      item.append(node('span','', (i+1)+'. tur · '+map.lines[waveOf(field,i).objective].name),
         node('b','',field.history[i] ? '+'+field.history[i].points : ''));
       history.append(item);
-    });
+    }
     const track=node('div','fieldTrack');
     const board=node('div','warBoard');
     board.append(cartography(map));
     const fronts=node('div','fronts');
     board.append(fronts);
+    // The triangle is the one rule players keep forgetting, so it stays on screen.
+    const cycle=node('p','cycle');
+    cycle.append(node('b','','Piyade'),' › ',node('b','','Süvari'),' › ',node('b','','Topçu'),' › ',node('b','','Piyade'),node('span','','üstünlük +3'));
     const status=node('div','battleStatus');
     status.setAttribute('role','status');
     const orders=node('div','orders');
     const guide=node('details','fieldGuide');
+    guide.open=!drill && !field.round && !store.meta.runs && !store.meta.battlesWon;
     guide.append(node('summary','','Savaş kuralları ve gelecek turlar'),
       node('p','','İki mavi birliğe sırayla dokunarak yerlerini değiştir. Kırmızı düşmanın gücüne eşit veya daha güçlüysen cepheyi alırsın. Yıldızlı cephe 2, diğerleri 1 puan verir. Üç turda 7 puanla kazanırsın.'),
-      node('p','','Piyade süvariye, süvari topçuya, topçu piyadeye karşı +3 alır. Araziye uygun birlik +2 alır. Aynı cephede üst üste kalan birlik 1 güç kaybeder. Yedeği muharebe başına yalnızca bir tur kullanabilirsin.'),
+      node('p','','Piyade süvariye, süvari topçuya, topçu piyadeye karşı +3 alır. Araziye uygun birlik +'+(field.officer==='soult'?3:2)+' alır. '+
+        (field.officer==='davout'?'Davout’nun birlikleri yorulmaz. ':'Aynı cephede üst üste kalan birlik 1 güç kaybeder. ')+'Bir turda tek cepheye yedek gönderebilirsin.'),
+      ...(live?[node('p','','Her turda bir cephe sis altındadır. Gözcüler iki birlik bildirir, yalnızca biri gerçektir. Keşif kolu muharebe boyunca bir turun sisini kaldırır.')]:[]),
       node('p','','Temel güç · '+Field.types.map(t=>corps[t].name+' '+field.base[t]).join(' · ')));
-    if (!drill) guide.append(node('p','','7 piyade, 3 süvari veya 3 topçu kendi sınıfına +1 verir. Hiç birliğin kalmadıysa o sınıftaki muhafızlar −1 alır. Ordu 25’in altındayken tüm birlikler −1 alır.'));
-    map.waves.slice(field.round+1).forEach((wave,j)=>{
-      guide.append(node('p','', (field.round+j+2)+'. tur · '+wave.enemy.map((u,i)=>
-        (i===wave.objective?'★ ':'')+corps[u.type].name+' '+(u.power+Number(field.veteran && i===wave.objective))).join(' / ')));
-    });
+    if (mode==='run') guide.append(node('p','','7 piyade, 3 süvari veya 3 topçu kendi sınıfına +1 verir. 14 piyade, 6 süvari veya 6 topçu bir +1 daha ekler. Hiç birliğin kalmadıysa o sınıf −1 alır. Ordu 25’in altındayken tüm birlikler −1 alır.'));
+    for (let round=field.round+1;round<3;round++) {
+      const wave=waveOf(field,round), fog=fogOf(field,round);
+      guide.append(node('p','',(round+1)+'. tur · '+wave.enemy.map((u,i)=>{
+        const names=fog?.front===i ? Field.types.filter(t=>t===u.type||t===fog.decoy).map(t=>corps[t].name).join(' veya ') : corps[u.type].name;
+        return (i===wave.objective?'★ ':'')+names+' '+(u.power+Number(field.veteran && i===wave.objective));
+      }).join(' / ')));
+    }
     let selected=null;
     function paint() {
-      const lines=preview(field);
-      const points=gain(lines);
-      const earned=score(field);
+      const {lines,low,high}=outlook(field);
+      const earned=score(field), points=over?field.history[field.round].points:low;
       const tiles=lines.map((line,i)=>{
-        const land=map.lines[i];
+        const land=map.lines[i], mist=!line.enemy;
         const tile=button('front','',()=>{
           if (selected===null) selected=i;
           else if (selected===i) selected=null;
@@ -207,38 +225,48 @@ const Table = (() => {
         });
         tile.disabled=over;
         tile.classList.toggle('selected',selected===i);
+        tile.style.setProperty('--n',i);
         tile.setAttribute('aria-pressed',selected===i);
-        tile.setAttribute('aria-label',land.name+' · '+corps[land.fav].name+' artı iki · '+line.points+' puanlık cephe · Düşman '+corps[line.enemy].name+' '+line.opposing+
-          ' · Senin birliğin '+corps[line.type].name+' '+line.power+' · '+(line.won?line.points+' puan':'0 puan'));
+        const power=mist && line.range[0]!==line.range[1] ? line.range.join('–') : mist ? line.range[0] : line.power;
+        const verdict=line.won===null ? 'belirsiz' : line.won ? line.points+' puan' : '0 puan';
+        tile.setAttribute('aria-label',land.name+' · '+corps[land.fav].name+' arazisi · '+line.points+' puanlık cephe · Düşman '+
+          (mist?'sis altında, '+line.suspects.map(t=>corps[t].name).join(' veya '):corps[line.enemy].name)+' '+line.opposing+
+          ' · Senin birliğin '+corps[line.type].name+' '+power+' · '+verdict);
         const location=node('span','location');
-        location.append(node('b','',(line.points===2?'★ ':'')+land.name),node('small','',corps[land.fav].name+' +2'));
-        const mine=counter(line.type,line.power,'blue');
-        if (line.reserve) mine.append(node('i','','+3'));
-        tile.append(counter(line.enemy,line.opposing,'red'),location,mine,
-          node('span','verdict '+(line.won?'hold':'lost'),line.won?'✓ +'+line.points+' puan':'× 0 puan'));
+        location.append(node('b','',(line.points===2?'★ ':'')+land.name),node('small','',corps[land.fav].name+' +'+(field.officer==='soult'?3:2)));
+        const mine=counter(line.type,power,'blue');
+        if (line.reserve) mine.append(node('i','','+'+line.reserve));
+        tile.append(mist?fogged(line):counter(line.enemy,line.opposing,'red'),location,mine,
+          node('span','verdict '+(line.won===null?'open':line.won?'hold':'lost'),line.won===null?'? '+line.points+' puan':line.won?'✓ +'+line.points+' puan':'× 0 puan'));
+        if (over) tile.classList.add(line.won?'taken':'given');
         return tile;
       });
       fronts.replaceChildren(...tiles);
-      track.replaceChildren(...Array.from({length:12},(_,i)=>node('i',i<earned?'filled':!over&&i<earned+points?'forecast':'')));
+      track.replaceChildren(...Array.from({length:12},(_,i)=>node('i',i<earned?'filled':over?'':i<earned+low?'forecast':i<earned+high?'maybe':'')));
+      const range=low===high?'+'+low:'+'+low+' ile +'+high+' arası';
       const caption=last ? (earned>=7?'Zafer':'Yenilgi')+(drill && earned>=7?' · '+medal(earned,field.veteran)+' madalya':'') :
-        over ? 'Tur sonucu · +'+points+' puan' : 'Bu dizilişle +'+points+' puan';
-      const hint=last ? (drill?'En iyi sonuç bu harita ve zorluk için kaydedildi.':'Sefer skoruna +'+earned*10+' puan.') :
-        over ? 'Sonraki turda aynı yerde kalan birlikler 1 güç kaybeder.' :
-        selected===null ? 'Yer değiştirmek için iki mavi birliğe sırayla dokun. ★ çift puan.' :
-        field.spent || field.reserve!==null ? 'Yer değiştirmek için diğer mavi birliğe dokun.' :
+        over ? 'Tur sonucu · +'+points+' puan' : 'Bu dizilişle '+range+' puan';
+      const need=7-earned;
+      const hint=last ? (drill?'En iyi sonuç bu harita ve zorluk için kaydedildi.':mode==='daily'?'Bugünkü sonucun kaydedildi.':'Sefer skoruna +'+earned*10+' puan.') :
+        over ? (need>0?'Zafer için '+need+' puan daha gerekiyor. ':'Zafer garanti. ')+(field.officer==='davout'?'':'Aynı yerde kalan birlikler 1 güç kaybeder.') :
+        selected===null ? (fogOf(field)?'Sisli cephede iki birlikten biri var. ':'')+'Yer değiştirmek için iki mavi birliğe sırayla dokun.' :
+        !reserves(field) || field.reserve!==null ? 'Yer değiştirmek için diğer mavi birliğe dokun.' :
         'Başka bir birlikle değiştir veya seçili cepheye yedek gönder.';
       status.replaceChildren(node('b','',caption),node('span','',hint));
       if (selected!==null) {
         const l=lines[selected];
         const parts=[corps[l.type].name+' '+field.base[l.type]];
         if (l.counter) parts.push('üstünlük +3');
-        if (l.terrain) parts.push('arazi +2');
+        if (l.terrain) parts.push('arazi +'+l.terrain);
+        if (l.command) parts.push(lead.name+' +1');
         if (l.fatigue) parts.push('yorgunluk −1');
-        if (l.reserve) parts.push('yedek +3');
-        status.append(node('small','',parts.join(' · ')+' = '+l.power));
+        if (l.reserve) parts.push('yedek +'+l.reserve);
+        if (l.range && l.range[0]!==l.range[1]) parts.push('üstünlük varsa +3');
+        status.append(node('small','',parts.join(' · ')+' = '+(l.range?l.range[0]===l.range[1]?l.range[0]:l.range.join('–'):l.power)));
       }
       if (!over) {
-        const reserve=button('btnSecondary',field.spent?'Yedek kullanıldı':field.reserve!==null?'Yedeği geri çek':'Yedek +3',()=>{
+        const stock=reserves(field);
+        const reserve=button('btnSecondary',field.reserve!==null?'Yedeği geri çek':!stock?'Yedek bitti':'Yedek +'+reserveGain+(stock>1?'\u00a0·\u00a0'+stock:''),()=>{
           if (field.reserve!==null) field.reserve=null;
           else if (selected===null) return showToast('Önce destek vereceğin mavi birliği seç.');
           else field.reserve=selected;
@@ -246,7 +274,7 @@ const Table = (() => {
           saveStore();
           paint();
         });
-        reserve.disabled=field.spent;
+        reserve.disabled=!stock && field.reserve===null;
         const send=button('btnPrimary','Emri ver',()=>{
           if (settled(field)) return;
           Field.resolve(field);
@@ -254,12 +282,24 @@ const Table = (() => {
             const key=recordKey(field.map,field.veteran);
             store.meta.drills[key]=Math.max(score(field),store.meta.drills[key]||0);
           }
+          if (mode==='daily' && field.round===2) Daily.finish(field);
           saveStore();
-          playSfx('cannon');
+          clash=true;
+          for (let i=0;i<3;i++) setTimeout(()=>playSfx('cannon'),i*240);
           render();
-          $('fieldScreen').querySelector('.orders .btnPrimary').focus({preventScroll:true});
+          $('fieldScreen').querySelector('.orders .btnPrimary')?.focus({preventScroll:true});
         });
         orders.replaceChildren(reserve,send);
+        if (live && field.officer!=='murat') {
+          const eye=button('btnSecondary',field.scouts?'Keşif':'Keşif bitti',()=>{
+            Field.scout(field);
+            saveStore();
+            playSfx('click');
+            paint();
+          });
+          eye.disabled=!field.scouts || !fogOf(field);
+          reserve.after(eye);
+        }
       } else if (!last) {
         orders.replaceChildren(button('btnPrimary',(field.round+2)+'. tura geç ›',()=>{
           Field.advance(field);
@@ -272,11 +312,18 @@ const Table = (() => {
           saveStore();
           render();
         }));
+      } else if (mode==='daily') {
+        orders.replaceChildren(button('btnPrimary','Sonucu gör ›',()=>{
+          store.daily=null;
+          saveStore();
+          render();
+          window.scrollTo(0,0);
+        }));
       } else {
         orders.replaceChildren(button('btnPrimary','Sefere devam et ›',()=>{
           const r=store.run;
           const battle=CHAPTERS[r.chapterIdx].steps[r.stepIdx];
-          runBattle(battle,{label:'Saha komutası',loot:battle.tactics[0].loot},earned);
+          runBattle(battle,{label:lead?lead.name+' komutasında':'Saha komutası',officer:field.officer,loot:battle.tactics[0].loot},earned);
           window.scrollTo(0,0);
         }));
       }
@@ -292,9 +339,12 @@ const Table = (() => {
     if (drill && !last) footer.append(button('textLink','Talimi bırak',()=>{
       if (confirm('Bu talimi bırakıp haritalara dönmek istiyor musun?')) leaveDrill();
     }));
+    const command=node('p','commander');
+    if (lead) command.append(node('b','',lead.name),' '+lead.text);
     paint();
-    stage.replaceChildren(head,title,track,board,status,orders,history,guide,footer);
+    stage.replaceChildren(head,title,track,...(lead?[command]:[]),board,cycle,status,orders,history,guide,footer);
     if (over) board.classList.add('settled');
+    if (animate) board.classList.add('clash');
   }
-  return { render:show, lobby };
+  return { render:show, lobby, cartography, node, button };
 })();

@@ -7,7 +7,7 @@
   <title>Napolyon: İmparatorluk Yolu</title>
   <link rel="icon" href="quest192.png">
   <link rel="apple-touch-icon" href="quest192.png">
-  <link rel="stylesheet" href="napoleon-sim.css?v=2">
+  <link rel="stylesheet" href="napoleon-sim.css?v=3">
 </head>
 <body>
   <header class="simHeader">
@@ -55,18 +55,28 @@
             <a href="#talim" class="btnSecondary">Talim Meydanı</a>
             <button type="button" id="introGalleryBtn" class="btnSecondary">Rütbeler</button>
           </div>
+          <div class="drillModes" role="group" aria-label="Yeni seferin zorluğu">
+            <button type="button" id="levelNormal">Subay</button>
+            <button type="button" id="levelHard">Mareşal</button>
+          </div>
+          <p id="levelNote"></p>
         </div>
       </div>
 
+      <a href="#gunluk" id="dailyBtn"><span><b>Günün Muharebesi</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+
       <div class="introSub">
         <div class="panel">
-          <h2>Sonlar <small id="endingProgress" style="font-size:12px;color:var(--gold)"></small></h2>
+          <h2>Nişanlar <small id="honourProgress"></small></h2>
+          <div id="honourList" class="endingList"></div>
+        </div>
+        <div class="panel">
+          <h2>Sonlar <small id="endingProgress"></small></h2>
           <div id="endingList" class="endingList"></div>
         </div>
         <div class="panel">
           <h2>Oynanış Özeti</h2>
-          <p class="introRules">Kampta iki hamlen var. Ordu, hazine, halk ve itibarı sıfırın üstünde tut.<br><br>Muharebelerde üç turda 7 puan topla veya hızlı çözüm için bir taktik seç. Talim Meydanı’nda yedi haritayı da seferini etkilemeden deneyebilirsin.<br><br>Sefer ve talim bu tarayıcıda otomatik kaydedilir. Sol üstteki taçla menüye dön.
-          </p>
+          <p class="introRules">Ordu, hazine, halk ve itibarı sıfırın üstünde tut. Bölümler arasında kurye bir karar getirir veya bir subay kurmayına katılır.<br><br>Muharebede üç turda 7 puan topla. Bir cephe hep sis altındadır, keşif kolunu doğru turda kullan. Şansına güveniyorsan hızlı çözümü seç.<br><br>LifeQuest’te bugünkü hedefini tutarsan kampta bir hamle, Günün Muharebesi’nde bir yedek daha alırsın. Oyun LifeQuest kaydını yalnızca okur.</p>
         </div>
       </div>
     </section>
@@ -83,6 +93,7 @@
       <p class="stageNote" id="drillGuide"></p>
       <div id="drillMaps"></div>
     </section>
+    <section id="dailyScreen" hidden aria-label="Günün Muharebesi"></section>
     <section id="fieldScreen" hidden aria-label="Muharebe alanı"></section>
     <!-- Aktif Oyun Ekranı -->
     <section id="gameScreen" class="gameView" hidden>
@@ -141,8 +152,10 @@
   </dialog>
 
   <div id="simToast" class="simToast" role="status"></div>
-  <script src="napoleon-field.js?v=2"></script>
-  <script src="napoleon-table.js?v=2"></script>
-  <script src="napoleon-sim.js?v=2"></script>
+  <script src="napoleon-field.js?v=3"></script>
+  <script src="napoleon-events.js?v=3"></script>
+  <script src="napoleon-table.js?v=3"></script>
+  <script src="napoleon-daily.js?v=3"></script>
+  <script src="napoleon-sim.js?v=3"></script>
 </body>
 </html>

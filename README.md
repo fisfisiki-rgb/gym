@@ -23,13 +23,18 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 
 [Seferi aç](https://fisfisiki-rgb.github.io/gym/napoleon.html) veya [Talim Meydanı’nda](https://fisfisiki-rgb.github.io/gym/napoleon.html#talim) doğrudan bir muharebe seç. Oyun 1785–1815 döneminden esinlenen 10 bölüm, 7 muharebe ve 8 farklı son içerir. Kararların tarihin akışını değiştirebilir. Sol üstteki taç ana menüyü açar.
 
-- **Seferde** ordu, hazine, halk ve itibarı yönet. Kampta iki hamlen var. Piyade, süvari ve topçu sayılarını sırasıyla 7, 3 ve 3'e çıkarmak o sınıfın saha gücünü 1 artırır. Ordu 25’in altına düşerse bütün birlikler 1 güç kaybeder.
+- **Seferde** ordu, hazine, halk ve itibarı yönet. Bölümler arasında ya bir kurye iki seçenekli bir olay getirir ya da iki subaydan birini kurmayına alırsın. Kampta iki hamlen var. 7 piyade, 3 süvari veya 3 topçu o sınıfın saha gücünü 1 artırır, bu sayıların iki katı 1 daha ekler. Ordu 25’in altına düşerse bütün birlikler 1 güç kaybeder.
 - **Komutayı al** ile üç tur oyna. İki mavi birliğe sırayla dokunarak yerlerini değiştir. Kırmızı rakibin gücüne ulaşmak cepheyi almaya yeter. Piyade süvariye, süvari topçuya, topçu piyadeye karşı 3 güç kazanır. Uygun arazi 2 güç kazandırır. Aynı cephede kalan birlik sonraki turda 1 güç kaybeder.
-- Bir cephe seçip **Yedek +3** ile destek gönder. Emri verene kadar yedeği geri çekebilirsin. Yedeği muharebe başına bir kez kullanabilirsin. Yıldızlı cephe 2, diğerleri 1 puan verir. Her saha puanı sefer skoruna 10 puan ekler. 12 üzerinden en az 7 saha puanı kazanırsan muharebe senin. **Hızlı çözüm** önceki olasılık temelli taktikleri ve Waterloo’daki barış seçeneğini korur.
-- **Talimde** her birliğin temel gücü 5. Mareşal seviyesinde düşman yıldızlı cephede 1 ek güç alır. Her harita ve zorluk için en yüksek puanın ve madalyan saklanır.
-- Sefer ve talim bu tarayıcıda `napoleon.sim.v1` içinde ayrı tutulur. LifeQuest ilerlemesini etkilemez ve LifeQuest bulut yedeğine girmez. Eski Waterloo kayıtları doğrudan son muharebeden devam eder.
+- Düşmanın dizilişi her seferde değişir ve her turda bir cephe **sis** altındadır. Sisli cephede iki birlik adı görürsün, yalnızca biri doğrudur. **Keşif** muharebe başına bir kez o turun sisini kaldırır.
+- Bir cephe seçip **Yedek +3** ile destek gönder. Emri verene kadar yedeği geri çekebilirsin. Yedeği muharebe başına bir kez kullanabilirsin. Yıldızlı cephe 2, diğerleri 1 puan verir. Her saha puanı sefer skoruna 10 puan ekler. 12 üzerinden en az 7 saha puanı kazanırsan muharebe senin. **Hızlı çözüm** sonucu şansa bırakır ve en fazla %85 kazandırır. Waterloo’daki barış seçeneği de oradadır.
+- Kurmayındaki **subaylar** kuralları değiştirir. Örneğin Murat sisi kaldırır, Davout’nun birlikleri yorulmaz. Bir muharebeyi yöneten subay sonrakinde dinlenir.
+- Yeni sefere başlamadan **Subay** veya **Mareşal** zorluğunu seç. Mareşalde düşman yıldızlı cephede 1 ek güç alır, sefer skoru 1,25 ile çarpılır.
+- [**Günün Muharebesi**](https://fisfisiki-rgb.github.io/gym/napoleon.html#gunluk) her gün 04.00’te yenilenir ve tek hakkın olur. Diziliş ve komutan tarihten üretilir, bu yüzden aynı gün her cihazda aynıdır. Üst üste kazandığın günler nöbet serini oluşturur.
+- Bugünkü LifeQuest seri hedefini tutarsan kampta bir hamle ve Günün Muharebesi’nde bir yedek daha alırsın. Oyun bunun için `lifequest.v1` kaydını yalnızca okur.
+- **Talimde** diziliş sabittir, sis ve subay yoktur, her birliğin temel gücü 5’tir. Mareşal seviyesinde düşman yıldızlı cephede 1 ek güç alır. Her harita ve zorluk için en yüksek puanın ve madalyan saklanır.
+- Sefer, talim ve günlük sonuçlar bu tarayıcıda `napoleon.sim.v1` içinde tutulur. LifeQuest ilerlemesini etkilemez ve LifeQuest bulut yedeğine girmez. Önceki sürümlerin kayıtları kaldığı yerden devam eder.
 
-Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır.
+Kurallar `napoleon-field.js`, olaylar ve nişanlar `napoleon-events.js`, günlük muharebe `napoleon-daily.js` dosyasındadır. Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır.
 
 ## Odak Kampı
 
