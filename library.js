@@ -135,8 +135,14 @@ const weekQuests = [
     steps:['Sık yaptığın bir harcama seç','Haftalık tutarını 52 ile çarp','O parayla başka ne alabileceğini yaz']},
   {id:'reconnect', skill:'charm', icon:'heart', effort:'easy', gold:10, name:'Uzun süredir konuşmadığın birine yaz', days:[0]}
 ];
+const studyQuests = [
+  {id:'study20', skill:'mind', icon:'book', effort:'mid', gold:15, name:'20 dakika ders çalışma',
+    note:'Yapılırsa +8 rütbe puanı · yapılmazsa −12. 1 saat yaparsan yerine geçer.'},
+  {id:'study60', skill:'mind', icon:'book', effort:'hard', gold:30, name:'1 saat ders çalışma',
+    note:'Yapılırsa +22 rütbe puanı · yapılmazsa ceza yok. 20 dk ile çift sayılmaz.'}
+];
 // Append later additions as a new wave. Saves then receive only the waves they lack.
-const mainWaves = [mainQuests, weekQuests];
+const mainWaves = [mainQuests, weekQuests, studyQuests];
 // Tasks marked with side can also be drawn as a side quest, so they must be doable at any hour.
 const library = [
   // Güç
@@ -270,6 +276,8 @@ function installMainPlan() {
   for (const item of mainWaves.slice(have).flat()) {
     const id = 'main-' + item.id;
     if (inList(item) || state.tasks.some(t=>t.id===id) || state.archive[id]) continue;
+    if (item.id === 'study60' && typeof isStudy60Task === 'function' && state.tasks.some(isStudy60Task)) continue;
+    if (item.id === 'study20' && typeof isStudy20Task === 'function' && state.tasks.some(isStudy20Task)) continue;
     state.tasks.push(libraryTask(item,day,id));
   }
   return true;

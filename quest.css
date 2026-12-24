@@ -1295,3 +1295,11 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .taskGroupCard > .row .reward canvas {width:14px}
   .taskGroupCard > .row .reward {font-size:12.5px}
 }
+.redlineTag.studyBoost {background:#16302a;border-color:#3a8a6e;color:#8ff2ca}
+.redlineTag.studyWarn {background:#332616;border-color:#a87a36;color:#ffd484}
+.redlineTag.studyCovered {background:#1b2638;border-color:#4b6fa8;color:#b2ceff}
+.taskGroupCard > .row.covered {opacity:.82}
+.taskGroupCard > .row.covered .reward b {color:#9fc2ff;font-size:12px}
+.redlineItem.neutral {border-color:#3d4d7a;background:#141a30}
+.redlineItem.neutral .redlineHead small {color:#9ee8cb}
+.redlineItem.neutral .redlineStatus {color:#c7d4ff}

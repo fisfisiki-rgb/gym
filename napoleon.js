@@ -25,9 +25,15 @@ const rankImg = r => 'napoleon/' + r.id + '.webp?v=' + NAPOLEON_IMG_VER;
 
 const NAPOLEON_KEY = 'lifequest.napoleon.rank';
 
+const STUDY60_BONUS = 22;
+const STUDY20_BONUS = 8;
+const STUDY20_PENALTY = 12;
+
 const trLower = s => String(s || '').toLocaleLowerCase('tr-TR');
 const isCreatineTask = t => Boolean(t && (t.id === 'creatine' || /kreatin|creatine/.test(trLower(t.name))));
 const isTeethTask = t => Boolean(t && (t.id === 'teeth' || /diş.*fırça|diş.*firca|dis.*firca|fırçala|dişlerini|(?<![a-zçğıöşü])diş(?![a-zçğıöşü])/.test(trLower(t.name))));
+const isStudy60Task = t => Boolean(t && (t.id === 'main-study60' || t.id === 'study60' || t.lib === 'study60' || t.lib === 'study' || /(1\s*saat|60\s*(dk|dakika)).*ders|ders.*(1\s*saat|60\s*(dk|dakika))/.test(trLower(t.name))));
+const isStudy20Task = t => Boolean(t && !isStudy60Task(t) && (t.id === 'main-study20' || t.id === 'study20' || t.lib === 'study20' || /(20\s*(dk|dakika)).*ders|ders.*(20\s*(dk|dakika))/.test(trLower(t.name))));
 
 function taskDueOn(t, k) {
   const created = t.created || '2000-01-01';
@@ -82,11 +88,14 @@ function napoleonStatus() {
         creatine: {exists: false, doneToday: false},
         teeth: {exists: false, doneToday: false}
       },
+      study: {exists60: false, exists20: false, done60Today: false, done20Today: false},
       lastPenalty: null
     };
   }
   const creatineTasks = (state.tasks || []).filter(isCreatineTask);
   const teethTasks = (state.tasks || []).filter(isTeethTask);
+  const study60Tasks = (state.tasks || []).filter(isStudy60Task);
+  const study20Tasks = (state.tasks || []).filter(isStudy20Task);
   const redlines = {
     creatine: {
       exists: creatineTasks.length > 0,
@@ -97,19 +106,25 @@ function napoleonStatus() {
       doneToday: teethTasks.some(t => Boolean(state.days?.[day]?.[t.id]))
     }
   };
+  const study = {
+    exists60: study60Tasks.length > 0,
+    exists20: study20Tasks.length > 0,
+    done60Today: study60Tasks.some(t => Boolean(state.days?.[day]?.[t.id])),
+    done20Today: study20Tasks.some(t => Boolean(state.days?.[day]?.[t.id]))
+  };
   const todayMet = typeof dayGoal === 'function' ? dayGoal().met : false;
   const pastKeys = [
     ...Object.keys(state.kept || {}),
     ...Object.keys(state.days || {})
   ].filter(k => k <= day).sort();
 
-  if (!pastKeys.length && !todayMet) {
+  if (!pastKeys.length && !todayMet && !study.done60Today && !study.done20Today) {
     const base = rankForScore(0);
     return {
       score: 0, rank: base.rank, index: 0, next: base.next,
       bestIndex: 0, bestRank: base.rank, todayGain: 0, todayMet: false,
       lastDelta: 0, streakDays: 0, missedDays: 0, progressPct: 0,
-      redlines, lastPenalty: null
+      redlines, study, lastPenalty: null
     };
   }
 
@@ -125,6 +140,7 @@ function napoleonStatus() {
 
     let dayDelta = 0;
     const dayReasons = [];
+    let hardPenalty = false;
 
     const dropOneRank = reason => {
       const curIdx = rankForScore(score).index;
@@ -132,7 +148,11 @@ function napoleonStatus() {
       score = curIdx > 0 ? NAPOLEON_RANKS[curIdx - 1].min : 0;
       dayDelta += (score - before);
       dayReasons.push(reason);
+      hardPenalty = true;
     };
+
+    const done60 = study60Tasks.some(t => Boolean(state.days?.[k]?.[t.id]));
+    const done20 = study20Tasks.some(t => Boolean(state.days?.[k]?.[t.id]));
 
     if (k === day) {
       if (todayMet) {
@@ -140,11 +160,20 @@ function napoleonStatus() {
         missed = 0;
         const gain = 10 + Math.min(6, Math.floor((run - 1) / 2)) + (state.bonuses?.[k] ? 5 : 0);
         score += gain;
-        todayGain = gain;
-        dayDelta = gain;
-        lastDelta = dayDelta;
+        todayGain += gain;
+        dayDelta += gain;
       }
-      // Today still in progress: no daily or red-line penalty until the day closes.
+      // Non-conflicting study boost for today (no penalty until the day closes).
+      if (done60) {
+        score += STUDY60_BONUS;
+        todayGain += STUDY60_BONUS;
+        dayDelta += STUDY60_BONUS;
+      } else if (done20) {
+        score += STUDY20_BONUS;
+        todayGain += STUDY20_BONUS;
+        dayDelta += STUDY20_BONUS;
+      }
+      if (dayDelta !== 0) lastDelta = dayDelta;
     } else {
       const v = state.kept?.[k];
       if (v === true) {
@@ -164,6 +193,20 @@ function napoleonStatus() {
         dayDelta += (score - before);
       }
 
+      // Non-conflicting study rule: 1-hour overrides 20-min (no double bonus, no penalty).
+      if (done60) {
+        score += STUDY60_BONUS;
+        dayDelta += STUDY60_BONUS;
+      } else if (done20) {
+        score += STUDY20_BONUS;
+        dayDelta += STUDY20_BONUS;
+      } else if (study20Tasks.some(t => taskDueOn(t, k))) {
+        const before = score;
+        score = Math.max(0, score - STUDY20_PENALTY);
+        dayDelta += (score - before);
+        dayReasons.push('20 dk ders yapılmadı (−' + STUDY20_PENALTY + ' puan)');
+      }
+
       // Guaranteed red-line rank drops (evaluated even if kept[k] is true or frozen).
       if (creatineTasks.length && redlineMissedOn(creatineTasks, k)) {
         dropOneRank('Kreatin alınmadı (−1 rütbe)');
@@ -171,8 +214,8 @@ function napoleonStatus() {
       if (teethTasks.length && redlineMissedOn(teethTasks, k)) {
         dropOneRank('Diş fırçalanmadı (−1 rütbe)');
       }
+      if (hardPenalty) run = 0;
       if (dayReasons.length) {
-        run = 0;
         lastPenalty = {date: k, reasons: dayReasons};
       }
       lastDelta = dayDelta;
@@ -193,7 +236,7 @@ function napoleonStatus() {
     bestIndex: best.index, bestRank: best.rank,
     todayGain, todayMet, lastDelta,
     streakDays: run, missedDays: missed, progressPct,
-    redlines, lastPenalty
+    redlines, study, lastPenalty
   };
 }
 
@@ -325,14 +368,14 @@ function renderNapoleon() {
     }
   }
 
-  // Live red-line habit cards (Kreatin & Diş fırçalama)
+  // Live red-line & study habit cards
   const redlinesEl = document.getElementById('napoleonRedlines');
   if (redlinesEl) {
     const defs = [
       {key: 'creatine', label: 'Kreatin', rule: 'Kaçarsa −1 rütbe', done: 'Bugün alındı ✓', todo: 'Bugün alınmadı · −1 rütbe riski'},
       {key: 'teeth', label: 'Diş fırçalama', rule: 'Kaçarsa −1 rütbe', done: 'Bugün fırçalandı ✓', todo: 'Bugün fırçalanmadı · −1 rütbe riski'}
     ];
-    redlinesEl.replaceChildren(...defs.map(d => {
+    const items = defs.map(d => {
       const info = st.redlines[d.key];
       const item = document.createElement('div');
       item.className = 'redlineItem ' + (info.exists ? (info.doneToday ? 'ok' : 'warn') : 'missing');
@@ -359,7 +402,44 @@ function renderNapoleon() {
         item.append(btn);
       }
       return item;
-    }));
+    });
+    const makeStudyCard = (label, rule, cls, statusText) => {
+      const item = document.createElement('div');
+      item.className = 'redlineItem ' + cls;
+      const head = document.createElement('div');
+      head.className = 'redlineHead';
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      const badge = document.createElement('small');
+      badge.textContent = rule;
+      head.append(strong, badge);
+      const status = document.createElement('span');
+      status.className = 'redlineStatus';
+      status.textContent = statusText;
+      item.append(head, status);
+      return item;
+    };
+    if (st.study?.exists60) {
+      items.push(makeStudyCard(
+        '1 saat ders',
+        '+' + STUDY60_BONUS + ' p · ceza yok',
+        st.study.done60Today ? 'ok' : 'neutral',
+        st.study.done60Today ? 'Bugün tamamlandı (+' + STUDY60_BONUS + ' puan) ✓' : 'İsteğe bağlı · 20 dk ile çift sayılmaz'
+      ));
+    }
+    if (st.study?.exists20) {
+      const done60 = st.study.done60Today;
+      const done20 = st.study.done20Today;
+      items.push(makeStudyCard(
+        '20 dk ders',
+        '+' + STUDY20_BONUS + ' / −' + STUDY20_PENALTY + ' puan',
+        (done60 || done20) ? 'ok' : 'warn',
+        done60 ? '1 saat ile karşılandı ✓' :
+          done20 ? 'Bugün yapıldı (+' + STUDY20_BONUS + ' puan) ✓' :
+          'Bugün yapılmadı · −' + STUDY20_PENALTY + ' puan riski'
+      ));
+    }
+    redlinesEl.replaceChildren(...items);
   }
 
   const summaryEl = document.getElementById('rankSummary');
