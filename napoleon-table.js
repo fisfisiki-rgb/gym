@@ -156,7 +156,20 @@ const Table = (() => {
       return b;
     }));
   }
-  // mode: 'run' for the campaign, 'drill' for exercises, 'daily' for the battle of the day, 'march' for the endless march.
+  function battleLabel(mode,field,map) {
+    if (mode==='drill') return 'Talim · '+(field.veteran?'Mareşal':'Subay');
+    if (mode==='daily') return 'Günün Muharebesi';
+    if (mode==='europe') return 'Avrupa · '+store.europe.turn+'. hamle';
+    if (mode==='march') return 'Uzun Yürüyüş · '+(store.march.stage+1)+'. muharebe';
+    return 'Sefer · '+map.year;
+  }
+  function finalHint(mode,earned) {
+    if (mode==='drill') return 'En iyi sonuç bu harita ve zorluk için kaydedildi.';
+    if (mode==='daily') return 'Bugünkü sonucun kaydedildi.';
+    if (mode==='europe') return earned>=7?'Şehri ele geçirdin.':'Şehir düşmanın elinde kaldı.';
+    if (mode==='march') return earned>=7?'Ödülünü seçebilirsin.':'Bir moral kaybettin.';
+    return 'Sefer skoruna +'+earned*10+' puan.';
+  }
   let clash=false;
   function show(field, mode) {
     const stage=$('fieldScreen');
@@ -168,10 +181,10 @@ const Table = (() => {
     const animate=clash && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     clash=false;
     const head=node('div','stageBadgeRow');
-    head.append(node('span','stageType',drill?'Talim · '+(field.veteran?'Mareşal':'Subay'):mode==='daily'?'Günün Muharebesi':mode==='march'?'Uzun Yürüyüş · '+(store.march.stage+1)+'. muharebe':'Sefer · '+map.year),
+    head.append(node('span','stageType',battleLabel(mode,field,map)),
       node('b','stageYear','Tur '+(field.round+1)+' / 3'));
     const title=node('div','battleTitle');
-    title.append(node('h1','',map.name),node('b','',score(field)+' / 12 puan'));
+    title.append(node('h1','',mode==='europe'?Europe.cities[store.europe.target].name:map.name),node('b','',score(field)+' / 12 puan'));
     const history=node('div','roundHistory');
     for (let i=0;i<3;i++) {
       const item=node('div',i===field.round?'current':'');
@@ -204,7 +217,7 @@ const Table = (() => {
       node('p','','İki mavi birliğe sırayla dokunarak yerlerini değiştir. Kırmızı düşmanın gücüne eşit veya daha güçlüysen cepheyi alırsın. Yıldızlı cephe 2, diğerleri 1 puan verir. Üç turda 7 puanla kazanırsın.'),
       node('p','','Piyade süvariye, süvari topçuya, topçu piyadeye karşı +3 alır. Araziye uygun birlik +'+(field.officer==='soult'?3:2)+' alır. '+
         (field.officer==='davout'?'Davout’nun birlikleri yorulmaz. ':'Aynı cephede üst üste kalan birlik 1 güç kaybeder. ')+'Bir turda tek cepheye yedek gönderebilirsin.'),
-      ...(live?[node('p','','Her turda bir cephe sis altındadır. Gözcüler iki birlik bildirir, yalnızca biri gerçektir. Keşif kolu muharebe boyunca bir turun sisini kaldırır.')]:[]),
+      ...(live?[node('p','','Her turda bir cephe sis altındadır. Gözcüler iki birlik bildirir, yalnızca biri gerçektir. Her keşif hakkı bir turun sisini kaldırır.')]:[]),
       ...(field.hand?[node('p','','Her tur bir emir kartı oynayabilirsin, her kart muharebede bir kez kullanılır. Kartı emri verene kadar geri alabilirsin. Hemen etki eden kartlar geri alınmaz.')]:[]),
       node('p','','Temel güç · '+Field.types.map(t=>corps[t].name+' '+field.base[t]).join(' · ')));
     if (mode==='run') guide.append(node('p','','7 piyade, 3 süvari veya 3 topçu kendi sınıfına +1 verir. 14 piyade, 6 süvari veya 6 topçu bir +1 daha ekler. Hiç birliğin kalmadıysa o sınıf −1 alır. Ordu 25’in altındayken tüm birlikler −1 alır.'));
@@ -298,7 +311,7 @@ const Table = (() => {
       const caption=last ? (earned>=7?'Zafer':'Yenilgi')+(drill && earned>=7?' · '+medal(earned,field.veteran)+' madalya':'') :
         over ? 'Tur sonucu · +'+points+' puan' : 'Bu dizilişle '+range+' puan';
       const need=7-earned;
-      const hint=last ? (drill?'En iyi sonuç bu harita ve zorluk için kaydedildi.':mode==='daily'?'Bugünkü sonucun kaydedildi.':mode==='march'?(earned>=7?'Ödülünü seçebilirsin.':'Bir moral kaybettin.'):'Sefer skoruna +'+earned*10+' puan.') :
+      const hint=last ? finalHint(mode,earned) :
         over ? (need>0?'Zafer için '+need+' puan daha gerekiyor. ':'Zafer garanti. ')+(field.officer==='davout'?'':'Aynı yerde kalan birlikler 1 güç kaybeder.') :
         note ? note :
         aim ? cards[aim].name+' · '+(cards[aim].aim?'etkileyeceği cepheye dokun.':'hemen etki eder, geri alınmaz.') :
@@ -350,7 +363,7 @@ const Table = (() => {
         });
         orders.replaceChildren(reserve,send);
         if (live && field.officer!=='murat') {
-          const eye=button('btnSecondary',field.scouts?'Keşif':'Keşif bitti',()=>{
+          const eye=button('btnSecondary',field.scouts>1?'Keşif ×'+field.scouts:field.scouts?'Keşif':'Keşif bitti',()=>{
             Field.scout(field);
             saveStore();
             playSfx('click');
@@ -378,6 +391,8 @@ const Table = (() => {
           render();
           window.scrollTo(0,0);
         }));
+      } else if (mode==='europe') {
+        orders.replaceChildren(button('btnPrimary','Haritaya dön ›',()=>Atlas.finish(field)));
       } else if (mode==='march') {
         orders.replaceChildren(button('btnPrimary','Yürüyüşe devam et ›',()=>March.finish(field)));
       } else {

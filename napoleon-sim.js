@@ -514,6 +514,8 @@ const DEFAULT_META = () => ({
   drills: {},
   days: {},
   bestScore: 0,
+  europeBest: 0,
+  europeHard: 0,
   bestRankIdx: 0,
   unlockedRanks: [0],
   endings: [],
@@ -546,6 +548,7 @@ function loadStore() {
         at: raw.at,
         drill: raw.drill || null,
         daily: raw.daily || null,
+        europe: raw.europe && NapoleonSave.validEurope(raw.europe) ? raw.europe : null,
         march: raw.march || null,
         meta: { ...DEFAULT_META(), ...(raw.meta || {}) },
         run: raw.run || null
@@ -792,6 +795,8 @@ function renderIntro() {
   $('cardNote').textContent = 'LifeQuest’te hedefini tuttuğun her gün yeni kartlara yaklaştırır. ' + (days ? days + ' disiplinli günün var. ' : 'Henüz disiplinli günün yok. ') +
     (next ? 'Sıradaki kart ' + Field.cards[next].name + ', ' + Field.cards[next].days + '. günde açılır. ' : 'Bütün kartlar açık. ') + 'Kaçırdığın gün kart kaybettirmez.';
   $('cardShelf').replaceChildren(...ids.map(id => cardFace(id,shelf.includes(id) ? '' : Field.cards[id].days + '. disiplinli günde açılır')));
+  const campaign = store.europe;
+  $('europeBtn').querySelector('i').textContent = campaign && !campaign.outcome ? campaign.turn + '. hamle ›' : 'Haritayı aç';
   const march = store.march && store.march.phase !== 'over' ? store.march : null, record = store.meta.marchBest || 0;
   $('marchBtn').querySelector('small').textContent = march ? (march.stage + 1) + '. muharebe seni bekliyor' : 'Yenilene kadar ilerle';
   $('marchBtn').querySelector('i').textContent = record ? 'Rekor ' + record : '';
@@ -1599,6 +1604,8 @@ function render() {
   const field = drill ? store.drill : daily ? Daily.active() : march ? March.active() : !menu && store.run?.phase === 'field' ? store.run.field : null;
   $('introScreen').hidden = $('gameScreen').hidden = $('restartTopBtn').hidden = true;
   $('fieldScreen').hidden = $('drillScreen').hidden = $('dailyScreen').hidden = $('marchScreen').hidden = true;
+  $('europeScreen').hidden = true;
+  if (location.hash === '#avrupa') return store.europe?.field ? Table.render(store.europe.field,'europe') : Atlas.lobby();
   if (field) return Table.render(field,drill ? 'drill' : daily ? 'daily' : march ? 'march' : 'run');
   if (daily) return Daily.lobby();
   if (march) return March.lobby();

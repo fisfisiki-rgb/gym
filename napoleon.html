@@ -7,7 +7,7 @@
   <title>Napolyon: İmparatorluk Yolu</title>
   <link rel="icon" href="quest192.png">
   <link rel="apple-touch-icon" href="quest192.png">
-  <link rel="stylesheet" href="napoleon-sim.css?v=5">
+  <link rel="stylesheet" href="napoleon-sim.css?v=6">
 </head>
 <body>
   <header class="simHeader">
@@ -64,6 +64,7 @@
       </div>
 
       <div class="modeLinks">
+        <a href="#avrupa" id="europeBtn"><span><b>Avrupa Harekâtı</b><small>12 şehirde kendi rotanı çiz</small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="#gunluk" id="dailyBtn"><span><b>Günün Muharebesi</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="#yuruyus" id="marchBtn"><span><b>Uzun Yürüyüş</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
       </div>
@@ -101,6 +102,7 @@
       <p class="stageNote" id="drillGuide"></p>
       <div id="drillMaps"></div>
     </section>
+    <section id="europeScreen" hidden aria-label="Avrupa Harekâtı"></section>
     <section id="dailyScreen" class="modeScreen" hidden aria-label="Günün Muharebesi"></section>
     <section id="marchScreen" class="modeScreen" hidden aria-label="Uzun Yürüyüş"></section>
     <section id="fieldScreen" hidden aria-label="Muharebe alanı"></section>
@@ -109,6 +111,7 @@
       <div class="mapCard" aria-label="Avrupa sefer haritası">
         <div class="mapTop">
           <b id="chapterHeading">1785 · Brienne</b>
+          <a class="euShortcut" href="#avrupa">Avrupa Harekâtı ›</a>
           <small id="progressText">Bölüm 1 / 8</small>
         </div>
         <svg id="campaignMap" class="mapSvg" viewBox="0 0 800 92" role="img" aria-label="Sefer ilerleyişi"></svg>
@@ -161,11 +164,14 @@
   </dialog>
 
   <div id="simToast" class="simToast" role="status"></div>
-  <script src="napoleon-field.js?v=5"></script>
-  <script src="napoleon-events.js?v=5"></script>
-  <script src="napoleon-table.js?v=5"></script>
-  <script src="napoleon-daily.js?v=5"></script>
-  <script src="napoleon-march.js?v=5"></script>
-  <script src="napoleon-sim.js?v=5"></script>
+  <script src="napoleon-field.js?v=6"></script>
+  <script src="napoleon-events.js?v=6"></script>
+  <script src="napoleon-table.js?v=6"></script>
+  <script src="napoleon-daily.js?v=6"></script>
+  <script src="napoleon-march.js?v=6"></script>
+  <script src="napoleon-save.js?v=40"></script>
+  <script src="napoleon-europe.js?v=6"></script>
+  <script src="napoleon-atlas.js?v=6"></script>
+  <script src="napoleon-sim.js?v=6"></script>
 </body>
 </html>

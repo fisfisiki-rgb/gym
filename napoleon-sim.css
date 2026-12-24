@@ -910,3 +910,81 @@ dialog::backdrop { background: #050612cc; backdrop-filter: blur(4px); }
 .modeScreen .textLink {justify-self:center}
 .modeScreen .stageBadgeRow .textLink {justify-self:auto}
 @media(max-width:700px) {.hand {grid-template-columns:1fr 1fr}}
+
+/* Avrupa Harekâtı */
+#europeBtn {grid-column:1/-1;background:linear-gradient(95deg,#172e50 15%,#16223ee8 48%,#191b2bba 75%,#151626ed),url('napoleon-atlas.svg?v=6') center 35%/cover}
+.euShortcut {font-weight:700;font-size:12px;color:#ffdc81;padding:4px 8px;background:#373045;border-radius:8px}
+#europeScreen {margin:16px auto}
+#europeScreen h1,#europeScreen h2 {font:bold 30px Georgia,serif;color:#ffe3a8;margin:0}
+#europeScreen h2 {font-size:24px}
+.euAim {margin:2px 0 14px;font-size:15px;color:#e8e3f3}
+.euStats {display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #53465a;border-radius:14px;background:#161829da;padding:10px 0;margin-bottom:14px}
+.euStats div {display:flex;align-items:center;justify-content:center;gap:9px}
+.euStats div+div {border-left:1px solid #454157}
+.euStats small,.euLabel,.euLevel {color:#c4bed5;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.euStats b {color:#ffde8f;font-size:18px}
+.euLayout {display:grid;grid-template-columns:1.8fr minmax(298px,1fr);gap:18px;align-items:start}
+.euLeft {min-width:0}
+.euMap {position:relative;isolation:isolate;aspect-ratio:600/470;border-radius:17px;background:#d9bd8e url('napoleon-atlas.svg?v=6') center/100% 100%;box-shadow:inset 0 0 0 2px #8f6b3d,inset 0 0 0 5px #ffe4ab99,0 8px 18px #07071760}
+.euMap svg {width:100%;height:100%;position:absolute;inset:0;stroke:#66492caa;stroke-width:3;stroke-dasharray:5 6}
+.euMap .safe,.euMap .attack {stroke:#265984;stroke-width:6;stroke-dasharray:none}
+.euMap .attack {stroke:#ffd24b;filter:drop-shadow(0 0 2px #4f3202)}
+.euMap .danger {stroke:#b11922;stroke-width:7;stroke-dasharray:10 9}
+.ally {--flag:#183e73}
+.cut {--flag:#505057}
+.enemy,.open {--flag:#8c3030}
+.open {--trim:#ffda60}
+.euCity,.euCity:active:not(:disabled) {position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;overflow:visible}
+.euCity b {display:grid;place-items:center;font:700 17px Georgia,serif;width:32px;height:32px;border:2px solid var(--trim,#f2ddb8);background:var(--flag);color:#fff0c9;box-shadow:0 0 0 1px #50361e,0 3px 4px #49271080,inset 0 0 0 2px #25122055;border-radius:50%}
+.euCity span {position:absolute;top:80%;font:bold 14px/1.2 Georgia,serif;color:#fff6dd;background:var(--flag);padding:2px 6px;border:1px solid var(--trim,#ffe9bd);border-radius:5px;box-shadow:0 2px 4px #58371366}
+.euCity.open b,.euCity.open span {border-width:3px;color:#ffdf73}
+.euCity[aria-pressed=true] b,.euCity:focus-visible b {outline:2px solid #352818;box-shadow:0 0 0 6px #ffdc5b,0 0 0 7px #61411d}
+.euCity[aria-pressed=true] span,.euCity:hover span {background:#ffdf77;color:#2e1a0b;border-color:#412819}
+.euCity i {position:absolute;top:-3px;right:-3px;background:#bd1920;color:white;border:1px solid white;border-radius:50%;width:21px;line-height:19px;font-weight:bold}
+.euKey {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:11px 0;font-size:12px;color:#eee3cd}
+.euKey span {display:flex;align-items:center;gap:5px}
+.euKey span[class]::before {content:'';width:10px;height:10px;border-radius:50%;border:1px solid var(--trim,#eee3cd);background:var(--flag)}
+.euKey span.open::before {border-width:3px}
+.euPanel {display:grid;gap:14px;padding:18px;background:linear-gradient(145deg,#252841,#141627);border:1px solid #494460;border-radius:18px;box-shadow:0 12px 28px #03061755}
+.euPanel p,.euDetails p,.euLast {margin:0;color:#dddbea;font-size:14px;line-height:1.45}
+.euPanel .drillModes button {font-size:13px;padding:10px 0}
+.euPanel small {color:#e7cc99;font-size:12px}
+.euPanel .euAlert {background:#4c2130;border-left:3px solid #ee7585;color:#ffbac4;padding:10px;border-radius:6px;font-size:14px}
+.euAlert p {margin-top:4px;font-size:13px}
+.euInfo {display:grid;gap:6px}
+.euBonus {font-size:13px;color:var(--emerald)}
+.euControls {border-top:1px solid #ffffff26;padding-top:12px;display:grid;gap:6px}
+.euControls select {font:inherit;background:#141627;border:1px solid #5a6386;border-radius:10px;padding:9px;color:var(--ink)}
+.euControls p {font-size:13px;color:#c8c7de}
+.euChoice {display:flex;align-items:center;gap:8px;min-height:34px;font-size:14px;cursor:pointer}
+.euChoice input {width:18px;height:18px;accent-color:var(--gold);margin:0}
+.euChoice:has(:disabled) {opacity:.6}
+.euControls .btnPrimary {padding:0 8px}
+.euControls .euDeck {margin-top:6px;font-size:12px;color:#d9c8ad}
+.euLast {background:#202438;border-radius:10px;padding:10px 14px;color:#ffe5a3}
+.euDetails {font-size:14px;border-bottom:1px solid #ffffff20;padding:10px 0}
+.euDetails summary {cursor:pointer;color:#dfdcec;font-weight:600}
+.euDetails p {margin:8px 0}
+@media(max-width:820px) {
+  .euLayout {grid-template-columns:1fr;gap:0}
+  .euLeft {display:contents}
+  .euMap,.euKey,.euLast {order:-2}
+  .euPanel {order:-1;margin-bottom:8px;gap:10px;padding:14px}
+  .euLast {margin-bottom:8px}
+  .euStats div {display:grid;text-align:center;gap:0}
+  .euStats {padding:6px 0;margin-bottom:10px}
+  #europeScreen {max-width:590px;margin-top:8px}
+  #europeScreen h1 {font-size:24px}
+  .euAim {font-size:14px;margin-bottom:10px}
+}
+@media(max-width:540px) {
+  .euCity b {width:25px;height:25px;font-size:13px}
+  .euCity span {top:73%;font-size:12px;padding:1px 4px}
+  .euCity.open span {border-width:2px}
+  .euKey {font-size:11px;gap:4px 9px}
+  .euCity i {right:0;top:1px}
+}
+@media(max-width:370px) {
+  .euCity span,.euStats small,.euKey {font-size:10px}
+  #europeScreen h1 {font-size:21px}
+}

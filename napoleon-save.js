@@ -5,6 +5,7 @@
 const NapoleonSave = (() => {
   const KEY = 'napoleon.sim.v1', KEEP_DAYS = 120;
   const known = {
+    cities: ['paris','lyon','brussels','frankfurt','hamburg','berlin','prague','zurich','munich','milan','venice','vienna'],
     maps: ['toulon','italya','misir','austerlitz','rusya','leipzig','waterloo'],
     officers: ['marmont','berthier','lannes','massena','murat','davout','ney','soult'],
     endings: ['prague','elba','supreme','peace','exile','winter','revolt','collapse'],
@@ -19,7 +20,7 @@ const NapoleonSave = (() => {
   const texts = list => Array.isArray(list) && list.length <= 500 && list.every(l => object(l) && typeof l.text === 'string');
   const pick = (list, from) => Array.isArray(list) ? from.filter(v => list.includes(v)) : [];
   const deck = list => Array.isArray(list) && list.every(id => known.cards.includes(id)) && new Set(list).size === list.length;
-  const numbers = ['bestScore','bestRankIdx','runs','battlesWon','bestWins','hardWins','bestWatch','perfectDays','discipline','marchBest'];
+  const numbers = ['bestScore','bestRankIdx','runs','battlesWon','bestWins','hardWins','bestWatch','perfectDays','discipline','marchBest','europeBest','europeHard'];
   const ranks = Array.from({ length:13 },(_,i) => i);
   // Sorted keys, so two devices agree on whether they hold the same save.
   const print = v => JSON.stringify(v,(k,x) => object(x) ? Object.fromEntries(Object.entries(x).sort(([a],[b]) => a < b ? -1 : 1)) : x);
@@ -53,6 +54,25 @@ const NapoleonSave = (() => {
       (m.last === null || object(m.last) && known.maps.includes(m.last.map) && whole(m.last.points,12)) &&
       (m.phase !== 'offer' || Array.isArray(m.offer) && m.offer.every(reward)) && (m.phase !== 'field' || validField(m.field));
   }
+  function validEurope(g) {
+    return object(g) && whole(g.born,Number.MAX_SAFE_INTEGER) && typeof g.seed === 'string' && typeof g.hard === 'boolean' &&
+      whole(g.turn,g.hard ? 8 : 10) && g.turn > 0 && whole(g.stock,40) && whole(g.points,120) &&
+      Array.isArray(g.owned) && pick(g.owned,known.cities).length === g.owned.length &&
+      (g.tired === null || known.officers.includes(g.tired)) && typeof g.guard === 'boolean' &&
+      [null,'capital','victory','timeout'].includes(g.outcome) && (g.outcome === 'capital') === !g.owned.includes('paris') &&
+      Array.isArray(g.log) && g.log.length === g.turn - Number(!g.outcome) && g.log.every(l => typeof l === 'string') &&
+      (g.field === null ? g.target === null : !g.outcome && known.cities.includes(g.target) && !g.owned.includes(g.target) &&
+        validField(g.field) && !!g.field.waves && deck(g.field.hand) && known.officers.includes(g.field.officer) &&
+        whole(g.field.scouts,2) && whole(g.field.extra,5) && g.field.history.length <= g.field.round+1 &&
+        g.field.history.every(h => three(h.order,t => known.types.includes(t)) && three(h.won,w => typeof w === 'boolean')));
+  }
+  function mergeEurope(a,b,last) {
+    const x = a.europe, y = b.europe;
+    if (!x || !y) return x || y || null;
+    const progress = g => g.field ? 1 + g.field.round + g.field.history.length : 0;
+    const diff = x.born - y.born || x.turn - y.turn || Number(!!x.outcome) - Number(!!y.outcome) || progress(x) - progress(y);
+    return diff ? (diff > 0 ? x : y) : last.europe;
+  }
   // The march started last wins, and within one march the device that got further.
   const reach = m => [m.born,Number(m.phase === 'over'),m.stage,['ready','field'].indexOf(m.phase),m.field ? m.field.round * 2 + m.field.history.length : 0];
   function further(a, b) {
@@ -82,6 +102,7 @@ const NapoleonSave = (() => {
       run: validRun(raw.run) ? raw.run : null,
       drill: validField(raw.drill) ? raw.drill : null,
       daily: object(raw.daily) && typeof raw.daily.date === 'string' && validField(raw.daily.field) ? raw.daily : null,
+      europe: validEurope(raw.europe) ? raw.europe : null,
       march: validMarch(raw.march) ? raw.march : null
     };
   }
@@ -116,7 +137,7 @@ const NapoleonSave = (() => {
     meta.perfectDays = Math.max(meta.perfectDays,Object.values(meta.days).filter(d => d.score >= d.best).length);
     // One attempt per day also holds across devices.
     const daily = last.daily && !meta.days[last.daily.date] ? last.daily : null;
-    return { at:last.at, meta, run:last.run, drill:last.drill, daily, march:further(a.march,b.march) };
+    return { at:last.at, meta, run:last.run, drill:last.drill, daily, europe:mergeEurope(a,b,last), march:further(a.march,b.march) };
   }
 
   function read() {
@@ -126,7 +147,8 @@ const NapoleonSave = (() => {
     if (!save) return '';
     const { meta, run } = save;
     return 'Napolyon · en yüksek skor ' + meta.bestScore + ' · ' + meta.endings.length + '/8 son · ' +
-      (run && run.phase !== 'ending' ? run.year + ' yılında süren sefer' : 'süren sefer yok');
+      (run && run.phase !== 'ending' ? run.year + ' yılında süren sefer' : 'süren sefer yok') +
+      (save.europe && !save.europe.outcome ? ' · Avrupa Harekâtı ' + save.europe.turn + '. hamle' : '');
   }
   // Takes a save from a backup into this device. restore also brings back the backup's campaign,
   // and stamps it as the newest so other devices follow.
@@ -144,7 +166,7 @@ const NapoleonSave = (() => {
     const save = read();
     return save ? save.at || 1 : 0;
   };
-  return { known, clean, merge, read, absorb, same, mark, describe };
+  return { known, validEurope, clean, merge, read, absorb, same, mark, describe };
 })();
 
 if (typeof module !== 'undefined') module.exports = NapoleonSave;
