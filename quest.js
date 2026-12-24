@@ -777,11 +777,7 @@ function renderHistory(totalXP) {
 }
 function taskBucket(task, pickSet) {
   if (pickSet.has(task.id)) return 'picks';
-  if (!task.time) return 'anytime';
-  const hour = Number(task.time.slice(0, 2));
-  if (hour >= DAY_START && hour < 12) return 'morning';
-  if (hour >= 12 && hour < 18) return 'midday';
-  return 'evening';
+  return skills[task.skill] ? task.skill : 'focus';
 }
 function render() {
   const settled = settleDays();
@@ -837,12 +833,10 @@ function render() {
   const nextTask = tasks.find(t=>!awards[t.id] && t.time && clockOrder(t.time) >= nowOrder);
   const visible = picksFirst(filterTasks(tasks, awards));
   const bucketDefs = [
-    ['picks', 'Öncelikler'],
-    ['morning', 'Sabah'],
-    ['midday', 'Öğle & İkindi'],
-    ['evening', 'Akşam'],
-    ['anytime', 'Gün içinde']
+    ['picks', 'Öncelikler', '#ffda76'],
+    ...Object.entries(skills).map(([k, [name, , color]]) => [k, name, color])
   ];
+  const categoryOrder = Object.fromEntries(Object.keys(skills).map((k, i) => [k, i]));
   const pickSet = new Set(typeof todayPicks === 'function' ? todayPicks().map(p=>p.id) : []);
   const makeGroupCard = list => {
     const card = document.createElement('div');
@@ -862,28 +856,31 @@ function render() {
     empty.append(text, reset);
     $('tasks').replaceChildren(empty);
   } else if (activeFilter === 'done') {
-    $('tasks').replaceChildren(makeGroupCard(visible));
+    const sortedDone = [...visible].sort((a,b)=>(categoryOrder[a.skill] ?? 99) - (categoryOrder[b.skill] ?? 99));
+    $('tasks').replaceChildren(makeGroupCard(sortedDone));
   } else {
     const openList = visible.filter(t=>!awards[t.id]);
-    const doneList = visible.filter(t=>Boolean(awards[t.id]));
+    const doneList = visible.filter(t=>Boolean(awards[t.id]))
+      .sort((a,b)=>(categoryOrder[a.skill] ?? 99) - (categoryOrder[b.skill] ?? 99));
     const buckets = Object.fromEntries(bucketDefs.map(([k])=>[k,[]]));
     for (const t of openList) buckets[taskBucket(t, pickSet)].push(t);
     const activeGroups = bucketDefs.filter(([k])=>buckets[k].length);
     const frag = [];
-    for (const [key, label] of activeGroups) {
+    for (const [key, label, color] of activeGroups) {
       const group = document.createElement('div');
       group.className = 'taskGroup';
-      if (activeGroups.length > 1 || key === 'picks') {
-        const head = document.createElement('div');
-        head.className = 'taskGroupHead';
-        const title = document.createElement('span');
-        title.textContent = label;
-        const cnt = document.createElement('small');
-        cnt.textContent = String(buckets[key].length);
-        head.append(title, cnt);
-        group.append(head);
-      }
-      group.append(makeGroupCard(buckets[key]));
+      if (color) group.style.setProperty('--group-c', color);
+      const head = document.createElement('div');
+      head.className = 'taskGroupHead';
+      const title = document.createElement('span');
+      const dot = document.createElement('i');
+      dot.className = 'groupDot';
+      dot.setAttribute('aria-hidden', 'true');
+      title.append(dot, label);
+      const cnt = document.createElement('small');
+      cnt.textContent = String(buckets[key].length);
+      head.append(title, cnt);
+      group.append(head, makeGroupCard(buckets[key]));
       frag.push(group);
     }
     if (doneList.length) {
