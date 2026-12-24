@@ -32,9 +32,9 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - [**Günün Muharebesi**](https://fisfisiki-rgb.github.io/gym/napoleon.html#gunluk) her gün 04.00’te yenilenir ve tek hakkın olur. Diziliş ve komutan tarihten üretilir, bu yüzden aynı gün her cihazda aynıdır. Üst üste kazandığın günler nöbet serini oluşturur.
 - Bugünkü LifeQuest seri hedefini tutarsan kampta bir hamle ve Günün Muharebesi’nde bir yedek daha alırsın. Oyun bunun için `lifequest.v1` kaydını yalnızca okur.
 - **Talimde** diziliş sabittir, sis ve subay yoktur, her birliğin temel gücü 5’tir. Mareşal seviyesinde düşman yıldızlı cephede 1 ek güç alır. Her harita ve zorluk için en yüksek puanın ve madalyan saklanır.
-- Sefer, talim ve günlük sonuçlar bu tarayıcıda `napoleon.sim.v1` içinde tutulur. LifeQuest ilerlemesini etkilemez ve LifeQuest bulut yedeğine girmez. Önceki sürümlerin kayıtları kaldığı yerden devam eder.
+- Sefer, talim ve günlük sonuçlar bu tarayıcıda `napoleon.sim.v1` içinde tutulur. LifeQuest ilerlemesini etkilemez ama LifeQuest’in [bulut kaydına ve JSON yedeğine](#bulut-kaydı) girer. Önceki sürümlerin kayıtları kaldığı yerden devam eder.
 
-Kurallar `napoleon-field.js`, olaylar ve nişanlar `napoleon-events.js`, günlük muharebe `napoleon-daily.js` dosyasındadır. Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır.
+Kurallar `napoleon-field.js`, olaylar ve nişanlar `napoleon-events.js`, günlük muharebe `napoleon-daily.js`, yedeklenen kaydın denetimi ve birleştirilmesi `napoleon-save.js` dosyasındadır. Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır. Yedek birleştirme kuralları için `node --test napoleon-save.test.js` kullan.
 
 ## Odak Kampı
 
@@ -89,6 +89,8 @@ Oyun verilerin varsayılan olarak yalnızca tarayıcında saklanır. Eşitlemeyi
 **Bu cihazı ayır** yerel ilerlemeyi koruyup eşitlemeyi durdurur. **Buluttan sil** iki uzak sürümü de siler. Veriler tarayıcıda Web Crypto ile AES-GCM kullanılarak şifrelenir. Şifreleme anahtarı kurtarma kodudur ve sunucuya iletilmez. Bulut sunucusu ayrı bir Cloudflare Worker'dır. Kod ve dağıtım yapılandırması `cloud/` dizininde.
 
 Bulut kullanmak istemezsen veya kalıcı bir arşiv almak istersen aynı sekmedeki **Yerel yedek (JSON)** kartından ilerlemeni dosya/metin olarak dışa aktarabilir ve başka bir cihaza geri yükleyebilirsin. Kurtarma kodu yerel JSON yedeğine dahil edilmez.
+
+**Napolyon oyunu** da bulut kaydına ve JSON yedeğine girer. Oyundaki hamlelerin LifeQuest'i bir sonraki açışında buluta gider. İki cihazda ayrı ayrı oynarsan kayıtlar birleşir: rekorların, sonların, madalyaların ve günlük sonuçların iyisi kalır, süren sefer en son oynadığın cihazdan gelir. Yalnızca Napolyon oynamak **Kayıtları karşılaştır** sorusunu çıkarmaz. Eski bir yedeğe dönersen sefer yedektekine döner, rekorların silinmez. Napolyon verisi içermeyen eski yedekler oyundaki ilerlemene dokunmaz.
 
 
 ## Geliştirme

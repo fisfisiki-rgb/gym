@@ -15,9 +15,18 @@
   }
   function random(size) {return crypto.getRandomValues(new Uint8Array(size));}
   function game() {
-    const {_cloud,...data} = state;
+    const {_cloud,napoleon,...data} = state;
     return data;
   }
+  // What a backup holds: the quest record and, next to it, the Napoleon save.
+  function backup() {
+    const napoleon = NapoleonSave.read();
+    return napoleon ? {...game(),napoleon} : game();
+  }
+  const played = ()=>{
+    const mark = NapoleonSave.mark();
+    return Boolean(mark) && mark!==state._cloud?.sim;
+  };
   // The random recovery code stays on this device. Send only a separate derived
   // bearer credential and the authenticated ciphertext to the storage Worker.
   async function credentials(code) {
@@ -70,7 +79,7 @@
     $('syncNow').textContent = conflict ? 'Kayıtları karşılaştır' : 'Şimdi eşitle';
     label.textContent = busy ? 'Bağlanıyor…' : conflict ?
       'İki cihazda da değişiklik yapıldı. Devam etmek için hangi kaydı kullanacağını seç.' :
-      issue || (c ? 'Görevlerin ve karakterin bu profile bağlı.' : 'Tek profil ile tüm cihazlarında kaldığın yerden devam et.');
+      issue || (c ? 'Görevlerin, karakterin ve Napolyon oyunun bu profile bağlı.' : 'Tek profil ile tüm cihazlarında kaldığın yerden devam et.');
     for (const b of document.querySelectorAll('#cloudPage button')) b.disabled = busy;
     $('previous').disabled = busy || conflict || !!c?.pending || !(c?.rev>1);
     $('erase').disabled = busy || !c?.rev;
@@ -93,7 +102,11 @@
     issue = '';
     conflict = false;
     $('codeIn').value = '';
-    persist({...data,_cloud:{code,rev:row.rev,stamp:row.stamp}},true);
+    const {napoleon,...quest} = data;
+    NapoleonSave.absorb(napoleon);
+    const sim = NapoleonSave.same(napoleon,NapoleonSave.read()) ? NapoleonSave.mark() : 0;
+    persist({...quest,_cloud:{code,rev:row.rev,stamp:row.stamp,sim}},true);
+    if (played()) sync();
   }
   function fail(error) {
     if (error.message==='409') {conflict = true; if (location.hash!=='#bulut') toast('İki kayıt var. Bulut sekmesinde seçim yap.');}
@@ -119,13 +132,13 @@
     }
   }
   async function upload(c) {
-    const snapshot = game();
+    const snapshot = backup(), sim = NapoleonSave.mark();
     const auth = await credentials(c.code);
     const blob = await encrypt(snapshot,auth.key);
     const row = await request('save',auth,{rev:c.rev,change:c.pending,blob});
     if (state._cloud?.code!==c.code || state._cloud.rev!==c.rev) return;
     const pending = state._cloud.pending===c.pending ? null : state._cloud.pending;
-    persist({...state,_cloud:{code:c.code,rev:row.rev,stamp:row.stamp,pending}});
+    persist({...state,_cloud:{code:c.code,rev:row.rev,stamp:row.stamp,pending,sim}});
     if (pending) again=true;
   }
   function sync() {
@@ -136,7 +149,13 @@
       if (document.querySelector('dialog[open]')) return;
       const auth = await credentials(c.code);
       const row = await request('read',auth,{rev:c.rev});
-      if (!row.blob) return;
+      if (!row.blob) {
+        // Playing Napoleon alone never asks which record to keep. If another device saved
+        // in the meantime, the next round takes that record first and merges this one into it.
+        if (played() && state._cloud.code===c.code && state._cloud.rev===c.rev)
+          await upload({...c,pending:state._cloud.pending || makeId()}).catch(e=>{if (e.message!=='409') throw e;});
+        return;
+      }
       const data = await decrypt(row.blob,auth.key);
       if (state._cloud?.code!==c.code || state._cloud.rev!==c.rev || state._cloud.pending ||
           document.querySelector('dialog[open]')) return;
@@ -144,7 +163,7 @@
     });
   }
 
-  function describe(data) {
+  function describe(data,sim) {
     const count = Object.values(data.days).reduce((n,d)=>n+Object.keys(d).length,0);
     const today = data.tasks.filter(t=>data.days[dayKey()]?.[t.id]).map(t=>t.name);
     const earned = Object.values(data.days).reduce((n,d)=>n+Object.values(d).reduce((a,b)=>a+b,0),0) +
@@ -154,8 +173,10 @@
       Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0);
     const gold = data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
     const completed = today.length ? 'Bugün tamamlananlar · '+today.slice(0,4).join(', ')+(today.length>4?'…':'') : 'Bugün tamamlanan görev yok';
-    return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.';
+    return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.' +
+      (sim ? '\n'+NapoleonSave.describe(sim) : '');
   }
+  const restored = ' Napolyon seferin de yedektekine döner, rekorların silinmez.';
   function guard(key,fn) {
     return ()=>{
       if (key!==fingerprint()) {issue='Kayıt değişti. Tekrar dene.';refresh();return;}
@@ -168,24 +189,27 @@
       const auth=await credentials(code);
       const row=await request(mode==='previous'?'previous':'read',auth,{rev:0});
       const data=await decrypt(row.blob,auth.key);
-      const summary = dateText(row.stamp)+'\n'+describe(data)+'\n\nBu cihazda\n'+describe(state)+'\n\n';
+      const {napoleon,...quest} = data, sim = NapoleonSave.clean(napoleon);
+      const summary = dateText(row.stamp)+'\n'+describe(data,sim)+'\n\nBu cihazda\n'+describe(state,NapoleonSave.read())+'\n\n';
+      const joined = sim ? ' Napolyon rekorların birleşir, süren sefer en son oynadığın cihazdan gelir.' : '';
       if (key!==fingerprint()) return;
       if (mode==='conflict') {
-        ask('Hangi kayıt kullanılsın?', 'Bulutta · '+summary+' Seçtiğin kayıt iki cihazda da kullanılacak.',
+        ask('Hangi kayıt kullanılsın?', 'Bulutta · '+summary+' Seçtiğin kayıt iki cihazda da kullanılacak.'+joined,
           'Bulutu kullan',guard(key,()=>install(data,code,row)));
         const local = $('localChoice');
         local.hidden=false;
         local.onclick=guard(key,()=>{
           $('confirm').close();
           conflict=false;
+          NapoleonSave.absorb(napoleon);
           persist({...state,_cloud:{code,rev:row.rev,stamp:row.stamp,pending:makeId()}});
           sync();
         });
       } else if (mode==='previous') {
-        ask('Önceki yedeğe dönülsün mü?',summary+' Bu yedek yeni kayıt olarak eşitlenecek.',
-          'Geri yükle',guard(key,()=>{state={...data,_cloud:state._cloud};save();}));
+        ask('Önceki yedeğe dönülsün mü?',summary+' Bu yedek yeni kayıt olarak eşitlenecek.'+(sim ? restored : ''),
+          'Geri yükle',guard(key,()=>{NapoleonSave.absorb(napoleon,true);state={...quest,_cloud:state._cloud};save();}));
       } else {
-        ask('Bulut kaydı açılsın mı?', 'Bulutta · '+summary+' Yerel oyun verilerin bu kayıtla değişecek.',
+        ask('Bulut kaydı açılsın mı?', 'Bulutta · '+summary+' Yerel oyun verilerin bu kayıtla değişecek.'+joined,
           'Kaydı aç',guard(key,()=>install(data,code,row)));
       }
     });
@@ -469,11 +493,13 @@
     if (isObject(side) && validDate(side.day) && Array.isArray(side.ids) && side.ids.length===SIDE_COUNT &&
         new Set(side.ids).size===SIDE_COUNT && side.ids.every(id=>library.some(i=>i.id===id && i.side)))
       data.side = {day:side.day, ids:[...side.ids], swaps:Number.isInteger(side.swaps) && side.swaps>0 ? side.swaps : 0};
+    const napoleon = NapoleonSave.clean(raw.napoleon);
+    if (napoleon) data.napoleon = napoleon;
     return withSkills(data);
   }
   function snapshotJson() {
     recordDay();
-    return JSON.stringify(game(), null, 2);
+    return JSON.stringify(backup(), null, 2);
   }
   $('exportJson').onclick = () => {
     const filename = 'lifequest-' + dayKey() + '.json';
@@ -512,11 +538,13 @@
       return;
     }
     const key = fingerprint();
-    const hint = 'Yedekte\n' + describe(data) + '\n\nBu cihazda\n' + describe(state) +
-      '\n\nBu cihazdaki ilerleme seçtiğin yedekle değişecek.' +
+    const {napoleon,...quest} = data;
+    const hint = 'Yedekte\n' + describe(data,napoleon) + '\n\nBu cihazda\n' + describe(state,NapoleonSave.read()) +
+      '\n\nBu cihazdaki ilerleme seçtiğin yedekle değişecek.' + (napoleon ? restored : '') +
       (state._cloud ? ' Bulut kaydın da bu yedekle güncellenecek.' : '');
     ask('Yerel yedek geri yüklensin mi?', hint, 'Geri yükle', guard(key, () => {
-      state = state._cloud ? {...data, _cloud:state._cloud} : data;
+      NapoleonSave.absorb(napoleon,true);
+      state = state._cloud ? {...quest, _cloud:state._cloud} : quest;
       day = dayKey();
       save();
       $('jsonIn').value = '';
@@ -558,5 +586,10 @@
   });
   document.addEventListener('visibilitychange',()=>{if (!document.hidden || state._cloud?.pending) sync();});
   setInterval(()=>{if (!document.hidden && navigator.onLine && !busy) sync();},30000);
+  // A tab still running the previous version keeps a downloaded Napoleon save inside the quest record.
+  if (state.napoleon) {
+    NapoleonSave.absorb(state.napoleon);
+    persist({...game(),...(state._cloud && {_cloud:state._cloud})});
+  }
   refresh();
 })();

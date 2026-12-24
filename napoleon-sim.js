@@ -1,7 +1,7 @@
 'use strict';
 
 // Napolyon: İmparatorluk Yolu — Standalone hybrid strategy & historical decision game.
-// Fully isolated from LifeQuest saves (uses its own localStorage key).
+// Uses its own localStorage key. LifeQuest's backups carry it along (napoleon-save.js).
 const SIM_KEY = 'napoleon.sim.v1';
 const IMG_VER = '33';
 
@@ -524,7 +524,9 @@ function loadStore() {
       if (r && r.revision === 2) {
         Object.assign(r,{ hard:false, seed:newSeed(), staff:[], tired:null, lead:null, revision:3 });
       }
+      if (r && !CHAPTERS[r.chapterIdx]?.steps[r.stepIdx]) raw.run = null;
       return {
+        at: raw.at,
         drill: raw.drill || null,
         daily: raw.daily || null,
         meta: { ...DEFAULT_META(), ...(raw.meta || {}) },
@@ -536,6 +538,8 @@ function loadStore() {
 }
 
 function saveStore() {
+  // Always newer than the save it replaces, even if another device's clock runs ahead.
+  store.at = Math.max(Date.now(),(store.at || 0) + 1);
   try { localStorage.setItem(SIM_KEY, JSON.stringify(store)); }
   catch { showToast('Sefer kaydedilemedi. Tarayıcının depolama alanını kontrol et.'); }
 }
@@ -1535,6 +1539,12 @@ $('continueBtn').onclick = () => { location.hash = 'sefer'; };
 $('restartTopBtn').onclick = startNewRun;
 window.addEventListener('storage', event => {
   if (event.key !== SIM_KEY && event.key !== null) return;
+  store = loadStore();
+  render();
+});
+// The browser can bring this page back from memory after LifeQuest merged another device's save.
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
   store = loadStore();
   render();
 });
