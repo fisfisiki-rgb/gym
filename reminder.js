@@ -1,21 +1,33 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v41';
+const APP_CACHE = 'lifequest-app-v42';
 const SHELL = [
   './quest.html',
-  './adventure.js?v=39',
-  './insights.js?v=39',
-  './tale.js?v=39',
-  './ritual.js?v=39',
-  './quest.css?v=39',
-  './art.js?v=39',
-  './napoleon.js?v=41',
-  './camp.js?v=39',
-  './quest.js?v=41',
-  './library.js?v=39',
-  './character.js?v=39',
-  './napoleon-save.js?v=40',
-  './cloud.js?v=39',
-  './alerts.js?v=41',
+  './type.css?v=42',
+  './quest.css?v=42',
+  './study.css?v=42',
+  './art.js?v=42',
+  './character.js?v=42',
+  './napoleon.js?v=42',
+  './library.js?v=42',
+  './adventure.js?v=42',
+  './insights.js?v=42',
+  './tale.js?v=42',
+  './ritual.js?v=42',
+  './quest.js?v=42',
+  './study.js?v=42',
+  './camp.js?v=42',
+  './napoleon-save.js?v=42',
+  './cloud.js?v=42',
+  './alerts.js?v=42',
+  './assets/dm.woff2?v=42',
+  './assets/efsaneler.webp?v=42',
+  './assets/emblem.svg?v=42',
+  './assets/italic.woff2?v=42',
+  './assets/muhafizlar.webp?v=42',
+  './assets/napolyon-okuyor.webp?v=42',
+  './assets/serif.woff2?v=42',
+  './assets/ufuklar.webp?v=42',
+  './assets/vadiler.webp?v=42',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'
@@ -63,7 +75,7 @@ self.addEventListener('activate',event=>{
 });
 
 // A phone can be connected to a network that never answers. Waiting for it kept the app on
-// its dark start screen, although every file was already on the phone.
+// its start screen, although every file was already on the phone.
 const WAIT = 2500;
 const WAIT_NEW = 10000;
 let stalledUntil = 0;
@@ -113,12 +125,17 @@ async function download(event,page) {
 }
 function unreachable() {
   return new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LifeQuest</title>' +
-    '<body style="margin:0;padding:22vh 24px;background:#10101c;color:#f4f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center"><b style="font-size:23px">Bu ağdan LifeQuest’e ulaşılamıyor</b>' +
+    '<body style="margin:0;padding:22vh 24px;background:#fffaf0;color:#2d291f;font:17px/1.5 system-ui,sans-serif;text-align:center"><b style="font-size:23px">Bu ağdan LifeQuest’e ulaşılamıyor</b>' +
     '<p>İlerlemen bu telefonda duruyor, silinmedi. Mobil veriye geçip yeniden dene.</p><a href="" style="display:inline-block;padding:12px 26px;border-radius:12px;background:#ffd166;color:#241a05;font-weight:700;text-decoration:none">Yeniden dene</a>',
     {status:503,headers:{'content-type':'text/html; charset=utf-8'}});
 }
 async function answer(event,page) {
   const req = event.request;
+  // These large assets use a new URL for every release. Do not fetch them on every visit.
+  if (req.cache!=='reload' && /\/assets\/[\w-]+\.(?:webp|woff2|svg)\?v=\d+$/.test(req.url)) {
+    const exact = await stored(req,false);
+    if (exact) return exact;
+  }
   const fresh = download(event,page), settled = fresh.catch(()=>null);
   event.waitUntil(settled);
   const copy = await stored(req,Boolean(page));
@@ -129,7 +146,7 @@ async function answer(event,page) {
     return res?.ok ? res : copy;
   }
   const old = await stored(req,true);
-  // Failing here would leave the phone on a dark screen under a browser error.
+  // Failing here would leave the phone on a blank screen under a browser error.
   if (!old) return page ? await Promise.race([settled,later(20000)]) || unreachable() : fresh;
   const res = await Promise.race([settled,later(WAIT_NEW)]);
   return res?.ok ? res : old;

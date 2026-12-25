@@ -1,0 +1,37 @@
+/* Self-hosted with Latin and Turkish glyphs, including tabular figures. */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('assets/dm.woff2?v=42') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif';
+  src: url('assets/serif.woff2?v=42') format('woff2');
+  font-weight: 500 750;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif';
+  src: url('assets/italic.woff2?v=42') format('woff2');
+  font-style: italic;
+  font-weight: 550;
+  font-display: swap;
+}
+:root {
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --serif:'Source Serif',Georgia,serif;
+  --bg:#fbfaf6;
+  --card:#fff;
+  --line:#e6dfcf;
+  --ink:#2d291f;
+  --dim:#6b6456;
+  --accent:#84590b;
+  --gold:#805408;
+  --butter:#fff6d9;
+  --honey:#f5c84e;
+  --soft-shadow:0 8px 30px #63480c09,0 2px 4px #63480c04;
+  --success:#226646;
+  --danger:#9b382f;
+  color-scheme:light;
+}

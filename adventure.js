@@ -3,10 +3,10 @@
 // Daily awards remain the source of truth. Store each hit so later equipment and
 // skill changes don't rewrite the week or change the cost of an undo.
 const equipment = {
-  iron:{name:'Demir Kılıç',slot:'blade',rarity:'Sıradan',price:75,color:'#b5c6e5',bonus:'+%5 hasar',icon:'sword'},
-  frost:{name:'Buz Kalkanı',slot:'shield',rarity:'Nadir',price:200,color:'#70daff',bonus:'+%10 altın',icon:'shield'},
-  crown:{name:'Kral Tacı',slot:'head',rarity:'Destansı',price:350,color:'#d394ff',bonus:'+%15 XP',icon:'crown'},
-  dragon:{name:'Ejderha Kılıcı',slot:'blade',rarity:'Efsanevi',price:500,color:'#ffad60',bonus:'+%25 hasar',icon:'inferno'}
+  iron:{name:'Demir Kılıç',slot:'blade',rarity:'Sıradan',price:75,color:'#53657c',bonus:'+%5 hasar',icon:'sword'},
+  frost:{name:'Buz Kalkanı',slot:'shield',rarity:'Nadir',price:200,color:'#236481',bonus:'+%10 altın',icon:'shield'},
+  crown:{name:'Kral Tacı',slot:'head',rarity:'Destansı',price:350,color:'#754582',bonus:'+%15 XP',icon:'crown'},
+  dragon:{name:'Ejderha Kılıcı',slot:'blade',rarity:'Efsanevi',price:500,color:'#944420',bonus:'+%25 hasar',icon:'inferno'}
 };
 const enemies = [
   {
@@ -191,7 +191,7 @@ function gearCards(store) {
     box.classList.toggle('worn',on);
     box.style.setProperty('--rarity',item.color);
     const canvas=node('canvas');
-    pixelArt.icon(canvas,item.icon);
+    QuestArt.icon(canvas,item.icon);
     const body=node('div');
     body.append(node('strong','',item.name),node('p','',item.rarity+' · '+item.bonus));
     const button=node('button','secondary',owned?(on?'Çıkar':'Kuşan'):item.price+' altın');
@@ -272,8 +272,9 @@ function renderBattle(level,wins) {
   $('lootDot').hidden=!wins.some(k=>!state.chests[k]);
   $('enemy').classList.toggle('fallen',hp===0);
   if ($('enemy').dataset.boss!==boss.name) {
-    pixelArt.landscape($('arenaSky'),boss.sky);
-    drawEnemy(index);
+    QuestArt.landscape($('arenaSky'),boss.sky);
+    QuestArt.enemy($('enemy'),index);
+    QuestArt.enemy($('miniArt'),index);
     $('enemy').dataset.boss=boss.name;
   }
   syncArsenal(level);
@@ -283,7 +284,7 @@ function renderBattle(level,wins) {
   const dossier=$('bossDossier');
   const tags=node('div','dossierTags');
   const elemTag=node('span','dossierTag',boss.element+' elementi');
-  elemTag.style.setProperty('--tag',boss.light);
+  elemTag.style.setProperty('--tag',boss.dark);
   const weakTag=node('span','dossierTag weak','Zayıf nokta: '+weakSkill[0]+' (+%15 hasar)');
   weakTag.style.setProperty('--tag',weakSkill[2]);
   tags.append(elemTag,weakTag);
@@ -368,7 +369,7 @@ function renderBattle(level,wins) {
     const row=node('div','logLine');
     const task=state.tasks.find(t=>t.id===h.id)||sideQuest(h.id)||state.archive[h.id];
     const iconCanvas=node('canvas','logIcon');
-    pixelArt.icon(iconCanvas,task?.icon||'sword');
+    QuestArt.icon(iconCanvas,task?.icon||'sword');
     const info=node('div','logInfo');
     info.append(node('span','',task?.name||'Eski görev'));
     const meta=node('small','',dayLabel(h.date));
@@ -399,7 +400,7 @@ function renderBattle(level,wins) {
     const cv=node('canvas');
     cv.width=64;cv.height=50;
     cv.setAttribute('aria-hidden','true');
-    drawEnemyTo(cv,i);
+    QuestArt.enemy(cv,i);
     const body=node('div','bestiaryBody');
     const head=node('div','bestiaryHead');
     head.append(node('strong','',b.name));
@@ -444,7 +445,7 @@ function renderBadges(wins) {
   $('badges').replaceChildren(...list.map(([name,label,n,max,icon])=>{
     const card=node('div','badgeItem'+(n>=max?' earned':''));
     const art=node('canvas');
-    pixelArt.icon(art,icon);
+    QuestArt.icon(art,icon);
     const body=node('div');
     body.append(node('strong','',name),node('p','',Math.min(n,max)+' / '+max+' '+label));
     const bar=node('progress');
@@ -461,65 +462,11 @@ function renderAdventure(level) {
   $('storeGear').replaceChildren(...gearCards(true));
 }
 
-// Mirrored pixel silhouettes at native resolution. Wings, masks and horns differ by week.
-function drawEnemyTo(canvas,index) {
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,64,50);
-  const {light,dark,eye}=enemies[index];
-  const edge='#20192f';
-  const colors={k:edge,b:dark,l:light,e:eye,w:'#fff9e9',x:'#422945'};
-  function part(x,y,rows){
-    rows.forEach((r,j)=>[...r].forEach((p,i)=>{
-      if(colors[p]){
-        ctx.fillStyle=colors[p];
-        ctx.fillRect(x+i,y+j,1,1);
-        ctx.fillRect(63-x-i,y+j,1,1);
-      }
-    }));
-  }
-  if(index===0||index===3) {
-    part(0,index===0?5:0,[
-      '.......kk','......klk','.....kllk','....klbbk','...kllbbkk','...klblbllkk',
-      '..klbklbblblkk','..klbkblbblbllkk','..klbkbllbblbbllkk','.klbbkbbllbblbbbllk',
-      '.klbbkbbblbbllbbbllk','.klbbkbbbllbbllbbbllk','.klbbkkbbbllbbllbbblkk',
-      'klbbklkbbbblbbbllbbbllk','klbbklkbbbbllbbbllbbbllk','klbbkbkbbbbblbbbblbbbbllk',
-      'klbkkbkbbbbblbbbbllbbbblkk','klbk..kbbbbblbbbbblbbbbblkk','klkk..kkbbbblbbbbblbbbbllkk',
-      'klk....kkbbblbbbbblbbbllkk','kk......kkbblbbbblbbbllkk','.........kkblbbblbbbllkk',
-      '..........kklbblbbbllkk','...........klblbblkk','...........kllblkk','...........klbkk','...........kkk'
-    ]);
-  }
-  if(index===2)part(6,14,['...kkkkkk','..kllllllkk','..klbblllblkk','.klbbbblllbllkk','klbbkbbbllbbblkk','klbkklbbbbbblbbkk','kbbkklbbbkbbblbbk','kkk.kbbbbkbblbbkk','...kllbbbkklbkkk','..klbbbbkk.kk','..kbbllbk','..klllllk','..kbbbbbk','.kllllllbk','kllkllkllk','kbkklbklbk','kk.kkk.kkk']);
-  part(18,20,[
-    '........kkkkkk','......kkllllll','.....klbbbbbbb','....klbbblllll','...klbblleeeee',
-    '..kllblbeeeeee','..klbblbbbbbbb','.klbbblbbbeeee','.klbbblbeeeeee','klbbbblbbbbbbb',
-    'klbbbblbbbeeee','klbkkblbeeeeee','kbkk.kbbbbbbbb','kk..kllbbbeeee','...klllbeeeeee',
-    '...klbbblbbbbb','...kbbbkklbbbb','..kbbbkk.kkkkk','..keekek','..kwkwkk','..kk.kk'
-  ]);
-  if(index===1)part(16,28,['..kkkkkllllbbbbb','.kllllllllllbbbb','.klbbbbbbllllbbb','klbbbkbbbblbbbbb','kbbbk.kbbbblbbbb','kbkk..kbbblbbbbb','kk....kbblbbbkkk','......kblbbkk...','.....klbbkk','.....kbbk','....kbkk','....kk']);
-  if(index===0||index===2) part(16,2,['.k','kek','kwk','kwkk','kewk','.kwek..kk','.kewkk.klk','..keewkkllk','...klleellk','...kbblllbk','....kkbbbk','......kkk']);
-  if(index===3)part(16,3,['kk','klk','kllk','klllk','klbblk','klbbblk','klbbbbk','.klbbbkk','.klbblkk','..kllkk','..kkk']);
-  part(17,10,[
-    '.........kkkkkk','.......kkllllll','......klllbbell','..kkkklllbbbeel','..klllllbbbleel',
-    '...kllbbblblllb','....kbbbbbllbbb','...kbbbbbbblbbb','..kllbkkbbbllbb',
-    '.klllkeekkbbllb','..kbblkewekkbbb','...kbblkkekbbbb','....klbbkkbblll',
-    '...klbbblbbllll','..klbbblbblkllb','...kbbblblbbbbb','....kkblkbbbbbb',
-    '......kkkwkkkkk','........kwkexxx','.........kkxeee','..........kkkkk'
-  ]);
-  if(index===2)part(18,5,['...ll...kkkkkk','......kkleelll','....kkllllbbbb','...kllllbbbbll','..kllbbllbblll','...kkbllbbllll','....klbbllllll','....kllbblbbbb','.....kkbbkbbll']);
-  if(index===0)part(12,37,['...kkkkkkk','..klbllbbk','.klblbblbbk','kkkkkkkkkkk']);
-}
-function drawEnemy(index) {
-  const canvas=$('enemy');
-  drawEnemyTo(canvas,index);
-  const mini=$('miniArt').getContext('2d');
-  mini.clearRect(0,0,64,50);
-  mini.drawImage(canvas,0,0);
-}
 const prefs=(()=>{
   try {return JSON.parse(localStorage.getItem('lifequest.fx'))||{};} catch {return {};}
 })();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let backdrop, heroTier, frame=0, audioCtx;
+let audioCtx;
 function skyName(fallback) {
   if (!($('autoSky').checked=prefs.autoSky??!state.look.scene)) return fallback;
   const h=new Date().getHours();
@@ -530,17 +477,7 @@ function storePrefs() {
 }
 function setAutoSky(value) {prefs.autoSky=value;storePrefs();dressed='';}
 function drawHero(sky,tier) {
-  backdrop=document.createElement('canvas');
-  backdrop.width=384;backdrop.height=96;
-  pixelArt.landscape(backdrop,sky);
-  heroTier=tier;
-  animateKnight();
-}
-function animateKnight() {
-  if (!backdrop) return;
-  const ctx=$('scene').getContext('2d');
-  ctx.drawImage(backdrop,0,0);
-  pixelArt.knight(ctx,309,46,heroTier,heroEquip(false),reduce.matches?0:frame);
+  QuestArt.landscape($('scene'),sky,{tier,equip:heroEquip(false),x:.86});
 }
 function effects(origin,big=false) {
   if (prefs.buzz && navigator.vibrate) navigator.vibrate(big?[35,35,55]:24);
@@ -564,7 +501,7 @@ function effects(origin,big=false) {
   const y=rect?.height?rect.top+rect.height/2:innerHeight*.6;
   const dest=$('wallet').getBoundingClientRect();
   for(let i=0;i<(big?12:5);i++){
-    const c=node('canvas','coinFx');pixelArt.icon(c,'coin');document.body.append(c);
+    const c=node('canvas','coinFx');QuestArt.icon(c,'coin');document.body.append(c);
     const anim=c.animate([
       {transform:'translate('+x+'px,'+y+'px) scale(.4)'},
       {transform:'translate('+(x+Math.random()*100-50)+'px,'+(y-60)+'px) scale(1.3)',offset:.35},
@@ -595,11 +532,6 @@ for(const name of ['sound','buzz','autoSky']){
   };
 }
 syncBattleSound();
-setInterval(()=>{
-  if(document.hidden||reduce.matches||document.querySelector('.hero').hidden) return;
-  frame=(frame+1)%4;
-  animateKnight();
-},420);
 setInterval(()=>{
   if(document.hidden) return;
   renderCharacter(totals().level);
@@ -805,7 +737,7 @@ function heroEquip(inBattle=false) {
       btn.style.setProperty('--ammo-c',w.c1);
       const iconCv=node('canvas');
       iconCv.setAttribute('aria-hidden','true');
-      pixelArt.icon(iconCv,w.icon,w.swap);
+      QuestArt.icon(iconCv,w.icon,w.swap);
       const info=node('span','ammoText');
       info.append(node('b','',w.label),node('small','ammoLv','Sv. '+w.level));
       btn.append(iconCv,info);
@@ -820,7 +752,7 @@ function heroEquip(inBattle=false) {
       teaser.setAttribute('aria-label',next.label+' kilitli, Seviye '+next.level);
       const iconCv=node('canvas');
       iconCv.setAttribute('aria-hidden','true');
-      pixelArt.icon(iconCv,next.icon,next.swap);
+      QuestArt.icon(iconCv,next.icon,next.swap);
       const info=node('span','ammoText');
       info.append(node('b','','🔒 '+next.label),node('small','ammoLv',unlockText(next.level)));
       teaser.append(iconCv,info);
@@ -841,7 +773,7 @@ function heroEquip(inBattle=false) {
         const top=node('div','arsenalCardTop');
         const iconCv=node('canvas');
         iconCv.setAttribute('aria-hidden','true');
-        pixelArt.icon(iconCv,w.icon,w.swap);
+        QuestArt.icon(iconCv,w.icon,w.swap);
         top.append(iconCv,node('span','arsenalLv',isOpen?'Sv. '+w.level:'🔒 Sv. '+w.level));
         card.append(top,node('strong','',w.label),node('small','',isOpen?w.desc:unlockText(w.level)));
         card.onclick=()=>{
@@ -859,7 +791,7 @@ function heroEquip(inBattle=false) {
   drawFighter=(animate=false,levelOverride)=>{
     if(typeof state==='undefined'||!state||typeof wearing!=='function'||!fighterEl) return;
     const lvl=levelOverride||(typeof totals==='function'?totals().level:playerLevel);
-    pixelArt.portrait(fighterEl,tierOf(wearing('armor',lvl)),heroEquip(true));
+    QuestArt.portrait(fighterEl,tierOf(wearing('armor',lvl)),heroEquip(true));
     if(animate) pulseClass(fighterEl,'equipSwap',180,'fighter');
   };
 

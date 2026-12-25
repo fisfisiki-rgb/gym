@@ -1,6 +1,6 @@
 'use strict';
 
-// Napoleon Bonaparte discipline & rank progression.
+// Napolyon Bonaparte discipline & rank progression.
 // Purely derived from state.kept, state.bonuses, state.days, state.tasks, and dayGoal()
 // so cloud sync and existing backups remain 100% compatible.
 // Climbing is intentionally harder than falling, and missing creatine or tooth brushing
@@ -252,10 +252,10 @@ function renderNapoleon() {
       const prev = Number(rawPrev);
       if (Number.isInteger(prev) && prev >= 0 && prev < total && prev !== st.index) {
         if (typeof toast === 'function') {
-          if (st.index > prev) toast('Terfi! Napoleon artık ' + st.rank.name + '!');
+          if (st.index > prev) toast('Terfi! Napolyon artık ' + st.rank.name + '!');
           else {
             const extra = st.lastPenalty?.reasons?.length ? ' (' + st.lastPenalty.reasons.join(', ') + ')' : '';
-            toast('Disiplin düştü! Napoleon ' + st.rank.name + ' rütbesine geriledi.' + extra);
+            toast('Disiplin düştü! Napolyon ' + st.rank.name + ' rütbesine geriledi.' + extra);
           }
         }
       }
@@ -275,17 +275,17 @@ function renderNapoleon() {
   if (heroRankNext) heroRankNext.textContent = heroTail;
   if (heroNapoleonImg) {
     heroNapoleonImg.src = rankImg(st.rank);
-    heroNapoleonImg.alt = 'Napoleon · ' + st.rank.name;
+    heroNapoleonImg.alt = 'Napolyon · ' + st.rank.name;
   }
   if (heroRank) {
-    heroRank.title = 'Napoleon · ' + st.rank.fr + ' (' + st.score + ' puan)';
+    heroRank.title = 'Napolyon · ' + st.rank.fr + ' (' + st.score + ' puan)';
   }
 
   // Napoleon rank card on #karakter
   const portraitEl = document.getElementById('napoleonPortrait');
   if (portraitEl) {
     portraitEl.src = rankImg(st.rank);
-    portraitEl.alt = 'Napoleon · ' + st.rank.name;
+    portraitEl.alt = 'Napolyon · ' + st.rank.name;
   }
   const portraitBtn = document.getElementById('napoleonPortraitBtn');
   if (portraitBtn) {
@@ -299,7 +299,7 @@ function renderNapoleon() {
   if (eraEl) eraEl.textContent = st.rank.fr + ' · ' + st.rank.era;
 
   const titleEl = document.getElementById('napoleonRankTitle');
-  if (titleEl) titleEl.textContent = 'Napoleon · ' + st.rank.name;
+  if (titleEl) titleEl.textContent = 'Napolyon · ' + st.rank.name;
 
   const stepEl = document.getElementById('napoleonStep');
   if (stepEl) {
@@ -499,13 +499,13 @@ function openNapoleonModal(idx, currentIdx) {
   const img = document.getElementById('napModalImg');
   if (img) {
     img.src = rankImg(r);
-    img.alt = 'Napoleon · ' + r.name;
+    img.alt = 'Napolyon · ' + r.name;
   }
   const wrap = document.getElementById('napModalImgWrap');
   if (wrap) wrap.classList.toggle('emperor', safeIdx === total - 1);
 
   const title = document.getElementById('napModalTitle');
-  if (title) title.textContent = 'Napoleon · ' + r.name;
+  if (title) title.textContent = 'Napolyon · ' + r.name;
 
   const era = document.getElementById('napModalEra');
   if (era) era.textContent = r.fr + ' · ' + r.era;

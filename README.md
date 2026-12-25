@@ -9,9 +9,9 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Görev düzenlerken **Tekrarlayan** (belirli günler veya **Her gün / Hafta içi / Hafta sonu**) ya da **Tek seferlik** görev seçebilir, kısa not ekleyebilir ve **Hedef adet** (örneğin 8 bardak su) tanımlayarak satır içindeki `− / +` sayacıyla adım adım ilerleyebilirsin. Tamamlanmayan tek seferlik görevler ertesi güne devreder, tamamlananlar ertesi gün arşive taşınır.
 - Saat alanı isteğe bağlıdır; saatsiz görevler gün içinde istediğin zaman yapılabilir. Saatli görevlerde **Bu görev için bildirim gönder** seçeneğini kapatarak tek tek görevleri susturabilirsin. Bugün yapamayacağın bir görevi düzenleyiciden **Bugün atla** ile bugünün listesinden kaldırıp istersen **Geri al** ile döndürebilirsin.
 - Görev listesinde canlı günlük hedef çubuğunu, hızlı filtreleri (Tümü, Kalan, Biten, Zorunlu ve yetenek bazlı), yaklaşan **Sıradaki** görev vurgusunu ve 2+ gün üst üste yapılan görevlerdeki seri rozetini görebilirsin.
-- Ana listeye 60 hazır görev kurulur ve bunların her gün 12 tanesi görünür: Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma için ikişer görev. Başlangıç görevleriyle birlikte günde 17 ana görev olur. Her yetenekte yedi görev haftada yalnızca bir gün gelir, böylece her gün farklı bir karışım ve en az bir zor görev çıkar. Yeni görevler mevcut kaydına ilk açılışta bir kez ve o günden başlayarak eklenir. O günün seri hedefi yükselmez, kazandığın tam gün bonusu korunur. Ertesi günden itibaren seri hedefin yeni toplam üzerinden işler. İstediğin görevi düzenleyebilir, atlayabilir veya silebilirsin.
-- **Hazır görevlerden ekle** düğmesi 147 görev ve 9 paket içeren kütüphaneyi açar. **Bugün başla** her saatte seçili gelir. Seçtiğin başlangıç günü haftalık programa uymasa bile ilk görev o gün görünür, sonra normal programı izler. İstediklerini tek tek veya paket olarak seçip bugün ya da yarın başlayacak şekilde ekle. Pencere, seçimin seri hedefini nasıl değiştireceğini eklemeden önce gösterir. Görevler `library.js` dosyasındadır.
-- **Günün turu** üç kısa adımdır. **Planla**: en çok üç öncelik seç ve her birini bir ana bağla, seçtiklerin listenin başına geçer. **Odaklan**: Odak Kampı'nda en az 5 dakikalık bir seans kaydet. **Günü kapat** (17.00'den sonra): günü puanla, engeli seç ve yarın için yanıtını yaz. Yanıtın ertesi sabah planlarken karşına çıkar. Üç adım bitince 10–60 altınlık **günün sandığı** açılır.
+- Ana listeye 60 dönüşümlü görev ile 20 ve 60 dakikalık iki ders görevi eklenir. Güç, Zekâ, Sağlık, Disiplin, Finans ve Karizma için her gün ikişer görev görünür. Yeni kayıtta beş başlangıç göreviyle birlikte günde 19 ana görev olur. Her yetenekte yedi görev haftada yalnızca bir gün gelir, böylece her gün farklı bir karışım ve en az bir zor görev çıkar. Yeni görevler mevcut kaydına ilk açılışta bir kez ve o günden başlayarak eklenir. O günün seri hedefi yükselmez, kazandığın tam gün bonusu korunur. Ertesi günden itibaren seri hedefin yeni toplam üzerinden işler. İstediğin görevi düzenleyebilir, atlayabilir veya silebilirsin.
+- **Hazır görevlerden ekle** düğmesi 149 görev ve 9 paket içeren kütüphaneyi açar. **Bugün başla** her saatte seçili gelir. Seçtiğin başlangıç günü haftalık programa uymasa bile ilk görev o gün görünür, sonra normal programı izler. İstediklerini tek tek veya paket olarak seçip bugün ya da yarın başlayacak şekilde ekle. Pencere, seçimin seri hedefini nasıl değiştireceğini eklemeden önce gösterir. Görevler `library.js` dosyasındadır.
+- **Günün turu** üç kısa adımdır. **Planla** ile en çok üç öncelik seç ve ne zaman başlayacağını yaz. Seçtiklerin listenin başına geçer. **Odaklan** ile en az 5 dakikalık bir seans kaydet. Saat 17.00’den sonra **Günü kapat** ile gününü puanla, engeli seç ve yarın için yanıtını yaz. Yanıtın ertesi sabah planlarken karşına çıkar. Üç adım bitince 10–60 altınlık **günün sandığı** açılır.
 - Kaydettiğin odak seansının her 5 dakikası 1 altın ve 2 XP verir. Günde ilk 120 dakika ödüllüdür. Seanslar görev sayılmaz, seri hedefini ve boss'un canını etkilemez. Odak dakikaların 20 bölümlük **Yedi Fener** hikâyesini açar. Bölümler `tale.js`, günün turu `ritual.js` dosyasındadır.
 - Geçmiş sekmesindeki **Uygulama gerçekten işe yarıyor mu?** bölümü, uygulamada uzun kaldığın, seans yaptığın ve planladığın günlerdeki görev tamamlama oranını diğer günlerle karşılaştırır. Her iki gruptan en az 5 gün gerekir. Ekran süresi yalnızca o cihazda tutulur, eşitlenmez.
 - Her gün dört **yan görev** çekilir (ikisi kolay, ikisi orta). Altın ve XP kazandırır ama seriye, tam gün bonusuna ve bildirimlere etki etmez. Beğenmediğin görevi günde en fazla üç kez değiştirebilirsin.
@@ -41,20 +41,31 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 
 Kurallar `napoleon-field.js`, olaylar ve nişanlar `napoleon-events.js`, günlük muharebe `napoleon-daily.js`, Uzun Yürüyüş `napoleon-march.js`, yedeklenen kaydın denetimi ve birleştirilmesi `napoleon-save.js` dosyasındadır. Saha kurallarını ve her zorlukta altın madalya alınabildiğini doğrulamak için depo kökünde `node --test napoleon-field.test.js` çalıştır. Yedek birleştirme kuralları için `node --test napoleon-save.test.js` kullan.
 
-## Odak Kampı
+## Odak odası
 
-[Odak](https://fisfisiki-rgb.github.io/gym/quest.html#odak) sekmesinde bugünkü bir ana görevi veya **Serbest odak** seç. 5, 15, 25 ya da 45 dakikalık seans başlatabilirsin. Seçtiğin görevin sayacı, alt görevleri ve tamamlanma kutusu kampta da çalışır. Sürenin bitmesi kendiliğinden görev tamamlamaz. En az 5 dakikalık seansı kaydettiğinde XP ve altın alırsın. Seans sürerken ekran açık kalır, süre dolunca ses çalar.
+[Odak odasında](https://fisfisiki-rgb.github.io/gym/quest.html#odak) bir ana görev seç veya **Serbest odak** ile kendi konunu yaz. 5, 15, 25 ya da 45 dakikayı tek dokunuşla seçebilirsin. **Özel** ile 5–60 dakika arasında istediğin tam dakikayı gir. Kitap ve ders görevlerinin yanındaki **Odaklan** düğmesi de buraya getirir. Ders seçtiğinde sayaç 20 veya 60 dakikaya ayarlanır. Dilersen süreyi değiştirebilirsin.
 
-- **Dikkatim dağılırsa…** bölümüne işine nasıl döneceğini yazabilirsin. İstersen **Günü planla**, **Ertelemeyi aş**, **Hafızanı sına** ve **Günü değerlendir** çalışmalarından birini seçip üç soruyu yanıtla.
+- **Odağı başlat** ile seansa gir. **Sade görünüm** menüleri, notları ve diğer kartları gizler. Düğmeye yeniden dokunarak veya Esc tuşuyla geri dön. Desteklenen cihazlarda çalışma boyunca ekran açık kalır. **Bitiş sesi** isteğe bağlıdır.
+- Napolyon’un çalışma resminin altında her dakika sessizce yeni bir söz görünür. Ayraç simgesi o sözü sabitler. Akışa dönmek için tekrar dokun. Altmış sözün tamamı gösterilince seçki başa döner.
+- **Seans planı** içindeki **Dikkatim dağılırsa…** alanına işine nasıl döneceğini yazabilirsin. İstersen **Günü planla**, **Ertelemeyi aş**, **Hafızanı sına** veya **Günü değerlendir** çalışmalarından birini seç. Kitap ve ders seanslarındaki **Aklında ne kaldı?** bölümü kısa bir hatırlama sorusu içerir.
+- Görevin sayacı, alt görevleri ve tamamlanma kutusu odak odasında da çalışır. Sürenin dolması görevi kendiliğinden tamamlamaz. Kaydettiğin en az 5 dakikalık seanslar günlük ödül sınırına kadar XP ve altın kazandırır.
 - Sayaç sayfayı kapatsan da seçtiğin süreye kadar ilerler. **Duraklat** ile ara verebilir, **Bitir** ile erken kapatabilirsin. Kaydetmeden önce sonraki adımını yazarsan yeni seansa hazırlanırken görürsün. İstersen kaydın ardından 3 dakika mola ver.
 - Sağ üstteki kalemden günlük odak hedefini değiştirebilirsin. İlk hedef 25 dakikadır. Bir güne dokunarak kaydettiğin süreye, ana görev ilerlemene ve seans notlarına bak. Oklarla önceki haftalara git. Seanslar başladıkları oyun gününe yazılır. Gün yerel saatle 04.00'te değişir.
 - Seans notları, taslaklar ve odak hedefi bu tarayıcıda `lifequest.camp.v1` anahtarıyla saklanır. Bulut eşitlemesine ve JSON yedeğine dahil değildir, site verilerini temizlersen silinir. Dakikaların, ödülün ve hikâyedeki yerin ise oyun kaydındadır ve eşitlenir. Bir seansı silmek için grafikten gününü seçip kaydı aç.
 
 ### Tasarımın bilimsel dayanağı
 
-- [642 testi kapsayan planlama meta-analizi](https://doi.org/10.1080/10463283.2024.2334563), belirli bir durumla yapılacak davranışı eşleştiren planların yararını gösteriyor. Kamptaki “Eğer … olursa … yapacağım” sorusu bu yöntemi uygular.
+- [642 testi kapsayan planlama meta-analizi](https://doi.org/10.1080/10463283.2024.2334563), belirli bir durumla yapılacak davranışı eşleştiren planların yararını gösteriyor. Seans planındaki “Eğer … olursa … yapacağım” sorusu bu yöntemi uygular.
 - [138 deneylik ilerleme takibi meta-analizi](https://doi.org/10.1037/bul0000025), ilerlemeyi izlemenin hedefe ulaşmayı desteklediğini bildiriyor. Günlük hedef ve haftalık grafik bu yüzden görev sonuçlarını ve odak süresini birlikte gösterir.
 - [Kısa molalar üzerine meta-analiz](https://doi.org/10.1371/journal.pone.0272460), yorgunlukta küçük bir azalma ve enerjide artış buldu. Genel performans artışı istatistiksel olarak anlamlı değildi. Seans ve mola süreleri uygulamada denemen için seçilmiş seçeneklerdir. Araştırmalar bu sürelerin herkes için en iyi seçim olduğunu ya da daha uzun ekran süresinin tek başına disiplini artırdığını göstermiyor.
+- [Sınıfta hatırlama alıştırmalarını inceleyen derleme](https://doi.org/10.1037/bul0000309), bilgiyi bellekten geri çağırmanın öğrenmeyi desteklediğini gösteriyor. **Hafızanı sına** önce hatırlamayı, sonra notlara dönüp hatayı düzeltmeyi ister.
+- [Telefon bildirimleri ve dikkat üzerine deney](https://doi.org/10.1037/xhp0000100) bir bildirimin telefonu eline almadan da dikkati bölebildiğini gösteriyor. Bu yüzden sözler ses ve bildirim olmadan değişir. Sade görünüm ve ayraç, ekrandaki değişiklikleri sınırlamana yardımcı olur.
+
+### Görseller, sözler ve kaynaklar
+
+Napolyon’a atfedilen sözler Türkçeye kısaltılarak çevrildi. Her sözün kaynağı `study.js` içinde yer alır. Başlıca derlemeler Jules Bertaut’nun [Napoleon in His Own Words](https://archive.org/details/napoleoninhisown00napo) kitabı ve [The Officer’s Manual](https://www.gutenberg.org/ebooks/50750) içindeki askerî özdeyişlerdir. Okul ve sefer kütüphanesi notları [Bourrienne’in anılarından](https://www.gutenberg.org/ebooks/3567) alınmıştır. Çalışma odası görseli bu uygulama için hazırlanmış bir illüstrasyondur.
+
+`assets/` altında görsellerle birlikte DM Sans ve Source Serif yazı tipleri ve OFL lisansları bulunur. Uygulama çevrimiçiyken bu dosyaları sonraki çevrimdışı açılışlar için saklar.
 
 ## Haftalık savaş ve ekipman
 
@@ -100,7 +111,7 @@ Bulut kullanmak istemezsen veya kalıcı bir arşiv almak istersen aynı sekmede
 
 ## Geliştirme
 
-Derleme adımı yok. Depo kökünde bir statik HTTP sunucusu başlat (örneğin `python3 -m http.server 8000`) ve `http://localhost:8000/quest.html` adresini aç. Görevler ve dükkân `quest.js`, hazır görevler ve yan görevler `library.js`, piksel çizimleri `art.js`, görünüm `quest.css` dosyasındadır.
+Derleme adımı yok. Depo kökünde bir statik HTTP sunucusu başlat (örneğin `python3 -m http.server 8000`) ve `http://localhost:8000/quest.html` adresini aç. Görevler ve dükkân `quest.js`, hazır görevler ve yan görevler `library.js`, simgeler ve sahne çizimi `art.js` içindedir. Ortak renkler ve yazı tipleri `type.css`, sayfa düzeni `quest.css`, odak odası `study.css`, `study.js` ve `camp.js` dosyalarındadır. Testleri `node --test *.test.js push/*.test.js` ile çalıştırabilirsin.
 
 ## Telefon bildirimleri
 

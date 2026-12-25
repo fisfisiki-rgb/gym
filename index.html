@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SetTrack">
-<meta name="theme-color" content="#070909">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="color-scheme" content="light">
 <meta name="description" content="Setlerini, tekrarlarını ve RIR değerlerini hızlıca kaydet.">
 <title>SetTrack · Antrenman Günlüğü</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,26 +15,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  color-scheme:dark;
-  --bg:#070909;
-  --bg-soft:#0D100F;
-  --surface:rgba(20,24,23,.94);
-  --surface-solid:#141817;
-  --surface2:#1A201E;
-  --surface3:#222A27;
-  --line:rgba(239,247,241,.09);
-  --line-strong:rgba(200,255,88,.27);
-  --text:#F3F7F3;
-  --muted:#98A39D;
-  --accent:#C8FF58;
-  --accent-ink:#101508;
-  --accent-soft:rgba(200,255,88,.11);
-  --r0:#FF7070;
-  --r1:#FFAE62;
-  --r2:#E7D660;
-  --r3:#79A8FF;
-  --up:#73E6AA;
-  --shadow:0 18px 50px rgba(0,0,0,.32);
+  color-scheme:light;
+  --bg:#fbfaf6;
+  --bg-soft:#fcf8ed;
+  --surface:rgba(255,255,255,.95);
+  --surface-solid:#ffffff;
+  --surface2:#fbf8ed;
+  --surface3:#f5efdf;
+  --line:#e6dfcf;
+  --line-strong:rgba(225,170,30,.27);
+  --text:#2d291f;
+  --muted:#686155;
+  --accent:#805408;
+  --honey:#f5c84e;
+  --accent-ink:#30210c;
+  --accent-soft:#fff6d9;
+  --r0:#a73732;
+  --r1:#8f450c;
+  --r2:#765007;
+  --r3:#27558e;
+  --up:#236848;
+  --shadow:0 18px 50px rgba(72,50,13,.07);
   --num:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
   --sans:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
@@ -46,9 +47,9 @@ body{
   min-height:100vh;
   overflow-x:hidden;
   background:
-    radial-gradient(circle at 10% -8%,rgba(200,255,88,.13),transparent 31rem),
-    radial-gradient(circle at 105% 22%,rgba(80,111,255,.10),transparent 26rem),
-    linear-gradient(180deg,#080A09 0%,var(--bg) 52%);
+    radial-gradient(circle at 10% -8%,rgba(225,170,30,.13),transparent 31rem),
+    radial-gradient(circle at 105% 22%,rgba(255,216,109,.09),transparent 26rem),
+    linear-gradient(180deg,#fffdf7 0%,var(--bg) 52%);
   color:var(--text);
   font-family:var(--sans);
   font-size:16px;
@@ -65,8 +66,8 @@ body::before{
   pointer-events:none;
   opacity:.18;
   background-image:
-    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    linear-gradient(rgba(137,100,28,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(137,100,28,.035) 1px,transparent 1px);
   background-size:34px 34px;
   -webkit-mask-image:linear-gradient(to bottom,black,transparent 68%);
   mask-image:linear-gradient(to bottom,black,transparent 68%);
@@ -84,7 +85,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
   outline:2px solid var(--accent);
   outline-offset:3px;
 }
-::selection{background:var(--accent);color:var(--accent-ink)}
+::selection{background:var(--honey);color:var(--accent-ink)}
 .muted{color:var(--muted);font-size:.8125rem}
 .pad{padding:20px 16px}
 svg{display:block}
@@ -98,11 +99,11 @@ svg{display:block}
   margin:0 auto;
   padding:12px 12px 11px;
   overflow:hidden;
-  background:rgba(8,10,9,.88);
+  background:rgba(255,255,255,.95);
   border:1px solid var(--line);
   border-top:0;
   border-radius:0 0 24px 24px;
-  box-shadow:0 12px 36px rgba(0,0,0,.28);
+  box-shadow:0 12px 36px rgba(72,50,13,.05);
   -webkit-backdrop-filter:blur(22px) saturate(135%);
   backdrop-filter:blur(22px) saturate(135%);
 }
@@ -131,9 +132,9 @@ svg{display:block}
   display:grid;
   place-items:center;
   border-radius:10px 10px 10px 3px;
-  background:var(--accent);
+  background:var(--honey);
   color:var(--accent-ink);
-  box-shadow:0 8px 24px rgba(200,255,88,.18);
+  box-shadow:0 8px 24px rgba(225,170,30,.18);
   font-family:var(--num);
   font-size:1.05rem;
   font-weight:700;
@@ -159,7 +160,7 @@ svg{display:block}
   align-items:center;
   gap:6px;
   padding:5px;
-  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.025));
+  background:linear-gradient(145deg,rgba(137,100,28,.055),rgba(137,100,28,.025));
   border:1px solid var(--line);
   border-radius:17px;
 }
@@ -238,7 +239,7 @@ svg{display:block}
   background:transparent;
   box-shadow:0 0 0 0 transparent;
 }
-.cell .dot.full{background:var(--accent);box-shadow:0 0 10px rgba(200,255,88,.62)}
+.cell .dot.full{background:var(--accent);box-shadow:0 0 10px rgba(225,170,30,.62)}
 .cell.bugun{color:var(--accent)}
 .cell.on{
   background:var(--accent-soft);
@@ -256,7 +257,7 @@ svg{display:block}
   min-height:46px;
   border:1px solid var(--line);
   border-radius:14px;
-  background:rgba(255,255,255,.025);
+  background:rgba(137,100,28,.025);
   transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
 }
 .summaryControl{
@@ -304,9 +305,9 @@ svg{display:block}
 .syncDot{
   width:8px;
   height:8px;
-  border:2px solid rgba(255,255,255,.08);
+  border:2px solid rgba(137,100,28,.08);
   border-radius:50%;
-  background:#4A514D;
+  background:#c4bba9;
 }
 .syncDot.ok{background:var(--up);box-shadow:0 0 10px rgba(115,230,170,.45)}
 .syncDot.busy{background:var(--r2);animation:pulse 1.25s ease-in-out infinite}
@@ -319,11 +320,11 @@ svg{display:block}
   border:1px solid rgba(255,112,112,.22);
   border-radius:13px;
   background:rgba(255,112,112,.09);
-  color:#FFB0B0;
+  color:#962f27;
   font-size:.82rem;
   line-height:1.45;
 }
-.hata{margin:10px 0 0;color:#FFAAAA;font-size:.82rem;line-height:1.45}
+.hata{margin:10px 0 0;color:#962f27;font-size:.82rem;line-height:1.45}
 .iyi{margin:10px 0 0;color:var(--up);font-size:.82rem;line-height:1.45}
 .note{margin:10px 0 0;line-height:1.5}
 
@@ -337,7 +338,7 @@ svg{display:block}
   margin-top:2px;
   padding:52px 20px;
   text-align:center;
-  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  background:linear-gradient(145deg,#fffdf5,#fff);
   border:1px solid var(--line);
   border-radius:24px;
   box-shadow:var(--shadow);
@@ -380,11 +381,11 @@ svg{display:block}
   transition:transform .16s ease,filter .16s ease,background .16s ease,border-color .16s ease;
 }
 .primary{
-  background:linear-gradient(135deg,#D5FF7B,var(--accent));
+  background:linear-gradient(135deg,#ffde79,var(--honey));
   color:var(--accent-ink);
-  box-shadow:0 10px 28px rgba(200,255,88,.13);
+  box-shadow:0 10px 28px rgba(225,170,30,.13);
 }
-.ghost{border:1px solid var(--line);background:rgba(255,255,255,.018);color:var(--text)}
+.ghost{border:1px solid var(--line);background:rgba(137,100,28,.018);color:var(--text)}
 .primary:active,.ghost:active{transform:scale(.98)}
 .primary:disabled,.ghost:disabled{opacity:.38;cursor:not-allowed}
 .ghost.danger{border-color:rgba(255,112,112,.3);color:var(--r0)}
@@ -395,11 +396,11 @@ svg{display:block}
   margin-bottom:12px;
   padding:16px 14px 12px;
   background:
-    linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)),
+    linear-gradient(155deg,#fff8e5,transparent 45%),
     var(--surface-solid);
   border:1px solid var(--line);
   border-radius:22px;
-  box-shadow:0 14px 36px rgba(0,0,0,.22);
+  box-shadow:0 14px 36px rgba(72,50,13,.05);
 }
 .ex::before{
   content:"";
@@ -408,7 +409,7 @@ svg{display:block}
   left:22px;
   right:22px;
   height:1px;
-  background:linear-gradient(90deg,transparent,rgba(200,255,88,.65),transparent);
+  background:linear-gradient(90deg,transparent,rgba(225,170,30,.65),transparent);
 }
 .exHead{display:flex;align-items:center;gap:9px}
 .exName{
@@ -460,8 +461,8 @@ svg{display:block}
   flex-wrap:wrap;
   align-items:center;
   gap:6px;
-  background:rgba(255,255,255,.025);
-  border:1px solid rgba(255,255,255,.045);
+  background:rgba(137,100,28,.025);
+  border:1px solid rgba(137,100,28,.045);
   border-radius:11px;
   color:var(--muted);
   font-family:var(--num);
@@ -494,7 +495,7 @@ svg{display:block}
   padding:10px 11px;
   display:block;
   text-align:left;
-  background:rgba(255,255,255,.035);
+  background:rgba(137,100,28,.035);
   border:1px solid transparent;
   border-radius:14px;
   transition:background .16s ease,border-color .16s ease,transform .16s ease;
@@ -565,7 +566,7 @@ svg{display:block}
   font-size:.85rem;
   font-weight:700;
 }
-.addSet:active{background:rgba(200,255,88,.17)}
+.addSet:active{background:rgba(225,170,30,.17)}
 .addEx{
   width:100%;
   min-height:58px;
@@ -574,9 +575,9 @@ svg{display:block}
   align-items:center;
   justify-content:center;
   gap:7px;
-  border:1px dashed rgba(200,255,88,.34);
+  border:1px dashed rgba(225,170,30,.34);
   border-radius:18px;
-  background:rgba(200,255,88,.035);
+  background:rgba(225,170,30,.035);
   color:var(--accent);
   font-size:.91rem;
   font-weight:700;
@@ -586,7 +587,7 @@ svg{display:block}
 
 /* Özet kartları: ayrıntılar yalnızca kart açıldığında görünür. */
 .ex{padding:0}
-.ex.open{border-color:rgba(200,255,88,.18)}
+.ex.open{border-color:rgba(225,170,30,.18)}
 .exSummary{
   width:100%;
   min-height:72px;
@@ -637,7 +638,7 @@ svg{display:block}
   align-items:center;
   justify-content:center;
   gap:7px;
-  background:rgba(255,255,255,.03);
+  background:rgba(137,100,28,.03);
   border:1px solid var(--line);
   border-radius:11px;
   color:var(--muted);
@@ -655,9 +656,9 @@ svg{display:block}
   background:rgba(255,112,112,.08);
   border-radius:11px;
 }
-.deleteConfirm span{flex:1;color:#FFB0B0;font-size:.78rem}
+.deleteConfirm span{flex:1;color:#962f27;font-size:.78rem}
 .deleteConfirm button{min-height:32px;padding:5px 9px;border-radius:8px;font-size:.78rem}
-.deleteConfirm .yes{background:var(--r0);color:#160707;font-weight:800}
+.deleteConfirm .yes{background:var(--r0);color:#ffffff;font-weight:800}
 .deleteConfirm .no{color:var(--muted)}
 
 .focusChoices{display:grid;gap:8px}
@@ -670,7 +671,7 @@ svg{display:block}
   justify-content:space-between;
   border:1px solid var(--line);
   border-radius:14px;
-  background:rgba(255,255,255,.03);
+  background:rgba(137,100,28,.03);
   color:var(--text);
   font-size:.94rem;
   font-weight:700;
@@ -703,7 +704,7 @@ svg{display:block}
   padding:10px 6px;
   border:1px solid var(--line);
   border-radius:13px;
-  background:rgba(255,255,255,.03);
+  background:rgba(137,100,28,.03);
   color:var(--text);
   font-size:.9rem;
   font-weight:700;
@@ -713,23 +714,23 @@ svg{display:block}
 
 .chartPanel{
   padding:15px 13px 13px;
-  background:rgba(255,255,255,.025);
+  background:rgba(137,100,28,.025);
   border:1px solid var(--line);
   border-radius:18px;
 }
 .chartHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .chartHead strong{font-size:.88rem}
 .chartLegend{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.75rem}
-.chartLegendDot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px rgba(200,255,88,.42)}
+.chartLegendDot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px rgba(225,170,30,.42)}
 .chartSvg{width:100%;height:auto;display:block;overflow:visible}
-.chartGrid{stroke:rgba(255,255,255,.075);stroke-width:1}
+.chartGrid{stroke:rgba(137,100,28,.075);stroke-width:1}
 .chartArea{fill:url(#volumeFill)}
 .chartLine{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.chartDot{fill:#121615;stroke:var(--accent);stroke-width:2.5}
+.chartDot{fill:#ffffff;stroke:var(--accent);stroke-width:2.5}
 .chartDot.last{fill:var(--accent)}
 .chartLabel{fill:var(--muted);font-family:var(--sans);font-size:12px}
 .chartStats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.chartStat{padding:11px 12px;background:rgba(255,255,255,.035);border-radius:12px}
+.chartStat{padding:11px 12px;background:rgba(137,100,28,.035);border-radius:12px}
 .chartStat small{display:block;color:var(--muted);font-size:.72rem}
 .chartStat strong{display:block;margin-top:4px;font-family:var(--num);font-size:1.08rem}
 .chartEmpty{padding:42px 18px;text-align:center;color:var(--muted);line-height:1.5}
@@ -742,7 +743,7 @@ svg{display:block}
   align-items:flex-end;
   justify-content:center;
   padding-top:20px;
-  background:rgba(1,3,2,.76);
+  background:rgba(50,33,5,.38);
   -webkit-backdrop-filter:blur(8px);
   backdrop-filter:blur(8px);
 }
@@ -754,12 +755,12 @@ svg{display:block}
   overscroll-behavior:contain;
   padding:27px 15px calc(22px + env(safe-area-inset-bottom));
   background:
-    linear-gradient(160deg,rgba(255,255,255,.055),transparent 26%),
-    #121615;
+    linear-gradient(160deg,rgba(137,100,28,.055),transparent 26%),
+    #ffffff;
   border:1px solid var(--line);
   border-bottom:0;
   border-radius:28px 28px 0 0;
-  box-shadow:0 -24px 70px rgba(0,0,0,.48);
+  box-shadow:0 -24px 70px rgba(72,50,13,.15);
   animation:rise .22s cubic-bezier(.2,.75,.25,1);
 }
 .sheet::before{
@@ -770,7 +771,7 @@ svg{display:block}
   width:44px;
   height:4px;
   border-radius:999px;
-  background:rgba(255,255,255,.16);
+  background:rgba(137,100,28,.16);
   transform:translateX(-50%);
 }
 @keyframes rise{from{transform:translateY(22px);opacity:.55}to{transform:none;opacity:1}}
@@ -796,7 +797,7 @@ svg{display:block}
   padding:14px;
   display:block;
   text-align:left;
-  background:rgba(255,255,255,.035);
+  background:rgba(137,100,28,.035);
   border:1px solid var(--line);
   border-radius:15px;
   color:var(--muted);
@@ -832,7 +833,7 @@ svg{display:block}
   display:flex;
   padding:2px;
   overflow:hidden;
-  background:rgba(255,255,255,.025);
+  background:rgba(137,100,28,.025);
   border:1px solid var(--line);
   border-radius:10px;
 }
@@ -844,7 +845,7 @@ svg{display:block}
   font-size:.75rem;
   font-weight:700;
 }
-.unit button.on{background:var(--accent);color:var(--accent-ink)}
+.unit button.on{background:var(--honey);color:var(--accent-ink)}
 .stepper{display:grid;grid-template-columns:58px minmax(0,1fr) 58px;gap:7px}
 .stepper button{
   min-height:58px;
@@ -889,7 +890,7 @@ svg{display:block}
 .rirChip.r2.on{border-color:var(--r2);background:rgba(231,214,96,.14);color:var(--r2)}
 .rirChip.r3.on{border-color:var(--r3);background:rgba(121,168,255,.15);color:var(--r3)}
 .rirChip.half{font-size:1.1rem}
-.rirChip.half.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.rirChip.half.on{border-color:var(--accent);background:var(--honey);color:var(--accent-ink)}
 .sheetBtns{display:flex;flex-direction:column;gap:9px;margin-top:22px}
 
 .inp{
@@ -903,7 +904,7 @@ svg{display:block}
   color:var(--text);
   font-size:1rem;
 }
-.inp::placeholder{color:#758078}
+.inp::placeholder{color:#766c59}
 .picker{margin-top:6px}
 .group{margin-bottom:17px}
 .groupName{
@@ -922,7 +923,7 @@ svg{display:block}
   padding:11px 13px;
   display:block;
   text-align:left;
-  background:rgba(255,255,255,.035);
+  background:rgba(137,100,28,.035);
   border:1px solid var(--line);
   border-radius:13px;
   font-size:.91rem;
@@ -970,11 +971,11 @@ svg{display:block}
 
 @media (hover:hover){
   .arrow:hover,.iconBtn:hover{background:var(--surface3);color:var(--text)}
-  .chip:hover{border-color:rgba(255,255,255,.18);color:var(--text)}
-  .setRow:hover{background:rgba(255,255,255,.06);border-color:var(--line)}
+  .chip:hover{border-color:rgba(137,100,28,.18);color:var(--text)}
+  .setRow:hover{background:rgba(137,100,28,.06);border-color:var(--line)}
   .primary:hover{filter:brightness(1.05)}
   .ghost:hover,.addEx:hover{border-color:var(--line-strong);background:var(--accent-soft)}
-  .menuItem:hover,.pick:hover{border-color:var(--line-strong);background:rgba(255,255,255,.055)}
+  .menuItem:hover,.pick:hover{border-color:var(--line-strong);background:rgba(137,100,28,.055)}
 }
 @media (min-width:760px){
   body{padding-bottom:36px}
@@ -1542,7 +1543,7 @@ function volumeChart(data,ad){
   }).join("");
   var dots=pts.map(function(p,i){return '<circle class="chartDot'+(i===last?' last':'')+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4"><title>'+hacimYazi(p.hacim)+'</title></circle>'}).join("");
   return '<svg class="chartSvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Son '+data.length+' '+esc(ad||"")+' antrenmanının hacim grafiği">'
-    +'<title>Antrenman hacmi gelişimi</title><defs><linearGradient id="volumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8FF58" stop-opacity=".24"/><stop offset="1" stop-color="#C8FF58" stop-opacity="0"/></linearGradient></defs>'
+    +'<title>Antrenman hacmi gelişimi</title><defs><linearGradient id="volumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3ad2b" stop-opacity=".24"/><stop offset="1" stop-color="#e3ad2b" stop-opacity="0"/></linearGradient></defs>'
     +grid+'<text class="chartLabel" x="0" y="'+(T+4)+'">'+hacimYazi(max)+'</text><text class="chartLabel" x="25" y="'+(base+4)+'" text-anchor="end">0</text>'
     +'<path class="chartArea" d="'+area+'"/><path class="chartLine" d="'+path+'"/>'+dots+xLabels+'</svg>';
 }

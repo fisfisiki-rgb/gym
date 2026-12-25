@@ -517,7 +517,9 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
   row.querySelector('strong').textContent = task.name;
   const noteEl = row.querySelector('.taskNote');
   noteEl.hidden = !task.note;
-  noteEl.textContent = task.note || '';
+  // The score is already on the badge. Shorten only the original study hints.
+  const studyHint = studyQuests.find(q=>q.id===task.lib && task.note===q.note);
+  noteEl.textContent = studyHint ? (studyHint.id==='study20' ? '1 saatlik ders de sayılır.' : '20 dakikalık dersi de karşılar.') : task.note || '';
   row.querySelector('time').textContent = task.time || 'Gün içinde';
   const skill = skills[state.earnedSkills[day]?.[task.id] ?? task.skill];
   row.style.setProperty('--skill-c', skill[2]);
@@ -591,7 +593,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
   }
 
   taskExtras(row,task,earned,off);
-  if (!off && prefix==='task-') markPick(row,task,earned);
+  if (!off && prefix==='task-') markPick(row,task,doneState);
   const coinCanvas = row.querySelector('.reward canvas');
   if (covered) {
     row.querySelector('b').textContent = 'Dahil';
@@ -611,8 +613,8 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
     row.querySelector('b').textContent = '+' + showGold;
     row.querySelector('.xpTag').textContent = showXp + ' XP';
   }
-  pixelArt.icon(row.querySelector('label canvas'), task.icon);
-  pixelArt.icon(coinCanvas, 'coin');
+  QuestArt.icon(row.querySelector('label canvas'), task.icon);
+  QuestArt.icon(coinCanvas, 'coin');
   const checkbox = row.querySelector('input');
   checkbox.checked = doneState;
   checkbox.disabled = covered;
@@ -726,7 +728,7 @@ function renderDayDetail(key) {
       line.className = 'detailRow';
       const icon = document.createElement('canvas');
       icon.setAttribute('aria-hidden','true');
-      pixelArt.icon(icon, info?.icon && symbols[info.icon] ? info.icon : 'star');
+      QuestArt.icon(icon, info?.icon && symbols[info.icon] ? info.icon : 'star');
       const name = document.createElement('span');
       name.textContent = info?.name || 'Silinen görev';
       const skillSpan = document.createElement('small');
@@ -829,7 +831,7 @@ function renderHistory(totalXP) {
     item.className = 'rateRow';
     const icon = document.createElement('canvas');
     icon.setAttribute('aria-hidden','true');
-    pixelArt.icon(icon, task.icon);
+    QuestArt.icon(icon, task.icon);
     const body = document.createElement('div');
     const head = document.createElement('div');
     head.className = 'rateHead';
@@ -912,7 +914,7 @@ function render() {
   const nextTask = tasks.find(t=>!isTaskSatisfied(t) && t.time && clockOrder(t.time) >= nowOrder);
   const visible = picksFirst(filterTasks(tasks, awards));
   const bucketDefs = [
-    ['picks', 'Öncelikler', '#ffda76'],
+    ['picks', 'Öncelikler', '#855b0b'],
     ...Object.entries(skills).map(([k, [name, , color]]) => [k, name, color])
   ];
   const categoryOrder = Object.fromEntries(Object.keys(skills).map((k, i) => [k, i]));
@@ -1029,7 +1031,7 @@ for (const [value,name] of Object.entries(symbols)) {
   radio.value = value;
   radio.setAttribute('aria-label',name);
   const canvas = document.createElement('canvas');
-  pixelArt.icon(canvas,value);
+  QuestArt.icon(canvas,value);
   label.append(radio,canvas);
   $('symbols').append(label);
 }
@@ -1394,8 +1396,8 @@ function renderShop() {
     row.className = 'item cosmeticItem';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');
-    if (kind==='armor') pixelArt.portrait(canvas,tierOf(item));
-    else pixelArt.preview(canvas,item.id);
+    if (kind==='armor') QuestArt.portrait(canvas,tierOf(item));
+    else QuestArt.preview(canvas,item.id);
     canvas.className = kind;
     const label = document.createElement('span');
     label.textContent = item.name + ' (' + kinds[kind] + ')';

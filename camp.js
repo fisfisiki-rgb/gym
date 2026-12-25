@@ -30,7 +30,10 @@
   function loadCamp() {
     try {
       const data = JSON.parse(localStorage.getItem(key));
-      if (Array.isArray(data?.entries)) return data;
+      if (Array.isArray(data?.entries)) {
+        if (!Study.minutes(data.minutes)) data.minutes=15;
+        return data;
+      }
     } catch {}
     return {goal:25, minutes:15, entries:[], active:null};
   }
@@ -43,11 +46,45 @@
     }
   }
   // Use wall time rather than counting ticks. Sleeping tabs do not lose time.
-  function elapsed(s,now=Date.now()) {
-    return Math.min(s.limit,s.spent+(s.since==null ? 0 : Math.max(0,now-s.since)));
+  const {elapsed,minute}=Study;
+  const originalTitle=document.title;
+  let epoch=data.active?.quoteEpoch;
+  let quoteTimer, pinned=false;
+  function showQuote() {
+    clearTimeout(quoteTimer);
+    if ($('camp').hidden || document.hidden || pinned) return;
+    epoch ??= Date.now();
+    const {text,source,delay}=Study.quote(epoch);
+    const quotation='“'+text+'”';
+    const line=$('studyQuote');
+    if (line.textContent!==quotation) {
+      if (line.textContent && !reduce.matches) line.animate?.([{opacity:.45},{opacity:1}],{duration:500});
+      line.textContent=quotation;
+      line.title=source.replace(/^B /,'Napoleon in His Own Words · ').replace(/^M /,'Maxims of War · ');
+    }
+    quoteTimer=setTimeout(showQuote,delay);
   }
-  function clock(ms) {
-    const seconds=Math.ceil(ms/1000);
+  $('pinQuote').onclick=()=>{
+    pinned=!pinned;
+    $('pinQuote').setAttribute('aria-pressed',String(pinned));
+    $('pinQuote').title=pinned?'Söz akışını sürdür':'Sözü sabitle';
+    $('pinQuote').setAttribute('aria-label',$('pinQuote').title);
+    showQuote();
+  };
+  function quiet(value) {
+    document.body.classList.toggle('reading',value);
+    $('campQuiet').setAttribute('aria-pressed',String(value));
+    $('campQuiet').querySelector('span').textContent=value?'Normal görünüme dön':'Sade görünüm';
+  }
+  $('campQuiet').onclick=()=>{
+    quiet(!document.body.classList.contains('reading'));
+    window.scrollTo(0,0);
+  };
+  window.addEventListener('keydown',e=>{
+    if (e.key==='Escape' && document.body.classList.contains('reading')) quiet(false);
+  });
+  function clock(ms,completed=false) {
+    const seconds=completed?Math.floor(ms/1000):Math.ceil(ms/1000);
     return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
   const duration = seconds => seconds && seconds<60 ? seconds+' sn' : Math.floor(seconds/60)+' dk';
@@ -63,13 +100,15 @@
       s.spent=limit;
       s.since=null;
       s.finished=true;
-      persist();
-      renderCamp();
+      commit();
       ring(s.rest);
       return;
     }
-    const time=clock(s?.finished && !s.rest ? spent : limit-spent);
-    $('campTime').textContent=time;
+    const time=clock(s?.finished && !s.rest ? spent : limit-spent, s?.finished);
+    if ($('campTime').textContent!==time) $('campTime').textContent=time;
+    const title=s ? (s.finished?(s.rest?'Mola bitti':'Seans bitti'):time+(s.rest?' · Mola':' · Odak'))+' · LifeQuest' : originalTitle;
+    if (document.title!==title) document.title=title;
+    $('campNav').classList.toggle('ongoing',!!s);
     $('campProgress').value=spent/limit;
     $('campLinkTime').textContent=!s ? (total(day) ? duration(total(day))+' bugün' : '5 dakika yeter') :
       s.finished ? (s.rest?'Mola bitti':'Kaydet') : s.since==null ? 'Duraklatıldı' : (s.rest?'Mola ':'')+time;
@@ -79,15 +118,19 @@
     if ($('campPhase').textContent!==phase) $('campPhase').textContent=phase;
   }
   // Keep the screen on while a session runs, so the phone can lie on the desk.
-  let lock=null;
+  let lock=null, acquiring=false;
   async function keepAwake() {
     const running=data.active?.since!=null && !data.active.rest;
     if (!running) {lock?.release().catch(()=>{});lock=null;return;}
-    if (lock || document.hidden) return;
+    if (lock || acquiring || document.hidden || !navigator.wakeLock) return;
+    acquiring=true;
     try {
-      lock=await navigator.wakeLock.request('screen');
-      lock.addEventListener('release',()=>{lock=null;});
-    } catch {lock=null;}
+      const current=await navigator.wakeLock.request('screen');
+      if (data.active?.since==null || data.active.rest) return current.release().catch(()=>{});
+      lock=current;
+      current.addEventListener('release',()=>{if(lock===current) lock=null;});
+    } catch { /* The timer also works without a wake lock. */ }
+    finally {acquiring=false;}
   }
   function ring(rest) {
     if (prefs.focusSound!==false && audioCtx) [659,784,1047].forEach((hz,i)=>{
@@ -109,25 +152,53 @@
     $('campCarry').hidden=!carry;
     $('campCarry').querySelector('p').textContent=carry || '';
     const select=$('campTask'), previous=select.value;
-    const tasks=todayTasks().filter(t=>!state.days[day]?.[t.id]);
+    const tasks=picksFirst(todayTasks().filter(t=>!isTaskSatisfied(t)));
     // Suggest a task suited to a work session, while keeping free focus available.
-    const suggested=tasks.find(t=>t.required) || tasks.find(t=>t.skill==='focus' && t.effort!=='easy') ||
-      tasks.find(t=>t.skill==='mind');
+    const suggested=tasks.find(t=>todayPicks().some(p=>p.id===t.id)) || tasks.find(t=>t.required) ||
+      tasks.find(t=>t.id==='book') || tasks.find(isStudy20Task) ||
+      tasks.find(t=>t.skill==='mind' || t.skill==='focus' && t.icon==='bolt');
     select.replaceChildren(new Option('Serbest odak',''),...tasks.map(t=>new Option(t.name,t.id)));
     if (select.dataset.date===day && (!previous || tasks.some(t=>t.id===previous))) select.value=previous;
-    else select.value=suggested?.id || '';
+    else {
+      select.value=suggested?.id || '';
+      if (isStudy20Task(suggested)) data.minutes=20;
+      if (isStudy60Task(suggested)) data.minutes=60;
+    }
     select.dataset.date=day;
-    for (const btn of $('campLengths').children) btn.setAttribute('aria-pressed',Number(btn.dataset.min)===data.minutes);
+    showFree();
+    const custom=![5,15,25,45].includes(data.minutes);
+    for (const btn of $('campLengths').children)
+      btn.setAttribute('aria-pressed',btn.dataset.min?Number(btn.dataset.min)===data.minutes:custom);
+    $('customLength').textContent=custom?data.minutes+' dk':'Özel';
+    $('campOptions').querySelector('span').textContent=guides[selectedGuide]?.name || ($('campIf').value.trim()?'Plan hazır':'Seans planı');
     for (const btn of $('campGuides').children) btn.setAttribute('aria-pressed',btn.dataset.guide===selectedGuide);
     $('campPrompt').textContent=guides[selectedGuide]?.questions[0] || '';
     $('campPrompt').hidden=!selectedGuide;
   }
   let manualSelection=false;
-  $('campTask').onchange=()=>{manualSelection=true;};
+  function showFree() {
+    $('freeTask').hidden=!!$('campTask').value || !!selectedGuide;
+  }
+  function selectTask(task) {
+    manualSelection=true;
+    showFree();
+    if (isStudy20Task(task)) chooseTime(20);
+    if (isStudy60Task(task)) chooseTime(60);
+  }
+  $('campTask').onchange=()=>selectTask(todayTasks().find(t=>t.id===$('campTask').value));
+  function options(open) {
+    $('campExtras').hidden=!open;
+    $('campOptions').setAttribute('aria-expanded',String(open));
+  }
+  $('campOptions').onclick=()=>{
+    options($('campExtras').hidden);
+    if (!$('campExtras').hidden) $('campExtras').scrollIntoView({block:'nearest'});
+    else setup();
+  };
   for (const [id,guide] of Object.entries(guides)) {
     const button=node('button'), icon=node('canvas');
     button.dataset.guide=id;
-    pixelArt.icon(icon,guide.icon);
+    QuestArt.icon(icon,guide.icon);
     icon.setAttribute('aria-hidden','true');
     button.append(icon,guide.name);
     button.onclick=()=>{
@@ -137,25 +208,39 @@
     };
     $('campGuides').append(button);
   }
-  for (const btn of $('campLengths').children) btn.onclick=()=>{
-    data.minutes=Number(btn.dataset.min);
+  function chooseTime(minutes) {
+    if (data.active || !Study.minutes(minutes)) return;
+    data.minutes=minutes;
+    persist();
     setup();
     updateClock();
+  }
+  for (const btn of $('campLengths').querySelectorAll('[data-min]')) btn.onclick=()=>chooseTime(Number(btn.dataset.min));
+  $('customLength').onclick=()=>{
+    $('lengthInput').value=data.minutes;
+    $('lengthDialog').showModal();
+    $('lengthInput').select();
+  };
+  $('lengthForm').onsubmit=e=>{
+    e.preventDefault();
+    chooseTime($('lengthInput').valueAsNumber);
+    $('lengthDialog').close();
   };
   $('campStart').onclick=()=>{
     if (data.active) return;
     refreshDay();
     const task=todayTasks().find(t=>t.id===$('campTask').value);
-    data.active={...session(data.minutes*60000),task:task?.id,guide:selectedGuide,
-      name:task?.name || guides[selectedGuide]?.name || 'Serbest odak',
+    data.active={...session(data.minutes*minute),quoteEpoch:epoch,task:task?.id,guide:selectedGuide,reading:task?.icon==='book',
+      name:task?.name || guides[selectedGuide]?.name || $('freeTask').value.trim() || 'Serbest odak',
       plan:$('campIf').value.trim(),answers:['','',''],step:0,next:''};
     $('campIf').value='';
-    $('campPlan').open=false;
+    $('freeTask').value='';
+    options(false);
     selectedGuide='';
     // Sound is only allowed after a tap, so prepare it now.
     if (prefs.focusSound!==false && window.AudioContext) try {audioCtx ||= new AudioContext();audioCtx.resume().catch(()=>{});} catch {}
     commit();
-    $('camp').scrollIntoView();
+    window.scrollTo(0,0);
   };
   // Task rows and the story start here, with the task already chosen.
   window.openCamp=taskId=>{
@@ -163,7 +248,7 @@
     if (task) {
       $('campTask').replaceChildren(new Option(task.name,task.id));
       $('campTask').dataset.date=day;
-      manualSelection=true;
+      selectTask(task);
     }
     location.hash='#odak';
     scrollTo(0,0);
@@ -196,6 +281,16 @@
   $('campFinish').onclick=finish;
   function renderWork(s) {
     $('campControls').hidden=s.finished;
+    $('workingOn').textContent=s.name;
+    const notes=$('campNotes');
+    if (notes.dataset.for!==s.id) {
+      notes.dataset.for=s.id;
+      notes.open=!!s.guide || s.answers.some(a=>a.trim());
+    }
+    if (s.finished) {
+      const seconds=Math.floor(s.spent/1000);
+      $('campResult').textContent=s.name+' · '+(seconds>=FOCUS_MIN*60?'Seansın kayda hazır.':'5 dakikadan kısa seanslar ödülsüz kaydedilir.');
+    }
     $('campPause').textContent=s.since==null?'Devam et':'Duraklat';
     const task=s.date===day && todayTasks().find(t=>t.id===s.task);
     const linked=$('campLinked');
@@ -208,16 +303,18 @@
     $('campIntention').hidden=!s.plan;
     $('campIntention').textContent='Dikkatim dağılırsa… '+s.plan;
     $('campReview').hidden=!s.finished;
-    $('campNextAction').value=s.next;
-    $('campSave').textContent='Seansı kaydet · '+clock(s.spent);
+    if ($('campNextAction').value!==s.next) $('campNextAction').value=s.next;
+    $('campSave').textContent='Seansı kaydet · '+clock(s.spent,true);
     showQuestion(s);
   }
   function showQuestion(s) {
     const guide=guides[s.guide];
-    $('campGuideTitle').textContent=guide?.name || 'Odak notları';
+    $('campGuideTitle').textContent=guide?.name || (s.reading?'Aklında ne kaldı?':'Odak notları');
     $('campStep').textContent=guide ? (s.step+1)+' / '+guide.questions.length : '';
-    $('campQuestion').textContent=guide?.questions[s.step] || 'Neyi denedin, ne ilerledi?';
-    $('campAnswer').value=s.answers[s.step];
+    $('campQuestion').textContent=guide?.questions[s.step] || (s.reading
+      ? 'Kitabını veya notlarını kapat. Aklında kalan ana fikri bir cümleyle yaz.'
+      : 'Neyi denedin, ne ilerledi?');
+    if ($('campAnswer').value!==s.answers[s.step]) $('campAnswer').value=s.answers[s.step];
     $('campSteps').hidden=!guide;
     $('campBack').disabled=!s.step;
     $('campNext').hidden=s.step===2 && s.finished;
@@ -245,15 +342,15 @@
   function record(rest) {
     const s=data.active;
     if (!s?.finished || s.rest) return;
-    const seconds=Math.ceil(s.spent/1000);
+    const seconds=Math.floor(s.spent/1000);
     data.entries.unshift({id:s.id,date:s.date,seconds,name:s.name,guide:s.guide,plan:s.plan,answers:s.answers,next:s.next});
     rangeEnd=day;
     selectedDate=s.date;
-    data.active=rest?{...session(180000),rest:true}:null;
+    data.active=rest?{...session(3*minute),quoteEpoch:epoch,rest:true}:null;
     commit();
     creditFocus(s,seconds);
-    if (rest) $('camp').scrollIntoView();
-    else $('campTale').scrollIntoView({block:'center'});
+    if (!rest) $('campHistory').open=true;
+    window.scrollTo(0,0);
   }
   $('campSave').onclick=()=>record(false);
   $('campBreak').onclick=()=>record(true);
@@ -325,126 +422,49 @@
     const s=data.active, today=total(day);
     $('campTotal').textContent='Bugün '+Math.floor(today/60)+' / '+data.goal+' dk'+(today>=data.goal*60?' ✓':'');
     $('campGoalEdit').setAttribute('aria-label',$('campTotal').textContent+' · Odak hedefini değiştir');
+    $('goalArc').setAttribute('stroke-dasharray',Math.min(100,today*100/(data.goal*60))+' 100');
+    if ($('camp').hidden || !s || s.rest || s.finished) quiet(false);
+    showQuote();
     if ($('camp').hidden) return updateClock();
     $('campSetup').hidden=!!s;
-    $('campExercises').hidden=!!s;
+    $('camp').dataset.mode=!s?'ready':s.rest?'rest':s.finished?'review':'work';
+    $('campReview').hidden=!s?.finished || !!s.rest;
+    $('studyFact').hidden=!!s;
+    if (!s) {
+      const completed=data.entries.filter(e=>e.seconds>=FOCUS_MIN*60).length;
+      $('studyHabit').textContent=Study.facts[completed%Study.facts.length];
+    }
+    $('campHistory').hidden=!!s;
+    $('campTale').hidden=!!s;
     $('campWork').hidden=!s || s.rest;
     $('campRest').hidden=!s?.rest;
     $('campControls').hidden=true;
-    $('camp').classList.toggle('resting',!!s?.rest);
+
     if (!s) setup();
     else if (s.rest) {
       $('restTip').textContent=s.finished?'Hazır olduğunda yeni bir seans seçebilirsin.':'Gözlerini ekrandan ayır. Omuzlarını gevşet veya kısa bir yürüyüş yap.';
-      $('restEnd').textContent=s.finished?'Kampa dön':'Molayı bitir';
+      $('restEnd').textContent=s.finished?'Yeni seans':'Molayı bitir';
     } else renderWork(s);
     renderHistoryPanel();
     updateClock();
-    drawCamp();
   }
   window.addEventListener('storage',e=>{
-    if (e.key===key || e.key===null) {data=loadCamp();renderCamp();}
+    if (e.key===key || e.key===null) {data=loadCamp();epoch=data.active?.quoteEpoch || epoch;keepAwake();renderCamp();}
   });
   window.addEventListener('questrender',renderCamp);
-  window.addEventListener('hashchange',()=>{if (!$('camp').hidden) renderCamp();});
-  document.addEventListener('visibilitychange',()=>{if (!document.hidden) {updateClock();keepAwake();}});
+  window.addEventListener('hashchange',renderCamp);
+  document.addEventListener('visibilitychange',()=>{
+    showQuote();
+    if (!document.hidden) {updateClock();keepAwake();}
+  });
+  window.addEventListener('pageshow',e=>{
+    if (!e.persisted) return;
+    data=loadCamp();
+    epoch=data.active?.quoteEpoch || epoch;
+    renderCamp();
+    keepAwake();
+  });
   setInterval(()=>{if (data.active?.since!=null) updateClock();},500);
-
-  // Pixel campsite. Cache the terrain and repaint only the moving elements.
-  const stage=$('campArt'), ctx=stage.getContext('2d');
-  const landscape=node('canvas');
-  landscape.width=stage.width;
-  landscape.height=stage.height;
-  const bg=landscape.getContext('2d');
-  function paintSky() {
-    const sky=bg.createLinearGradient(0,0,0,100);
-    ['#10132f','#252454','#634783','#fa947b'].forEach((c,i)=>sky.addColorStop(i/3,c));
-    bg.fillStyle=sky;
-    bg.fillRect(0,0,240,122);
-    let seed=87;
-    const rnd=n=>Math.floor(n*(seed=seed*16807%2147483647)/2147483647);
-    for(let i=0;i<110;i++){
-      const x=rnd(240),y=rnd(65);
-      if (x>66 && x<174 && y<50) continue;
-      bg.fillStyle=i%3?'#dddfff9c':'#fff4c7';
-      bg.fillRect(x,y,1,1);
-      if(i%15===0){bg.fillRect(x-1,y,3,1);bg.fillRect(x,y-1,1,3);}
-    }
-    bg.fillStyle='#ffebba';
-    for(let i=-8;i<=8;i++){
-      const width=Math.round(Math.sqrt(66-i*i));
-      bg.fillRect(198-width,23+i,2*width+1,1);
-    }
-    for(let layer=0;layer<3;layer++){
-      bg.fillStyle=['#795183','#443369','#252550'][layer];
-      for(let x=0;x<240;x++){
-        const y=Math.round(50+layer*11+8*Math.sin(x/18+2*layer)+6*Math.sin(x/8+layer)+rnd(3));
-        bg.fillRect(x,y,1,122-y);
-      }
-    }
-    bg.fillStyle='#8b6899';bg.fillRect(25,77,190,20);
-    for(let i=0;i<95;i++){
-      bg.fillStyle=i%4?'#5b5083':'#f3a795';
-      bg.fillRect(rnd(190)+25,77+rnd(18),rnd(10)+2,1);
-    }
-    function tree(x,base,h,color) {
-      bg.fillStyle=color;
-      bg.fillRect(x-1,base-h,2,h);
-      for(let n=1;n<h-4;n++){
-        const w=Math.floor((n+3)*.21*(n%8<2 ? .65 : 1));
-        bg.fillRect(x-w,base-h+n,2*w+1,1);
-      }
-    }
-    for (let x=0;x<240;x+=4) {
-      if (x<79 || x>162) tree(x,90,8+rnd(27),'#252346');
-    }
-    bg.fillStyle='#171932';bg.fillRect(0,92,240,30);
-    for(const [x,h] of [[8,88],[27,62],[41,51],[191,43],[213,65],[234,94]]) tree(x,98,h,'#14162d');
-    for(let i=0;i<125;i++){
-      bg.fillStyle=i%2?'#352846':'#292345';
-      bg.fillRect(rnd(240),93+rnd(29),2+rnd(8),1);
-    }
-    // Canvas tent, with a lit opening facing the fire.
-    for (let y=0;y<26;y++){
-      const w=Math.floor(y*.69);
-      bg.fillStyle='#633555';bg.fillRect(58-w,76+y,27+2*w,1);
-      bg.fillStyle='#b44e50';bg.fillRect(58-w,76+y,26,1);
-      bg.fillStyle='#f28550';bg.fillRect(82-w,76+y,2*w+1,1);
-      bg.fillStyle='#ffcd78';bg.fillRect(82-w,76+y,2,1);
-      if (y>6) {
-        const d=Math.floor((y-6)*.42);
-        bg.fillStyle='#522842';bg.fillRect(82-d,76+y,d*2+1,1);
-      }
-    }
-    bg.fillStyle='#ffba65';bg.fillRect(57,75,27,2);
-  }
-  paintSky();
-  let step=0;
-  function drawCamp() {
-    ctx.drawImage(landscape,0,0);
-    const t=reduce.matches?0:step;
-    const glow=ctx.createRadialGradient(132,99,0,132,99,32+t%3);
-    glow.addColorStop(0,'#ff984b9c');glow.addColorStop(1,'#ff984b00');
-    ctx.fillStyle=glow;ctx.fillRect(96,63,74,59);
-    pixelArt.knight(ctx,96,75,heroTier,(typeof heroEquip==='function'?heroEquip(false):state.equip),Math.floor(t/2)%4);
-    ctx.fillStyle='#914847';ctx.fillRect(122,102,20,3);
-    ctx.fillStyle='#e58157';ctx.fillRect(126,100,17,2);
-    for(let j=0;j<3;j++){
-      const h=15-4*j+t%3;
-      ctx.fillStyle=['#fd5634','#ffac44','#fff3a4'][j];
-      for(let i=0;i<h;i++){
-        const w=Math.ceil((1-i/h)*h*.45);
-        const x=132+Math.round(i/5*Math.sin(t+i/4));
-        ctx.fillRect(x-w,101-i,2*w,1);
-      }
-    }
-    ctx.fillStyle='#ffde86';
-    for(let i=0;i<6;i++) ctx.fillRect(132+Math.round(6*Math.sin(i+t/3)),90-(t*2+i*7)%23,1,1);
-  }
-  setInterval(()=>{
-    if (document.hidden || $('camp').hidden || reduce.matches) return;
-    step++;
-    drawCamp();
-  },240);
   renderCamp();
   keepAwake();
 })();

@@ -23,10 +23,10 @@ const SIM_RANKS = [
 const portraitSrc = idx => 'napoleon/' + SIM_RANKS[Math.max(0, Math.min(SIM_RANKS.length - 1, idx))].id + '.webp?v=' + IMG_VER;
 
 const PILLARS = [
-  { key: 'army', label: 'Ordu', color: '#ff8e7a' },
-  { key: 'treasury', label: 'Hazine', color: '#ffda76' },
-  { key: 'people', label: 'Halk', color: '#72e4b0' },
-  { key: 'prestige', label: 'İtibar', color: '#b9a3ff' }
+  { key: 'army', label: 'Ordu', color: '#c46148' },
+  { key: 'treasury', label: 'Hazine', color: '#d3991c' },
+  { key: 'people', label: 'Halk', color: '#34946a' },
+  { key: 'prestige', label: 'İtibar', color: '#8663a8' }
 ];
 
 const ENDINGS = {
@@ -825,19 +825,19 @@ function renderMap(r) {
     const a = nodes[i], b = nodes[i + 1];
     kids.push(el('line', {
       x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-      stroke: i < r.chapterIdx ? '#6ee4b0' : '#353c61',
+      stroke: i < r.chapterIdx ? '#40976b' : '#decfae',
       'stroke-width': i < r.chapterIdx ? 4 : 3,
       'stroke-dasharray': i < r.chapterIdx ? 'none' : '6 5'
     }));
   }
   for (const n of nodes) {
     if (n.state === 'now') {
-      kids.push(el('circle', { cx: n.x, cy: n.y, r: 14, fill: '#ffda7622', stroke: '#ffda7666', 'stroke-width': 1.5 }));
+      kids.push(el('circle', { cx: n.x, cy: n.y, r: 14, fill: '#d3991c22', stroke: '#d3991c66', 'stroke-width': 1.5 }));
     }
     kids.push(el('circle', {
       cx: n.x, cy: n.y, r: n.state === 'now' ? 9 : 7,
-      fill: n.state === 'done' ? '#6ee4b0' : n.state === 'now' ? '#ffda76' : '#1b1f36',
-      stroke: n.state === 'done' ? '#d9fff0' : n.state === 'now' ? '#fff4c4' : '#505882',
+      fill: n.state === 'done' ? '#40976b' : n.state === 'now' ? '#d3991c' : '#f4eedc',
+      stroke: n.state === 'done' ? '#176344' : n.state === 'now' ? '#a77118' : '#ac9360',
       'stroke-width': 2
     }));
     const t = el('text', { x: n.x, y: 78, class: 'mapLabel ' + n.state });
@@ -1485,7 +1485,7 @@ function renderStage(r) {
     chd.className = 'choiceHead';
     const b = document.createElement('b'); b.textContent = t.label;
     const sm = document.createElement('small'); sm.textContent = '%' + chance + ' şans';
-    sm.style.color = chance >= 70 ? '#7ef2be' : chance >= 48 ? '#ffda76' : '#ff8f9b';
+    sm.style.color = chance >= 70 ? 'var(--success)' : chance >= 48 ? 'var(--accent)' : 'var(--danger)';
     chd.append(b, sm);
     const desc = document.createElement('div');
     desc.className = 'choiceDesc';
@@ -1665,7 +1665,5 @@ $('galleryClose').onclick = () => $('galleryModal').close();
 $('galleryModal').addEventListener('click', e => {
   if (e.target === $('galleryModal')) $('galleryModal').close();
 });
-// The shelves are long. They start open only where there is room beside them.
-if (matchMedia('(min-width:760px)').matches) document.querySelectorAll('.introSub details').forEach(box => { box.open = true; });
 
 render();

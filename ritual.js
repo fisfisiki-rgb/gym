@@ -42,18 +42,20 @@ function picksFirst(tasks) {
 }
 function markPick(row, task, earned) {
   const index = todayPicks().findIndex(p=>p.id===task.id);
-  if (index<0) return;
-  row.classList.add('picked','withExtra');
+  if (index<0 && (earned || !(task.id==='book' || isStudy20Task(task) || isStudy60Task(task)))) return;
   const line = node('div','pickLine');
-  line.append(node('span','',(index+1)+'. öncelik · '+todayPicks()[index].cue));
+  if (index>=0) {
+    row.classList.add('picked','withExtra');
+    line.append(node('span','',(index+1)+'. öncelik · '+todayPicks()[index].cue));
+    row.append(line);
+  }
   if (!earned) {
-    const button = node('button','','Odaklan');
+    const button = node('button','taskFocus','Odaklan');
     button.type = 'button';
     button.setAttribute('aria-label',task.name+' için odak seansı');
     button.onclick = () => openCamp(task.id);
-    line.append(button);
+    (index>=0 ? line : row.querySelector('.gain')).append(button);
   }
-  row.append(line);
 }
 
 /* Focus Camp owns the timer. A saved session is credited here, inside the game save. */
@@ -119,7 +121,7 @@ function renderPlan() {
       if (box.checked) $('cue-'+task.id)?.focus({preventScroll:true});
     };
     art.setAttribute('aria-hidden','true');
-    pixelArt.icon(art,task.icon);
+    QuestArt.icon(art,task.icon);
     label.append(box,art,node('span','',task.name));
     row.append(label);
     if (pick) {
@@ -245,8 +247,7 @@ function renderTale() {
   const [,sky,title,text] = chapters[page], next = chapters[page+1], total = totalFocus();
   if ((state.read||0)<=page) {state.read = page+1;save();}
   $('taleTitle').textContent = (page+1)+'. '+title;
-  pixelArt.landscape($('taleArt'),sky);
-  pixelArt.knight($('taleArt').getContext('2d'),20+page*15,46,tierOf(wearing('armor',totals().level)),(typeof heroEquip==='function'?heroEquip(false):state.equip));
+  QuestArt.landscape($('taleArt'),sky,{tier:tierOf(wearing('armor',totals().level)),equip:heroEquip(false),x:.1+page*.04});
   $('taleBody').replaceChildren(...text.split('\n').map(line=>node('p','',line)));
   $('talePrev').disabled = !page;
   $('taleNext').disabled = !next || next[0]>total;
@@ -369,7 +370,7 @@ function followRitualLink() {
     const art = document.createElement('canvas'), body = document.createElement('span'), name = document.createElement('b');
     const fresh = document.createElement('i'), bar = document.createElement('progress');
     art.setAttribute('aria-hidden','true');
-    pixelArt.icon(art,'book');
+    QuestArt.icon(art,'book');
     fresh.textContent = 'Yeni';
     name.append('Yedi Fener ',fresh);
     bar.setAttribute('aria-label','Sıradaki bölüme ilerleme');

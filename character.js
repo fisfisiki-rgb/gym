@@ -1,11 +1,11 @@
 'use strict';
 const skills = {
-  power: ['Güç','gym','#ff9986','Antrenman yap'],
-  mind: ['Zekâ','book','#81c1ff','Kitap oku'],
-  health: ['Sağlık','heart','#72e4b0','Yürüyüş yap'],
-  focus: ['Disiplin','bolt','#ffc773','Erken kalk'],
-  money: ['Finans','coin','#ffe27c','Birikim yap'],
-  charm: ['Karizma','jewel','#d5abff','Bir arkadaşını ara']
+  power: ['Güç','gym','#a14434','Antrenman yap'],
+  mind: ['Zekâ','book','#285987','Kitap oku'],
+  health: ['Sağlık','heart','#216645','Yürüyüş yap'],
+  focus: ['Disiplin','bolt','#875011','Erken kalk'],
+  money: ['Finans','coin','#755807','Birikim yap'],
+  charm: ['Karizma','jewel','#754882','Bir arkadaşını ara']
 };
 // Everything a level or shop purchase can open.
 const collection = {
@@ -132,13 +132,13 @@ function celebrate(items) {
     if (item.kind==='weapon') {
       const canvas = document.createElement('canvas');
       canvas.className = 'weaponIcon';
-      pixelArt.icon(canvas,item.icon,item.swap);
+      QuestArt.icon(canvas,item.icon,item.swap);
       row.append(canvas);
     } else if (item.kind!=='title') {
       const canvas = document.createElement('canvas');
       canvas.className = item.kind;
-      if (item.kind==='armor') pixelArt.portrait(canvas,collection.armor.findIndex(a=>a.id===item.id));
-      else pixelArt.preview(canvas,item.id);
+      if (item.kind==='armor') QuestArt.portrait(canvas,collection.armor.findIndex(a=>a.id===item.id));
+      else QuestArt.preview(canvas,item.id);
       row.append(canvas);
     }
     const label = document.createElement('p');
@@ -174,8 +174,8 @@ for (const kind of ['armor','scene']) {
     card.type = 'button';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');
-    if (kind==='armor') pixelArt.portrait(canvas,tierOf(item));
-    else pixelArt.preview(canvas,item.id);
+    if (kind==='armor') QuestArt.portrait(canvas,tierOf(item));
+    else QuestArt.preview(canvas,item.id);
     const name = document.createElement('b');
     name.textContent = item.name;
     const status = document.createElement('small');
@@ -216,13 +216,13 @@ function renderCharacter(level) {
   const look = armor.id + sky + JSON.stringify(eq);
   if (look!==dressed) {
     drawHero(sky,tierOf(armor));
-    pixelArt.portrait($('portrait'),tierOf(armor),eq);
+    QuestArt.portrait($('portrait'),tierOf(armor),eq);
     dressed = look;
   }
   if (typeof renderNapoleon === 'function') renderNapoleon();
   const nap = typeof napoleonStatus === 'function' ? napoleonStatus() : null;
   $('armorLevel').textContent = nap
-    ? 'Napoleon · ' + nap.rank.name + ' · Sv. ' + level
+    ? 'Napolyon · ' + nap.rank.name + ' · Sv. ' + level
     : 'Seviye ' + level + ' · ' + title.name;
   $('charTitle').textContent = armor.name;
   const next = Object.keys(kinds).flatMap(kind=>collection[kind].map(item=>({kind,...item})))
@@ -252,7 +252,7 @@ function renderCharacter(level) {
     item.dataset.skill = key;
     item.style.setProperty('--tint',color);
     item.innerHTML = '<canvas aria-hidden="true"></canvas><div><div class="skillHead"><strong></strong><span></span></div><progress></progress><p></p></div><button>+</button>';
-    pixelArt.icon(item.querySelector('canvas'),icon);
+    QuestArt.icon(item.querySelector('canvas'),icon);
     item.querySelector('strong').textContent = name+' · Sv. '+level;
     item.querySelector('span').textContent = (xp % skillStep)+' / '+skillStep+' XP';
     const bar = item.querySelector('progress');

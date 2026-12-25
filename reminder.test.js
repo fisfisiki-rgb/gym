@@ -103,3 +103,31 @@ test('Hiç kopya yoksa karanlık ekran yerine açıklama gelir',async () => {
     assert.match(await w.text('quest.html'),/Bu ağdan LifeQuest’e ulaşılamıyor/);
   }
 });
+
+test('Odak resmi, çizimler ve yazı tipleri çevrimdışı sürümde bulunur',() => {
+  const files = fs.readdirSync(path.join(__dirname,'assets')).filter(name=>/\.(woff2|svg|webp)$/.test(name));
+  const html = source('quest.html');
+  const version = html.match(/study\.js\?v=(\d+)/)[1];
+  assert.ok(files.includes('napolyon-okuyor.webp'));
+  for (const file of files) {
+    assert.ok(source('reminder.js').includes("'./assets/"+file+'?v='+version+"'"),file);
+  }
+  for (const name of ['quest.html','type.css','napoleon.html']) {
+    for (const [,file] of source(name).matchAll(/['"](assets\/[\w.-]+\?v=\d+)['"]/g)) {
+      assert.ok(source('reminder.js').includes("'./"+file+"'"),file);
+    }
+  }
+});
+
+test('Resim ve yazı tipleri aynı sürümde tekrar indirilmez, yeni sürümde yenilenir',async () => {
+  const calls = [];
+  const w = worker(async url => {calls.push(url);return new Response('yenilendi');});
+  const cache = await w.open(shell);
+  for (const name of ['assets/napolyon-okuyor.webp','assets/serif.woff2','assets/emblem.svg']) {
+    await cache.put('./'+name+'?v=1',new Response('yerel'));
+    assert.equal(await w.text(name+'?v=1'),'yerel');
+    assert.equal(await w.text(name+'?v=2'),'yenilendi');
+  }
+  assert.equal(calls.length,3);
+  assert.ok(calls.every(url=>url.endsWith('?v=2')));
+});

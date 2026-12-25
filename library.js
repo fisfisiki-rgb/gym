@@ -433,7 +433,7 @@ function renderLibrary() {
     label.classList.toggle('owned',owned);
     const icon = document.createElement('canvas');
     icon.setAttribute('aria-hidden','true');
-    pixelArt.icon(icon,item.icon);
+    QuestArt.icon(icon,item.icon);
     const text = document.createElement('span');
     const name = document.createElement('b');
     name.textContent = item.name;

@@ -112,9 +112,9 @@ function radarChart(){
     ctx.closePath();ctx.lineWidth=3;ctx.strokeStyle=stroke;ctx.stroke();
     if(fill){ctx.fillStyle=fill;ctx.fill();}
   }
-  for(let i=1;i<=4;i++)shape(()=>i*42,'#474562');
+  for(let i=1;i<=4;i++)shape(()=>i*42,'#d9cebb');
   const radius=k=>168*xp[k]/max;
-  shape(radius,'#bb9aff','#a385ff50');
+  shape(radius,'#b7820f','#ffd06460');
   keys.forEach((k,i)=>{
     const [x,y]=point(i,220);
     ctx.fillStyle=skills[k][2];

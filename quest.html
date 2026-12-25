@@ -3,19 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10101c">
+  <meta name="theme-color" content="#fffaf0">
   <title>LifeQuest · Günlük görevler</title>
   <link rel="icon" href="quest192.png">
   <link rel="apple-touch-icon" href="quest192.png">
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="stylesheet" href="quest.css?v=39">
+  <link rel="preload" href="assets/dm.woff2?v=42" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="type.css?v=42">
+  <link rel="stylesheet" href="quest.css?v=42">
+  <link rel="stylesheet" href="study.css?v=42">
 </head>
 <body>
   <header>
     <div class="wrap toolbar">
-      <div class="brand"><canvas data-art="sword" aria-hidden="true"></canvas>Life<span>Quest</span></div>
+      <div class="brand"><img src="assets/emblem.svg?v=42" alt="" width="42" height="42">Life<span>Quest</span></div>
+    <nav class="pages" aria-label="LifeQuest">
+      <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Bugün</a>
+      <a href="#odak" id="campNav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m6 6 2-2m-8 8 3-4"/></svg>Odak</a>
+      <a href="#savas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4l13 14-3 3L3 7zM14 20l6-6m-1 5 3 3M14 7l3-4h4v4l-4 4M4 14l6 6m-3-3-5 5m7-9-3 3"/></svg>Savaş<i id="lootDot" hidden></i></a>
+      <a href="#karakter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9-3 9 3v6q0 7-9 11-9-4-9-11zM12 7v9M9 10h6"/></svg>Karakter</a>
+      <a href="#market" id="openShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M2 9l3-6h14l3 6q-2 5-7 1-3 4-6 0-5 4-7-1zm7 12v-6h6v6"/></svg>Market</a>
+      <a href="#gecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3m2 0h3"/></svg>Geçmiş</a>
+
+    </nav>
       <a href="napoleon.html" title="Napolyon Simülatörü" aria-label="Napolyon Simülatörü">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-1-9-5 4-3-6-3 6-5-4zM4 21h16"/></svg>
         <span>Napolyon</span>
@@ -42,15 +54,7 @@
         </div>
       </div>
     </section>
-    <nav class="pages" aria-label="LifeQuest">
-      <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Bugün</a>
-      <a href="#odak"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m6 6 2-2m-8 8 3-4"/></svg>Odak</a>
-      <a href="#savas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4l13 14-3 3L3 7zM14 20l6-6m-1 5 3 3M14 7l3-4h4v4l-4 4M4 14l6 6m-3-3-5 5m7-9-3 3"/></svg>Savaş<i id="lootDot" hidden></i></a>
-      <a href="#karakter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9-3 9 3v6q0 7-9 11-9-4-9-11zM12 7v9M9 10h6"/></svg>Karakter</a>
-      <a href="#market" id="openShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M2 9l3-6h14l3 6q-2 5-7 1-3 4-6 0-5 4-7-1zm7 12v-6h6v6"/></svg>Market</a>
-      <a href="#gecmis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3m2 0h3"/></svg>Geçmiş</a>
 
-    </nav>
   <section hidden id="shop" aria-labelledby="shopTitle">
     <h1 id="shopTitle">Market</h1>
     <p id="balance"></p>
@@ -171,71 +175,102 @@
       <h2 class="next">Savaş geçmişi</h2><div id="trophies"></div>
     </section>
     <section id="camp" aria-labelledby="campTitle" hidden>
-      <div class="campHeading">
-        <h1 id="campTitle">Odak Kampı</h1>
-        <button id="campGoalEdit" aria-haspopup="dialog"><span id="campTotal"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6a2 2 0 0 0-4-4L4 15z"/></svg></button>
+      <div class="campHeading studyHeading">
+        <h1 id="campTitle">Odak odası</h1>
+        <button id="campGoalEdit" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" class="goalDial" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle id="goalArc" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="0 100"/></svg>
+          <span id="campTotal"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6a2 2 0 0 0-4-4L4 15z"/></svg>
+        </button>
       </div>
       <div class="campGrid">
+        <figure class="studyPortrait">
+          <div class="painting">
+            <img id="studyArt" src="assets/napolyon-okuyor.webp?v=42" alt="Napolyon çalışma odasında açık bir kitabı incelerken not alıyor." width="1536" height="1024">
+          </div>
+          <figcaption>
+            <div class="quillRule" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M3 21 15 9M6 18c-1-5 0-9 4-12 4-3 9-3 11-3 0 5-1 9-4 12l-5 1 2 1c-3 2-5 2-8 1Z"/></svg><span></span></div>
+            <blockquote id="studyQuote" aria-live="off"></blockquote>
+            <div class="quoteCredit"><cite>Napolyon Bonapart</cite>
+              <button type="button" id="pinQuote" aria-label="Sözü sabitle" aria-pressed="false" title="Sözü sabitle">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></svg>
+              </button>
+            </div>
+          </figcaption>
+        </figure>
         <div class="campStation">
-          <div class="campView">
-            <canvas id="campArt" width="240" height="122" aria-hidden="true"></canvas>
-            <div class="campClock"><span id="campPhase" role="status"></span><b id="campTime" role="timer"></b></div>
+          <div class="campClock">
+            <span id="campPhase" role="status"></span>
+            <b id="campTime" role="timer">15:00</b>
             <progress id="campProgress" max="1" value="0" aria-label="Seans ilerlemesi"></progress>
           </div>
+          <div id="campSetup">
+            <div id="campCarry" hidden><b>Kaldığın yer</b><p></p></div>
+            <label for="campTask">Ne üzerinde çalışacaksın?</label>
+            <select id="campTask"></select>
+            <input id="freeTask" type="text" aria-label="Serbest odak konusu" maxlength="80" placeholder="Bu seansta tek hedefin (isteğe bağlı)" hidden>
+            <fieldset>
+              <legend class="sr">Odak süresi</legend>
+              <div class="campChoices" id="campLengths">
+                <button data-min="5">5 dk</button><button data-min="15">15 dk</button><button data-min="25">25 dk</button><button data-min="45">45 dk</button>
+                <button id="customLength" aria-haspopup="dialog" title="Özel süre belirle">Özel</button>
+              </div>
+            </fieldset>
+            <button id="campStart" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 12 8-12 8z"/></svg>Odağı başlat</button>
+            <div class="campTools">
+              <label class="check"><input id="campSound" type="checkbox" role="switch">Bitiş sesi</label>
+              <button id="campOptions" type="button" aria-controls="campExtras" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg><span>Seans planı</span></button>
+            </div>
+            <div id="campExtras" hidden>
+              <label for="campIf">Dikkatim dağılırsa…</label>
+              <input id="campIf" maxlength="120" placeholder="Telefonu bırakıp ilk satıra döneceğim.">
+              <fieldset id="campExercises">
+                <legend>Rehberli çalışma <small>· İsteğe bağlı</small></legend>
+                <div id="campGuides" class="campChoices"></div>
+                <p id="campPrompt"></p>
+              </fieldset>
+            </div>
+          </div>
           <div id="campControls" hidden>
-            <button id="campPause" class="secondary">Duraklat</button>
-            <button id="campFinish" class="primary">Bitir</button>
+            <div id="workingOn"></div>
+            <div class="campButtons">
+              <button id="campPause" class="primary">Duraklat</button>
+              <button id="campFinish" class="secondary">Bitir</button>
+            </div>
+            <button type="button" id="campQuiet" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>Sade görünüm</span>
+            </button>
           </div>
           <div id="campRest" hidden>
-            <h2>Kısa mola</h2>
             <p id="restTip"></p>
             <button class="secondary" id="restEnd">Molayı bitir</button>
           </div>
-        </div>
-        <div id="campSetup" class="campPanel">
-          <div id="campCarry" hidden><b>Son seansın ardından</b><p></p></div>
-          <label>Ne üzerinde çalışacaksın?
-            <select id="campTask"></select>
-          </label>
-          <fieldset><legend>Süre</legend><div class="campChoices" id="campLengths">
-            <button data-min="5">5 dk</button><button data-min="15">15 dk</button><button data-min="25">25 dk</button><button data-min="45">45 dk</button>
-          </div></fieldset>
-          <button id="campStart" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 12 8-12 8z"/></svg>Odağı başlat</button>
-          <label class="check"><input id="campSound" type="checkbox">Süre dolunca ses çal</label>
-          <details id="campPlan"><summary>Dikkatim dağılırsa…</summary>
-            <label>İşime dönmek için ne yapacağım?
-              <input id="campIf" maxlength="120" placeholder="Örn. Telefonu bırakıp ilk satırı okuyacağım.">
-            </label>
-          </details>
-        </div>
-        <div id="campExercises" class="campPanel">
-            <h2>Rehberli çalışmalar</h2>
-            <p>Birini seç ve üç soruyla ilerle.</p>
-            <div id="campGuides" class="campChoices"></div>
-            <p id="campPrompt"></p>
-        </div>
-        <div id="campWork" class="campPanel" hidden>
-          <div id="campLinked"></div>
-          <p id="campIntention"></p>
-          <div class="campNotebook">
-            <div class="campHeading"><b id="campGuideTitle"></b><small id="campStep"></small></div>
-            <label id="campQuestion" for="campAnswer"></label>
-            <textarea id="campAnswer" rows="4" maxlength="600" placeholder="Buraya yazabilirsin…"></textarea>
-            <div id="campSteps"><button id="campBack" class="secondary">Geri</button><button id="campNext" class="secondary">Sonraki soru</button></div>
-          </div>
           <div id="campReview" hidden>
-            <label>Bir sonraki adımın ne? <small>(isteğe bağlı)</small>
-              <input id="campNextAction" maxlength="160" placeholder="Örn. Yemekten sonra 5 soru çözeceğim.">
-            </label>
+            <p id="campResult"></p>
+            <label for="campNextAction">Sonraki adım <small>· İsteğe bağlı</small></label>
+            <input id="campNextAction" maxlength="160" placeholder="Yemekten sonra 5 soru çözeceğim.">
             <button class="primary" id="campSave">Seansı kaydet</button>
             <button class="secondary" id="campBreak">Kaydet ve 3 dk mola ver</button>
             <button id="campDiscard">Kaydetmeden çık</button>
           </div>
         </div>
       </div>
+      <div id="campWork" class="campPanel" hidden>
+        <div id="campLinked"></div>
+        <p id="campIntention"></p>
+        <details class="campNotebook" id="campNotes">
+          <summary><span id="campGuideTitle">Odak notları</span><small id="campStep"></small></summary>
+          <label id="campQuestion" for="campAnswer"></label>
+          <textarea id="campAnswer" rows="4" maxlength="600" placeholder="Notunu buraya yazabilirsin…"></textarea>
+          <div id="campSteps"><button id="campBack" class="secondary">Geri</button><button id="campNext" class="secondary">Sonraki soru</button></div>
+        </details>
+      </div>
+      <div id="studyFact">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5q6-2 10 1 4-3 10-1v14q-6-2-10 1-4-3-10-1Zm10 1v14"/></svg>
+        <p><strong>Napolyon’un çalışma disiplini</strong> <span id="studyHabit"></span></p>
+      </div>
       <button type="button" class="tale" id="campTale"></button>
-      <div class="campPanel campHistory">
-        <div class="campHeading"><h2 id="campRange">Son 7 gün</h2><b id="campWeek"></b></div>
+      <details class="campPanel campHistory" id="campHistory">
+        <summary><span id="campRange">Son 7 gün</span><b id="campWeek"></b></summary>
         <div id="campChart" aria-label="Günlük odak süreleri"></div>
         <div class="campHeading campPaging">
           <button id="campEarlier" aria-label="Önceki 7 gün">‹</button>
@@ -243,9 +278,16 @@
           <button id="campLater" aria-label="Sonraki 7 gün">›</button>
         </div>
         <div id="campEntries"></div>
-      </div>
-      <p class="campPrivacy">En az 5 dakikalık bir seansı kaydettiğinde her 5 dakika için 1 altın ve 2 XP alırsın. Günde ilk 120 dakika ödüllüdür. Dakikaların ve ödülün oyun kaydına işler, notların yalnızca bu tarayıcıda kalır. Süre dolunca görevler otomatik işaretlenmez.</p>
+        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Notların yalnızca bu tarayıcıda saklanır. Sürenin dolması görevi tamamlamaz.</p>
+      </details>
     </section>
+    <dialog id="lengthDialog" aria-labelledby="lengthTitle">
+      <form id="lengthForm">
+        <div class="modalHead"><h2 id="lengthTitle">Özel süre</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+        <label>Kaç dakika çalışacaksın? <small>(5–60)</small><input type="number" id="lengthInput" min="5" max="60" step="1" required inputmode="numeric"></label>
+        <div class="actions"><button class="primary">Süreyi seç</button></div>
+      </form>
+    </dialog>
     <dialog id="campGoalDialog" aria-labelledby="campGoalTitle">
       <form id="campGoalForm">
         <div class="modalHead"><h2 id="campGoalTitle">Günlük odak hedefi</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
@@ -317,10 +359,10 @@
       </div>
     </section>
     <section id="character" aria-labelledby="napoleonRankTitle" hidden>
-      <section id="napoleonCard" class="napoleonCard" aria-label="Napoleon rütbe durumu">
+      <section id="napoleonCard" class="napoleonCard" aria-label="Napolyon rütbe durumu">
         <div class="napoleonHero">
-          <button type="button" id="napoleonPortraitBtn" class="napoleonPortraitBtn" aria-label="Napoleon portresini büyüt">
-            <img id="napoleonPortrait" class="napoleonPortrait" width="512" height="512" alt="Napoleon portresi">
+          <button type="button" id="napoleonPortraitBtn" class="napoleonPortraitBtn" aria-label="Napolyon portresini büyüt">
+            <img id="napoleonPortrait" class="napoleonPortrait" width="512" height="512" alt="Napolyon portresi">
             <span class="napoleonZoom" aria-hidden="true">Büyüt</span>
           </button>
           <div class="napoleonIdentity">
@@ -674,7 +716,7 @@
 
   <dialog id="napoleonModal" aria-labelledby="napModalTitle">
     <div class="modalHead"><h2 id="napModalTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
-    <div id="napModalImgWrap"><img id="napModalImg" width="512" height="512" alt="Napoleon portresi"></div>
+    <div id="napModalImgWrap"><img id="napModalImg" width="512" height="512" alt="Napolyon portresi"></div>
     <div class="napModalMeta">
       <span id="napModalEra"></span>
       <div class="napModalPills">
@@ -699,14 +741,14 @@
     <div class="actions"><button class="close">Vazgeç</button><button id="localChoice" hidden>Bu cihazı kullan</button><button id="accept" class="primary"></button></div>
   </dialog>
   <div id="toast" role="status"></div>
-  <div id="startError" role="alert" hidden style="position:fixed;inset:0;z-index:99;box-sizing:border-box;padding:18vh 24px 24px;overflow:auto;background:#10101c;color:#f4f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center">
+  <div id="startError" role="alert" hidden style="position:fixed;inset:0;z-index:99;box-sizing:border-box;padding:18vh 24px 24px;overflow:auto;background:#fffaf0;color:#2e291f;font:17px/1.5 system-ui,sans-serif;text-align:center">
     <b style="font-size:23px">LifeQuest açılamadı</b>
     <p>İlerlemen bu telefonda duruyor, silinmedi.</p>
-    <p id="startReason" style="font-size:14px;color:#b9b6d3;overflow-wrap:anywhere"></p>
+    <p id="startReason" style="font-size:14px;color:#665e50;overflow-wrap:anywhere"></p>
     <button type="button" id="startRetry" style="min-height:48px;padding:0 26px;border:0;border-radius:12px;background:#ffd166;color:#241a05;font:700 17px system-ui,sans-serif">Yeniden dene</button>
   </div>
   <script>
-    // A start that fails says so instead of leaving a dark screen. Saved progress is never touched here.
+    // A start that fails says so instead of leaving a blank screen. Saved progress is never touched here.
     (() => {
       const box = document.getElementById('startError'), reason = document.getElementById('startReason');
       let cause = '';
@@ -734,18 +776,19 @@
       };
     })();
   </script>
-  <script src="art.js?v=39"></script>
-  <script src="character.js?v=39"></script>
-  <script src="napoleon.js?v=41"></script>
-  <script src="library.js?v=39"></script>
-  <script src="adventure.js?v=39"></script>
-  <script src="insights.js?v=39"></script>
-  <script src="tale.js?v=39"></script>
-  <script src="ritual.js?v=39"></script>
-  <script src="quest.js?v=41"></script>
-  <script src="camp.js?v=39"></script>
-  <script src="napoleon-save.js?v=40"></script>
-  <script src="cloud.js?v=39"></script>
-  <script src="alerts.js?v=41"></script>
+  <script src="art.js?v=42"></script>
+  <script src="character.js?v=42"></script>
+  <script src="napoleon.js?v=42"></script>
+  <script src="library.js?v=42"></script>
+  <script src="adventure.js?v=42"></script>
+  <script src="insights.js?v=42"></script>
+  <script src="tale.js?v=42"></script>
+  <script src="ritual.js?v=42"></script>
+  <script src="quest.js?v=42"></script>
+  <script src="study.js?v=42"></script>
+  <script src="camp.js?v=42"></script>
+  <script src="napoleon-save.js?v=42"></script>
+  <script src="cloud.js?v=42"></script>
+  <script src="alerts.js?v=42"></script>
 </body>
 </html>
