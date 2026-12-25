@@ -14,7 +14,7 @@ const symbols = {water:'Su', shoes:'Ayakkabı', potion:'İksir', gym:'Ağırlık
 const taskPresets = [
   {label:'8 bardak su', name:'8 bardak su iç', time:'', gold:10, skill:'health', effort:'easy', icon:'water', target:8, note:'Gün boyu düzenli su iç'},
   {label:'30 dk odak', name:'30 dakika odaklan', time:'10:00', gold:15, skill:'focus', effort:'mid', icon:'book', target:1, note:'Telefonu sessize al'},
-  {label:'Antrenman', name:'Antrenman yap', time:'18:30', gold:30, skill:'power', effort:'hard', icon:'gym', target:1, days:[1,3,5]},
+  {label:'Antrenman', name:'Antrenman yap', time:'18:30', gold:30, skill:'power', effort:'hard', icon:'gym', target:1, days:[1,3]},
   {label:'Harcama notu', name:'Günün harcamasını yaz', time:'21:30', gold:10, skill:'money', effort:'easy', icon:'potion', target:1},
   {label:'Tek seferlik', name:'', time:'', gold:10, skill:'focus', effort:'mid', icon:'moon', target:1, once:true}
 ];
@@ -25,7 +25,7 @@ function initialState() {
       {id:'water', time:'08:00', name:'Bir bardak su iç', icon:'water', gold:5},
       {id:'walk', time:'12:30', name:'15 dakika yürü', icon:'shoes', gold:15},
       {id:'creatine', time:'17:00', name:'Kreatin al', icon:'potion', gold:10},
-      {id:'gym', time:'18:30', name:'Antrenman yap', icon:'gym', gold:30},
+      {id:'gym', time:'18:30', name:'Antrenman yap', icon:'gym', gold:30, days:[...GYM_DAYS]},
       {id:'book', time:'22:00', name:'10 sayfa kitap oku', icon:'book', gold:15}
     ],
     rewards: [
@@ -71,7 +71,9 @@ function repeatText(task) {
   if (task.once) return task.once < day ? 'Dünden kaldı' : 'Tek seferlik';
   if (!task.days) return 'Her gün';
   const picked = [1,2,3,4,5,6,0].filter(d=>task.days.includes(d));
+  if (!picked.length) return 'Duraklatıldı';
   const list = picked.join();
+  if (list==='1,2,3,4,6,0') return 'Cuma hariç';
   return list==='1,2,3,4,5' ? 'Hafta içi' : list==='6,0' ? 'Hafta sonu' : picked.map(d=>weekdays[d]).join(', ');
 }
 // Keep a completed task in view even if its days change afterwards.
@@ -199,7 +201,8 @@ function settleDays() {
     state.seen = calendarKey(date);
     changed = true;
   }
-  if (installMainPlan()) {
+  const gymUpdated = installGymSchedule();
+  if (installMainPlan() || gymUpdated) {
     recordDay();
     changed = true;
   }
@@ -1216,7 +1219,8 @@ function openEditor(task,skill='focus') {
   syncTimeFields();
   $('remove').hidden = !task;
   const canSkip = Boolean(task && todayTasks().includes(task) && !state.days[day]?.[task.id]);
-  $('defer').hidden = $('skipToday').hidden = !canSkip;
+  $('skipToday').hidden = !canSkip;
+  $('defer').hidden = !canSkip || gymRestDay(task,tomorrowKey());
   $('repeat').textContent = task && state.days[day]?.[task.id]
     ? 'Bugünkü ödülünü aldın. Ödül, zorluk ve yetenek değişikliği sonraki tamamlamada geçerli.'
     : 'Saati boş bırakırsan görev gün içinde istediğin zaman yapılabilir.';

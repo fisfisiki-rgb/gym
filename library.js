@@ -143,6 +143,7 @@ const studyQuests = [
 ];
 // Append later additions as a new wave. Saves then receive only the waves they lack.
 const mainWaves = [mainQuests, weekQuests, studyQuests];
+const GYM_DAYS = [0,1,2,3,4,6];
 // Tasks marked with side can also be drawn as a side quest, so they must be doable at any hour.
 const library = [
   // Güç
@@ -154,7 +155,7 @@ const library = [
   {id:'plank', skill:'power', icon:'shield', effort:'easy', gold:10, name:'2 dakika plank yap', side:true},
   {id:'stretch', skill:'power', icon:'gym', effort:'easy', gold:10, name:'10 dakika esneme yap', side:true},
   {id:'stairs', skill:'power', icon:'shoes', effort:'easy', gold:5, name:'Asansör yerine merdiven kullan'},
-  {id:'train', skill:'power', icon:'gym', effort:'hard', gold:30, name:'Antrenman yap', time:'18:30'},
+  {id:'train', skill:'power', icon:'gym', effort:'hard', gold:30, name:'Antrenman yap', time:'18:30', days:GYM_DAYS},
   {id:'core', skill:'power', icon:'gym', effort:'mid', gold:15, name:'Karın antrenmanı yap', days:[1,3,5]},
   {id:'run', skill:'power', icon:'shoes', effort:'hard', gold:30, name:'20 dakika koş', time:'17:00', days:[2,4,6]},
   {id:'protein', skill:'power', icon:'potion', effort:'mid', gold:15, name:'Her öğünde protein ye'},
@@ -256,11 +257,29 @@ const SIDE_SWAPS = 3;
 const SIDE_PREFIX = 'side-';
 
 const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
+// The original task, the library entry and the old quick preset share this schedule.
+const isGymTask = task => task.id==='gym' || task.lib==='train' ||
+  sameName(task.name,'Antrenman yap') || sameName(task.name,'Gym');
+const gymRestDay = (task,key) => !task.once && weekday(key)===5 && isGymTask(task) && !runsOn(task,key);
 const inList = item => state.tasks.some(t=>t.lib===item.id || sameName(t.name,item.name));
 function libraryTask(item, from, id = makeId()) {
   const {name,time='',gold,skill,effort,icon,note,target,days,steps} = item;
   return {id, lib:item.id, name, time, gold, skill, effort, icon, required:false, note, target,
     days:days && [...days], steps:steps && [...steps], created:from, from};
+}
+
+// Migrate existing schedules once, so later manual weekday edits always win.
+function installGymSchedule() {
+  if (state.gymScheduleUpdated) return false;
+  state.gymScheduleUpdated = true;
+  for (const task of state.tasks) {
+    if (task.once || !isGymTask(task)) continue;
+    task.days = task.days ? task.days.filter(d=>d!==5) : [...GYM_DAYS];
+    if (task.weekly > task.days.length) task.weekly = task.days.length || undefined;
+    if (task.extra >= day && weekday(task.extra)===5) delete task.extra;
+    if (weekday(day)===5 && state.skipped[day]) delete state.skipped[day][task.id];
+  }
+  return true;
 }
 
 // Install after settling past days. The wave number outlives edits and deletions.
@@ -371,10 +390,12 @@ function libraryPreview() {
   }
   const key = startKey();
   const current = today ? todayTasks() : state.tasks.filter(t=>t.once ? t.once<=key && !state.days[day]?.[t.id] : runsOn(t,key));
-  const total = current.length + items.length;
+  const added = items.filter(item=>!gymRestDay(item,key)).length;
+  const total = current.length + added;
   $('libraryEffect').textContent = (today ? 'Bugün ' : 'Yarın ') + total + ' görevin olacak. ' +
     (current.some(t=>t.required) ? 'Seri yalnızca zorunlu görevlere bakmaya devam eder.' :
-      'Seri için en az ' + streakTarget(total,key) + ' tanesi gerekecek.');
+      'Seri için en az ' + streakTarget(total,key) + ' tanesi gerekecek.') +
+    (added < items.length ? ' Antrenman cumartesi başlar.' : '');
 }
 function renderLibrary() {
   const options = [['all','Tümü'],...Object.entries(skills).map(([key,[name]])=>[key,name])];
@@ -468,8 +489,8 @@ function addFromLibrary() {
   if (!items.length) return;
   for (const item of items) {
     const task = libraryTask(item,from);
-    // Honor the chosen first day even outside the regular weekly schedule.
-    if (!runsOn(task,from)) task.extra = from;
+    // A Friday start must not force a one-off workout on the rest day.
+    if (!runsOn(task,from) && !gymRestDay(item,from)) task.extra = from;
     state.tasks.push(task);
   }
   activeFilter = 'all';
@@ -479,7 +500,8 @@ function addFromLibrary() {
   });
   $('library').close();
   save();
-  toast(items.length + ' görev eklendi · ' + (from>day ? 'Yarın başlıyor' : 'Bugünden itibaren'));
+  toast(items.length + ' görev eklendi · ' + (items.some(item=>gymRestDay(item,from))
+    ? 'Antrenman cumartesi başlar' : from>day ? 'Yarın başlıyor' : 'Bugünden itibaren'));
 }
 document.getElementById('libraryForm').onsubmit = event => {
   event.preventDefault();

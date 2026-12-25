@@ -23,6 +23,8 @@
   function clockDays(task) {
     return (task.days || [0,1,2,3,4,5,6]).map(d=>isLate(task.time) ? (d+1)%7 : d);
   }
+  // Removing the only scheduled weekday pauses a task until a new day is chosen.
+  const canRemind = task => task.time && task.days?.length!==0;
   function calendar(tasks) {
     const now = new Date();
     const stamp = now.toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
@@ -60,7 +62,7 @@
   }
   function selected() {
     const ids = [...$('alertList').querySelectorAll(':checked')].map(input=>input.value);
-    return state.tasks.filter(task=>ids.includes(task.id));
+    return state.tasks.filter(task=>canRemind(task) && ids.includes(task.id));
   }
   $('alertList').onchange = () => {
     $('calendar').disabled = !selected().length;
@@ -83,7 +85,7 @@
   $('bell').onclick = () => {
     $('instructions').open = false;
     $('testResult').textContent = '';
-    const timed = state.tasks.filter(task=>task.time);
+    const timed = state.tasks.filter(canRemind);
     $('alertList').replaceChildren(...timed.map(task=>{
       const row = document.createElement('label');
       const input = document.createElement('input');
@@ -234,7 +236,7 @@
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
       const tasks = state.tasks
-        .filter(t=>t.time && t.notify!==false && !(t.once && state.days[date]?.[t.id]))
+        .filter(t=>canRemind(t) && t.notify!==false && !(t.once && state.days[date]?.[t.id]))
         .map(({id,name,time,gold,days,once,extra})=>({
           extra,
           id,name,time,gold,days,once,done:(state.days[date]?.[id] || state.skipped[date]?.[id])?date:null

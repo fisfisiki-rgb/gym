@@ -302,8 +302,10 @@
       if (validDate(t.once)) {
         task.once = t.once;
       } else if (t.days != null) {
-        const days = Array.isArray(t.days) ? [...new Set(t.days)].sort() : [];
-        if (!days.length || days.some(d=>!Number.isInteger(d) || d<0 || d>6)) throw new Error('invalid');
+        if (!Array.isArray(t.days)) throw new Error('invalid');
+        const days = [...new Set(t.days)].sort();
+        if (!days.length && !(raw.gymScheduleUpdated===true && isGymTask(task))) throw new Error('invalid');
+        if (days.some(d=>!Number.isInteger(d) || d<0 || d>6)) throw new Error('invalid');
         if (days.length<7) task.days = days;
       }
       return task;
@@ -430,6 +432,7 @@
       if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
+    if (raw.gymScheduleUpdated===true) data.gymScheduleUpdated = true;
     if (validDate(raw.mainPlan?.start)) {
       data.mainPlan = {start:raw.mainPlan.start};
       const {need, wave} = raw.mainPlan;
