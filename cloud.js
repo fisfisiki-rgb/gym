@@ -451,6 +451,9 @@
       const slot=equipment[id].slot;
       if (raw.equip?.[slot]===id) data.equip[slot]=id;
     }
+    data.bossHP={};
+    for(const [k,hp] of Object.entries(isObject(raw.bossHP)?raw.bossHP:{}))
+      if(validDate(k)&&Number.isInteger(hp)&&hp>=500&&hp<=10000) data.bossHP[k]=hp;
     data.chests={};
     for(const [k,chest] of Object.entries(raw.chests||{})){
       if(validDate(k)&&[100,200].includes(chest?.gold)&&validDate(chest.date)&&(!chest.item||data.inventory.includes(chest.item)))

@@ -261,7 +261,7 @@ function renderCharacter(level) {
     bar.setAttribute('aria-label',name);
     bar.max = skillStep;
     bar.value = xp % skillStep;
-    const names = tasks.map(t=>t.name).join(' · ');
+    const names = tasks.slice(0,3).map(t=>t.name).join(' · ') + (tasks.length>3 ? ' · +' + (tasks.length-3) + ' görev' : '');
     item.querySelector('p').textContent = names || 'Örn. '+example;
     const add = item.querySelector('button');
     add.setAttribute('aria-label',name+' görevi ekle');

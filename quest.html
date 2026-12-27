@@ -13,10 +13,10 @@
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
   <link rel="preload" href="assets/dm.woff2?v=42" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=45">
-  <link rel="stylesheet" href="quest.css?v=45">
+  <link rel="stylesheet" href="quest.css?v=46">
   <link rel="stylesheet" href="study.css?v=45">
-  <link rel="stylesheet" href="journey.css?v=45">
-  <link rel="stylesheet" href="analytics.css?v=45">
+  <link rel="stylesheet" href="journey.css?v=46">
+  <link rel="stylesheet" href="analytics.css?v=46">
 </head>
 <body>
   <header>
@@ -80,7 +80,7 @@
       <canvas data-art="shield" aria-hidden="true"></canvas>
       <div>
         <strong>Seri Koruma</strong>
-        <p>Hedef tutmayan bir günde otomatik devreye girer, serini korur. <span id="freezeStock"></span></p>
+        <p>Hedef tutmayan bir günde otomatik devreye girer, serini korur. Üst üste kaçan günlerin tamamına yetmiyorsa harcanmaz. <span id="freezeStock"></span></p>
       </div>
       <button type="button" id="buyFreeze"></button>
     </div>
@@ -135,6 +135,8 @@
       </div>
       <button type="button" id="battleTarget" class="pathAction" hidden></button>
       <div id="bossBubble" class="bossBubble" role="status" aria-live="polite"></div>
+      <div id="chestCard"><canvas data-art="chest" aria-hidden="true"></canvas><div><strong id="chestTitle"></strong><p id="chestInfo"></p></div><button id="claim" class="primary">Sandığı aç</button></div>
+      <button type="button" id="pastChests" class="pastChests" hidden></button>
       <div class="fireRange" aria-label="Zevk için atış poligonu">
         <div class="fireHead">
           <div class="fireTitle"><strong>Atış Poligonu</strong><span class="zeroBadge">0 HP · Can azaltmaz</span></div>
@@ -165,7 +167,6 @@
       </div>
       <div class="bossDossier" id="bossDossier"></div>
       <div class="battleSummary" id="battleSummary"></div>
-      <div id="chestCard"><canvas data-art="chest" aria-hidden="true"></canvas><div><strong id="chestTitle"></strong><p id="chestInfo"></p></div><button id="claim" class="primary">Sandığı aç</button></div>
       <div class="box weekChartBox">
         <div class="boxHead"><h2>Haftalık hasar dağılımı</h2><span id="weekTotalNote"></span></div>
         <div id="weekBars" class="weekBars"></div>
@@ -189,7 +190,7 @@
       </div>
       <div class="boxHead next"><h2>Canavar rehberi</h2><span id="winTotal"></span></div>
       <div id="bestiary" class="bestiary"></div>
-      <h2 class="next">Savaş geçmişi</h2><div id="trophies"></div>
+      <h2 class="next" id="trophyTitle">Savaş geçmişi</h2><div id="trophies"></div>
     </section>
     <section id="camp" aria-labelledby="campTitle" hidden>
       <div class="campHeading studyHeading">
@@ -271,7 +272,7 @@
             <div class="breathCard" id="breathCard">
               <div class="breathOrb" id="breathOrb" aria-hidden="true"></div>
               <div class="breathCue" id="breathCue" role="status">Fizyolojik iç çekiş · 9 sn döngü</div>
-              <p class="breathNote">Burundan iki kısa nefes, ağızdan uzun ve yavaş veriş; kısa molada gerginliği azaltmaya yardımcı olur (Balban ve ark., 2023).</p>
+              <p class="breathNote">Burundan iki kısa nefes, ağızdan uzun ve yavaş veriş; günde 5 dakikalık uygulama 28 günde olumlu duyguyu artırdı (Balban ve ark., 2023). Molada denenmiş bir yöntem değil, isteğe bağlıdır.</p>
               <button type="button" id="breathToggle" class="breathBtn">Nefes egzersizini başlat</button>
             </div>
             <button class="secondary" id="restEnd">Molayı bitir</button>
@@ -333,7 +334,7 @@
         </div>
         <div id="campEntries"></div>
         <button class="secondary" id="notesExport">Notlarımı indir</button>
-        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Notların yalnızca bu tarayıcıda saklanır. Aralıklı tekrar 1, 3, 7, 16 ve 35 günlük genişleyen aralıklar kullanır. Sürenin dolması görevi tamamlamaz.</p>
+        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Notların yalnızca bu tarayıcıda saklanır. Aralıklı tekrar 1, 3, 7, 16 ve 35 günlük aralıklar kullanır. Sürenin dolması görevi tamamlamaz.</p>
       </details>
     </section>
     <dialog id="lengthDialog" aria-labelledby="lengthTitle">
@@ -366,8 +367,8 @@
       </div>
       <div id="recoveryBanner" class="recoveryBanner" role="status" hidden>
         <div>
-          <strong>Tek gün aksaması alışkanlığı silmez</strong>
-          <p>Araştırmalar tek boş günün otomatikliği bozmadığını gösteriyor. Önemli olan iki gün üst üste kopmamak: küçük bir görevle ritme dön.</p>
+          <strong id="recoveryTitle"></strong>
+          <p id="recoveryText"></p>
         </div>
         <button type="button" id="recoveryAction">Kolay görevle başla</button>
       </div>
@@ -424,155 +425,197 @@
       </div>
     </section>
     <section id="character" aria-labelledby="napoleonRankTitle" hidden>
-      <section id="napoleonCard" class="napoleonCard" aria-label="Napolyon rütbe durumu">
-        <div class="napoleonHero">
-          <button type="button" id="napoleonPortraitBtn" class="napoleonPortraitBtn" aria-label="Napolyon portresini büyüt">
-            <img id="napoleonPortrait" class="napoleonPortrait" width="512" height="512" alt="Napolyon portresi">
-            <span class="napoleonZoom" aria-hidden="true">Büyüt</span>
-          </button>
-          <div class="napoleonIdentity">
-            <div class="napoleonHead">
-              <div>
-                <small id="napoleonEra"></small>
-                <h2 id="napoleonRankTitle"></h2>
+      <div class="sectionTabs" data-page="character" role="group" aria-label="Karakter bölümleri">
+        <button type="button" data-section="rank" aria-pressed="true">Rütbe</button>
+        <button type="button" data-section="skills" aria-pressed="false">Yetenekler</button>
+        <button type="button" data-section="looks" aria-pressed="false">Görünüm</button>
+        <button type="button" data-section="badges" aria-pressed="false">Başarımlar</button>
+      </div>
+      <div data-panel="rank">
+        <section id="napoleonCard" class="napoleonCard" aria-label="Napolyon rütbe durumu">
+          <div class="napoleonHero">
+            <button type="button" id="napoleonPortraitBtn" class="napoleonPortraitBtn" aria-label="Napolyon portresini büyüt">
+              <img id="napoleonPortrait" class="napoleonPortrait" width="512" height="512" alt="Napolyon portresi">
+              <span class="napoleonZoom" aria-hidden="true">Büyüt</span>
+            </button>
+            <div class="napoleonIdentity">
+              <div class="napoleonHead">
+                <div>
+                  <small id="napoleonEra"></small>
+                  <h2 id="napoleonRankTitle"></h2>
+                </div>
+                <span id="napoleonStep" class="rankBadge"></span>
               </div>
-              <span id="napoleonStep" class="rankBadge"></span>
+              <p id="napoleonLook" class="napoleonLook"></p>
+              <p id="napoleonMotto" class="napoleonMotto"></p>
             </div>
-            <p id="napoleonLook" class="napoleonLook"></p>
-            <p id="napoleonMotto" class="napoleonMotto"></p>
+          </div>
+          <div class="napoleonProgress">
+            <div class="napoleonProgHead"><span id="napoleonScore"></span><small id="napoleonNext"></small></div>
+            <progress id="napoleonBar" max="100" value="0" aria-label="Sonraki rütbe ilerlemesi"></progress>
+          </div>
+          <div id="napoleonMeta" class="napoleonMeta"></div>
+          <div id="napoleonTrendWrap" class="miniTrendBox"></div>
+          <button type="button" id="skillPath" class="pathAction" hidden></button>
+          <div id="napoleonAlert" class="napoleonAlert" role="status" hidden></div>
+          <div id="napoleonRedlines" class="napoleonRedlines"></div>
+          <details class="rankHelp"><summary>Puanlar nasıl hesaplanır?</summary><p class="napoleonRules">Disiplinli gün +10..+16 · Tam gün +5 · Kaçırılan gün −35..−95 · Kreatin/diş kaçarsa −1 rütbe · Ders: 1 saat +22 (ceza yok) · 20 dk +8 / −12 (çift sayılmaz)</p>
+          </details>
+          <details id="rankDrawer" class="rankDrawer">
+            <summary id="rankSummary">Rütbe merdiveni (1 / 13 · Teğmen → İmparator)</summary>
+            <div id="rankLadder" class="rankLadder"></div>
+          </details>
+        </section>
+      </div>
+      <div data-panel="skills" hidden>
+        <h2>Yetenekler</h2>
+        <p>Görevlerin temel ödülü 5, 10 veya 25 XP. Kral Tacı ile daha fazla XP kazanırsın. Her 50 XP’de o yetenek seviye atlar.</p>
+        <div id="skillBalanceStrip" class="skillBalanceStrip"></div>
+        <div id="abilities"></div>
+      </div>
+      <div data-panel="looks" hidden>
+        <div class="armor">
+          <canvas id="portrait" width="42" height="38" aria-hidden="true"></canvas>
+          <div>
+            <small id="armorLevel"></small>
+            <h1 id="charTitle"></h1>
+            <p id="upgrade"></p>
           </div>
         </div>
-        <div class="napoleonProgress">
-          <div class="napoleonProgHead"><span id="napoleonScore"></span><small id="napoleonNext"></small></div>
-          <progress id="napoleonBar" max="100" value="0" aria-label="Sonraki rütbe ilerlemesi"></progress>
-        </div>
-        <div id="napoleonMeta" class="napoleonMeta"></div>
-        <div id="napoleonTrendWrap" class="miniTrendBox"></div>
-        <button type="button" id="skillPath" class="pathAction" hidden></button>
-        <div id="napoleonAlert" class="napoleonAlert" role="status" hidden></div>
-        <div id="napoleonRedlines" class="napoleonRedlines"></div>
-        <details class="rankHelp"><summary>Puanlar nasıl hesaplanır?</summary><p class="napoleonRules">Disiplinli gün +10..+16 · Tam gün +5 · Kaçırılan gün −35..−95 · Kreatin/diş kaçarsa −1 rütbe · Ders: 1 saat +22 (ceza yok) · 20 dk +8 / −12 (çift sayılmaz)</p>
-        </details>
-        <details id="rankDrawer" class="rankDrawer">
-          <summary id="rankSummary">Rütbe merdiveni (1 / 13 · Teğmen → İmparator)</summary>
-          <div id="rankLadder" class="rankLadder"></div>
-        </details>
-      </section>
-      <div class="armor">
-        <canvas id="portrait" width="42" height="38" aria-hidden="true"></canvas>
-        <div>
-          <small id="armorLevel"></small>
-          <h1 id="charTitle"></h1>
-          <p id="upgrade"></p>
-        </div>
+        <h2>Envanter</h2><div class="gearGrid" id="gear"></div>
+        <h2>Koleksiyon</h2>
+        <p>Seviye atlayarak veya dükkândan altınla yeni zırhlar, manzaralar ve unvanlar aç.</p>
+        <h3>Zırhlar</h3>
+        <div id="armorList" class="looks"></div>
+        <h3>Manzaralar</h3>
+        <div id="sceneList" class="looks"></div>
+        <h3>Unvanlar</h3>
+        <div id="titleList" class="titles"></div>
+      </div>
+      <div data-panel="badges" hidden>
+        <h2>Başarımlar <small id="badgeTotal"></small></h2><div id="badges"></div>
       </div>
       <div class="preferences"><label><input id="sound" type="checkbox"> Ses</label><label><input id="buzz" type="checkbox"> Titreşim</label><label><input id="autoSky" type="checkbox"> Gün döngüsü</label></div>
-      <h2>Envanter</h2><div class="gearGrid" id="gear"></div>
-      <h2>Başarımlar <small id="badgeTotal"></small></h2><div id="badges"></div>
-      <h2>Koleksiyon</h2>
-      <p>Seviye atlayarak veya dükkândan altınla yeni zırhlar, manzaralar ve unvanlar aç.</p>
-      <h3>Zırhlar</h3>
-      <div id="armorList" class="looks"></div>
-      <h3>Manzaralar</h3>
-      <div id="sceneList" class="looks"></div>
-      <h3>Unvanlar</h3>
-      <div id="titleList" class="titles"></div>
-      <h2 class="next">Yetenekler</h2>
-      <p>Görevlerin temel ödülü 5, 10 veya 25 XP. Kral Tacı ile daha fazla XP kazanırsın. Her 50 XP’de o yetenek seviye atlar.</p>
-      <div id="skillBalanceStrip" class="skillBalanceStrip"></div>
-      <div id="abilities"></div>
     </section>
     <section id="historyPage" aria-labelledby="historyTitle" hidden>
       <div class="panorama">
         <canvas id="historyScene" aria-hidden="true"></canvas>
         <h1 id="historyTitle">Geçmiş</h1><p id="weekSummary"></p>
       </div>
-      <div id="weeklyReviewCard" class="chartCard"></div>
-      <div id="progressTrendCard" class="chartCard"></div>
-      <div class="recentWeek">
-        <div class="between"><h2>Son 7 gün</h2><div class="weekModes">
-          <button type="button" class="plotMode" data-mode="tasks" aria-pressed="true">Görev</button><button type="button" class="plotMode" data-mode="focus" aria-pressed="false">Odak</button>
-        </div></div>
-        <div id="weekPlot"></div>
-        <button type="button" id="weekReadout"></button>
-        <small id="weekHint" hidden>Odak süresi, kaydedilen en az 5 dakikalık seansların tam dakikalarını gösterir.</small>
+      <div class="sectionTabs" data-page="historyPage" role="group" aria-label="Geçmiş bölümleri">
+        <button type="button" data-section="summary" aria-pressed="true">Özet</button>
+        <button type="button" data-section="trends" aria-pressed="false">Analiz</button>
+        <button type="button" data-section="habits" aria-pressed="false">Alışkanlıklar</button>
+        <button type="button" data-section="calendar" aria-pressed="false">Takvim</button>
       </div>
-      <div class="analyticsSplit">
-        <div id="weekdayChartCard" class="chartCard"></div>
-        <div id="obstacleChartCard" class="chartCard"></div>
-      </div>
-      <div id="periodStats"></div>
-      <div class="statStrip">
-        <div class="statCard">
-          <small>En uzun seri</small>
-          <strong id="statBest">0 gün</strong>
-          <span id="statBestSub"></span>
+      <div data-panel="summary">
+        <div id="weeklyReviewCard" class="chartCard"></div>
+        <div class="recentWeek">
+          <div class="between"><h2>Son 7 gün</h2><div class="weekModes">
+            <button type="button" class="plotMode" data-mode="tasks" aria-pressed="true">Görev</button><button type="button" class="plotMode" data-mode="focus" aria-pressed="false">Odak</button>
+          </div></div>
+          <div id="weekPlot"></div>
+          <button type="button" id="weekReadout"></button>
+          <small id="weekHint" hidden>Odak süresi, kaydedilen en az 5 dakikalık seansların tam dakikalarını gösterir.</small>
         </div>
-        <div class="statCard">
-          <small>Toplam görev</small>
-          <strong id="statTotal">0</strong>
-          <span id="statTotalSub"></span>
-        </div>
-        <div class="statCard">
-          <small>Son 30 gün</small>
-          <strong id="statMonth">0/30</strong>
-          <span id="statMonthSub"></span>
-        </div>
-      </div>
-      <div class="box historyBox" id="compare">
-        <h2>Alışkanlıkların ve görevlerin</h2>
-        <p id="compareSum"></p>
-        <div id="compareRows"></div>
-        <p>Yüzdeler, o günlerde planladığın görevlerin ne kadarını bitirdiğini gösterir. Fark tek başına sebep kanıtlamaz: iyi günlerde uygulamayı zaten daha çok açıyor olabilirsin. Ekran süresi yalnızca bu cihazda ölçülür.</p>
-      </div>
-      <div class="box historyBox">
-        <h2>Yıllık aktivite</h2>
-        <div id="yearScroll"><div id="yearGrid"></div></div>
-        <div class="yearLegend">Az <i></i><i></i><i></i><i></i><i></i> Çok</div>
-        <label class="datePicker">Gün seç<input type="date" id="pastDate"></label>
-        <h2 id="rangeName">Son 5 hafta</h2>
-        <div class="weekHead" aria-hidden="true">
-          <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
-        </div>
-        <div id="heatmap"></div>
-        <div class="legend" aria-hidden="true">
-          <span><i class="swatch full"></i>Tam gün</span>
-          <span><i class="swatch kept"></i>Seriye sayıldı</span>
-          <span><i class="swatch frozen"></i>Korundu</span>
-          <span><i class="swatch free"></i>Boş gün</span>
-          <span><i class="swatch partial"></i>Kısmi</span>
-        </div>
-        <div id="dayDetail"></div>
-      </div>
-      <details class="box historyBox" open><summary>Alışkanlık tutarlılığı ve başarı oranları</summary>
-        <div id="taskStats"></div>
-      </details>
-      <div id="skillAnalyticsCard" class="chartCard"></div>
-      <details class="box historyBox scienceBox">
-        <summary>Bilimsel dayanaklar ve yöntem</summary>
-        <div class="scienceList">
-          <div class="scienceItem">
-            <b>Alışkanlık gücü eğrisi · Lally ve ark. (2010, Eur. J. Soc. Psychol.)</b>
-            <p>Alışkanlıklar 21 günde değil, ortalama 66 günde (18–254 gün arası) asimptotik bir eğriyle otomatikleşir. Tek bir günün kaçması alışkanlığı silmez; asıl risk üst üste kopmalardır. Uygulamadaki alışkanlık gücü bu yüzden tek boş günde yalnızca hafif düşer.</p>
+        <div class="statStrip">
+          <div class="statCard">
+            <small>En uzun seri</small>
+            <strong id="statBest">0 gün</strong>
+            <span id="statBestSub"></span>
           </div>
-          <div class="scienceItem">
-            <b>İlerleme takibi ve hareketli ortalama · Harkin ve ark. (2016, Psychological Bulletin)</b>
-            <p>138 deneylik meta-analiz, ilerlemeyi düzenli kaydedip gözden geçirmenin hedef başarısını belirgin biçimde desteklediğini gösterir. 7 günlük hareketli ortalama, tek günlük gürültüyü süzerek gerçek eğilimi görmeni sağlar.</p>
+          <div class="statCard">
+            <small>Toplam görev</small>
+            <strong id="statTotal">0</strong>
+            <span id="statTotalSub"></span>
           </div>
-          <div class="scienceItem">
-            <b>Eğer–O Zaman planları · Gollwitzer &amp; Sheeran (2006) &amp; 2024 meta-analizi (642 test)</b>
-            <p>Belirli bir ipucunu ("kahvaltıdan sonra") veya engeli ("dikkatim dağılırsa") net bir eyleme bağlamak, yalnızca niyet etmekten anlamlı biçimde daha etkilidir.</p>
-          </div>
-          <div class="scienceItem">
-            <b>Aktif geri çağırma ve aralıklı tekrar · Cepeda ve ark. (2006, 2008) &amp; Yang ve ark. (2021)</b>
-            <p>Notu açmadan önce aklında kalanı yazmak (açık geri çağırma) ve tekrarları genişleyen aralıklara (1, 3, 7, 16, 35 gün) yaymak kalıcılığı artırır ve "biliyorum yanılsamasını" azaltır.</p>
-          </div>
-          <div class="scienceItem">
-            <b>Kısa molalar ve fizyolojik iç çekiş · Albulescu ve ark. (2022) &amp; Balban ve ark. (2023)</b>
-            <p>Kısa molalar yorgunluğu hafifletip enerjiyi tazeler. Burundan iki kısa nefes ve ağızdan uzun verişten oluşan döngüsel iç çekiş, kısa sürede fizyolojik gerginliği düşürmede etkilidir.</p>
+          <div class="statCard">
+            <small>Son 30 gün</small>
+            <strong id="statMonth">0/30</strong>
+            <span id="statMonthSub"></span>
           </div>
         </div>
-      </details>
+        <div id="periodStats"></div>
+      </div>
+      <div data-panel="trends" hidden>
+        <div id="progressTrendCard" class="chartCard"></div>
+        <div class="analyticsSplit">
+          <div id="weekdayChartCard" class="chartCard"></div>
+          <div id="obstacleChartCard" class="chartCard"></div>
+        </div>
+        <div id="skillAnalyticsCard" class="chartCard"></div>
+        <div class="box historyBox" id="compare">
+          <h2>Alışkanlıkların ve görevlerin</h2>
+          <p id="compareSum"></p>
+          <div id="compareRows"></div>
+          <p>Yüzdeler, o günlerde planladığın görevlerin ne kadarını bitirdiğini gösterir. Fark tek başına sebep kanıtlamaz: iyi günlerde uygulamayı zaten daha çok açıyor olabilirsin. Ekran süresi yalnızca bu cihazda ölçülür.</p>
+        </div>
+      </div>
+      <div data-panel="habits" hidden>
+        <div class="box historyBox">
+          <h2>Alışkanlık gücü</h2>
+          <p class="chartFoot">Tekrarlarına göre hesaplanan bir tahmindir, ölçüm değildir. Her tamamlama gücü artırır, her aksama biraz düşürür. Orta zorlukta bir görev 66 tekrarda %95’e ulaşır.</p>
+          <div id="taskStats"></div>
+        </div>
+        <details class="box historyBox scienceBox">
+          <summary>Bilimsel dayanaklar ve sınırları</summary>
+          <div class="scienceList">
+            <div class="scienceItem">
+              <b>Alışkanlık gücü · Lally ve ark. (2010), Singh ve ark. (2024)</b>
+              <p>Lally’nin çalışmasında otomatikliğin %95’ine ulaşmak ortanca 66 gün sürdü (18–254 gün). Katılımcıların yaklaşık yarısı 12 haftada bu düzeye varamadı. 2024 meta-analizi ortancayı 59–66 gün, kişiler arası aralığı 4–335 gün buldu. Tek bir aksama sonucu değiştirmedi, sık aksama ise ulaşılan düzeyi düşürdü. Uygulama bu eğriyi tekrar sayısına uygular. Kolay görevde 44, zor görevde 99 tekrar uygulamanın kendi varsayımıdır.</p>
+            </div>
+            <div class="scienceItem">
+              <b>Sabah ve kendi seçimin · Singh ve ark. (2024, Healthcare)</b>
+              <p>Sabah yapılan ve kişinin kendi seçtiği alışkanlıklar daha güçlü oluşma eğilimindeydi. Oturtmak istediğin tek bir görevi sabaha almak makul bir ilk denemedir.</p>
+            </div>
+            <div class="scienceItem">
+              <b>İlerlemeyi kaydetmek · Harkin ve ark. (2016, Psychological Bulletin)</b>
+              <p>138 çalışmada ilerlemeyi izlemeye yönlendirmek hedefe ulaşmayı küçük-orta ölçüde artırdı (d = 0,40). Etki, sonuç yazıldığında daha büyüktü. 7 günlük hareketli ortalama bu çalışmadan gelmez, tek günlük dalgalanmayı süzen bir gösterimdir.</p>
+            </div>
+            <div class="scienceItem">
+              <b>Eğer–o zaman planları · Sheeran, Listrom ve Gollwitzer (2024)</b>
+              <p>642 testlik meta-analizde “şu olursa bunu yaparım” biçimindeki planların etkisi d = 0,27–0,66 arasındaydı. Etki, plan açık bir eğer–o zaman cümlesi olduğunda ve kişi hedefi gerçekten istediğinde daha büyüktü.</p>
+            </div>
+            <div class="scienceItem">
+              <b>Seri Koruma · Sharif ve Shu (2017)</b>
+              <p>Zor bir hedefe sınırlı sayıda “acil durum” hakkı eklemek, aynı hedefi haksız vermeye göre sebatı artırdı. Bu yüzden koruma sayısı sınırlıdır ve bedeli vardır.</p>
+            </div>
+            <div class="scienceItem">
+              <b>Hatırlama ve aralıklı tekrar · Cepeda ve ark. (2006), Karpicke ve Bauernschmidt (2011)</b>
+              <p>Notu açmadan hatırlamaya çalışmak ve tekrarları günlere yaymak kalıcılığı artırır. Aralıkların giderek açılması eşit aralıklardan üstün bulunmadı, belirleyici olan toplam aralığın uzunluğuydu. 1, 3, 7, 16 ve 35 gün pratik bir takvimdir.</p>
+            </div>
+            <div class="scienceItem">
+              <b>Kısa molalar ve iç çekiş nefesi · Albulescu ve ark. (2022), Balban ve ark. (2023)</b>
+              <p>10 dakikaya kadar molalar dinçliği artırıp yorgunluğu azalttı (d ≈ 0,35), performansı ise genel olarak anlamlı artırmadı. İç çekiş nefesi günde 5 dakika, 28 gün uygulandığında olumlu duyguyu meditasyondan daha çok artırdı. Kaygıda gruplar arasında fark çıkmadı ve yöntem çalışma molasında denenmedi.</p>
+            </div>
+            <div class="scienceItem">
+              <b>Oyun kuralları</b>
+              <p>Altın, XP, rütbe puanı ve düşman canı oyun tasarımıdır, bilimsel bir ölçüm değildir. Grafikler yalnızca senin kaydını gösterir ve sebep kanıtlamaz.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div data-panel="calendar" hidden>
+        <div class="box historyBox">
+          <h2>Yıllık aktivite</h2>
+          <div id="yearScroll"><div id="yearGrid"></div></div>
+          <div class="yearLegend">Az <i></i><i></i><i></i><i></i><i></i> Çok</div>
+          <label class="datePicker">Gün seç<input type="date" id="pastDate"></label>
+          <h2 id="rangeName">Son 5 hafta</h2>
+          <div class="weekHead" aria-hidden="true">
+            <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+          </div>
+          <div id="heatmap"></div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="swatch full"></i>Tam gün</span>
+            <span><i class="swatch kept"></i>Seriye sayıldı</span>
+            <span><i class="swatch frozen"></i>Korundu</span>
+            <span><i class="swatch free"></i>Boş gün</span>
+            <span><i class="swatch partial"></i>Kısmi</span>
+          </div>
+          <div id="dayDetail"></div>
+        </div>
+      </div>
     </section>
     <section id="cloudPage" hidden aria-labelledby="cloudTitle">
       <div class="panorama">
@@ -752,7 +795,7 @@
         <summary>Alt görevler, haftalık hedef ve son tarih</summary>
         <label>Alt görevler (her satıra bir tane)<textarea id="subInput" rows="3" maxlength="800" placeholder="Çantayı hazırla&#10;Isınma yap"></textarea></label>
         <label id="weekField">Haftalık hedef (gün)<input id="weekGoal" type="number" min="1" max="7" placeholder="Örn. 3"></label>
-        <p id="weekHelp">Pazartesi yenilenir. Hedefi aşarsan görevleri yapmaya devam edebilirsin.</p>
+        <p id="weekHelp">Hedef dolunca görev pazartesiye kadar listeden çıkar. İstersen “Bugün olmayan görevler” bölümünden o güne alabilirsin.</p>
         <label id="dueField">Son tarih<input type="date" id="deadline"></label>
         <p id="dueHelp">Tarihi geçse de tamamlayana kadar listede kalır.</p>
       </details>
@@ -897,20 +940,20 @@
     })();
   </script>
   <script src="art.js?v=42"></script>
-  <script src="character.js?v=45"></script>
-  <script src="napoleon.js?v=45"></script>
-  <script src="library.js?v=44"></script>
-  <script src="adventure.js?v=44"></script>
-  <script src="insights.js?v=45"></script>
+  <script src="character.js?v=46"></script>
+  <script src="napoleon.js?v=46"></script>
+  <script src="library.js?v=46"></script>
+  <script src="adventure.js?v=46"></script>
+  <script src="insights.js?v=46"></script>
   <script src="tale.js?v=42"></script>
-  <script src="ritual.js?v=44"></script>
-  <script src="quest.js?v=45"></script>
+  <script src="ritual.js?v=46"></script>
+  <script src="quest.js?v=46"></script>
   <script src="study.js?v=42"></script>
   <script src="camp.js?v=45"></script>
   <script src="napoleon-save.js?v=42"></script>
-  <script src="cloud.js?v=45"></script>
-  <script src="alerts.js?v=44"></script>
-  <script src="journey.js?v=45"></script>
-  <script src="analytics.js?v=45"></script>
+  <script src="cloud.js?v=46"></script>
+  <script src="alerts.js?v=46"></script>
+  <script src="journey.js?v=46"></script>
+  <script src="analytics.js?v=46"></script>
 </body>
 </html>

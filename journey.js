@@ -100,7 +100,7 @@
     $('weekReadout').textContent=note(selected)+' →';
     $('weekReadout').onclick=()=>{
       if (selectedDay!==selected.key) selectHistoryDay(selected.key);
-      $('dayDetail').scrollIntoView({block:'center'});
+      showDayDetail();
     };
   }
   for (const button of buttons) button.onclick=()=>{

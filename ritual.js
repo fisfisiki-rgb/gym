@@ -169,7 +169,7 @@ function openClose() {
   if (!canClose()) return toast('Günü '+CLOSE_HOUR+'.00’den sonra kapatabilirsin.');
   const r = ritualOf(), goal = dayGoal(), tasks = todayTasks(), focus = focusMinutes(day);
   $('closeSum').textContent = tasks.filter(isTaskSatisfied).length+' / '+tasks.length+' görev · '+focus+' dk odak · '+
-    (goal.met ? 'Seri hedefi tuttu' : goal.free || goal.skippedAll ? 'Boş gün' : 'Seri için '+goal.left+' görev kaldı');
+    (goal.met ? 'Seri hedefi tuttu' : goal.free ? 'Boş gün' : goal.skippedAll ? 'Bütün görevler atlandı, gün seriye sayılmaz' : 'Seri için '+goal.left+' görev kaldı');
   const form = $('closeForm').elements;
   form.mood.value = r.mood ? String(r.mood) : '';
   form.block.value = r.block || '';

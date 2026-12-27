@@ -12,7 +12,7 @@ const mainQuests = [
   {id:'recall', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Hafızanı 3 soruyla sına', days:[1,4],
     steps:['Çalıştığın konudan 3 soru yaz','Notlarına bakmadan cevapla','Yanıtlarını kontrol et']},
   {id:'sketch', skill:'mind', icon:'star', effort:'mid', gold:15, name:'Bir fikrin zihin haritasını çiz', days:[2,5,0],
-    note:'Ana fikri ortaya yaz. Üç dal çiz ve her birine bir örnek ekle.'},
+    note:'Ana fikri ortaya yaz. Önce aklından üç dal ve birer örnek çiz, sonra kaynağa bakıp eksikleri ekle.'},
   {id:'puzzle', skill:'mind', icon:'jewel', effort:'easy', gold:10, name:'Bir mantık bulmacası çöz', days:[3,6],
     note:'Sudoku, satranç problemi veya bir bilmece seç.'},
 

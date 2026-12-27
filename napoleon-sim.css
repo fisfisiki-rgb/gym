@@ -996,7 +996,7 @@ dialog::backdrop { background: #34261161; backdrop-filter:blur(4px); }
 }
 
 /* Short practice rounds share the campaign's counters and map art. */
-#openTactics {display:flex;align-items:center;gap:12px;text-align:left;padding:14px 18px;border:1px solid #d9ae4b;border-radius:16px;background:linear-gradient(106deg,#fff0b7,#fffbec);color:var(--gold)}
+#openTactics {grid-column:1/-1;display:flex;align-items:center;gap:12px;text-align:left;padding:14px 18px;border:1px solid #d9ae4b;border-radius:16px;background:linear-gradient(106deg,#fff0b7,#fffbec);color:var(--gold)}
 #openTactics:hover {border-color:var(--gold)}
 #tacticsCount {margin:0 auto 0 14px;color:var(--gold);font-weight:700}
 #tacticsBody {display:grid;gap:12px}

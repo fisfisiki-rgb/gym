@@ -1,5 +1,38 @@
 /* Scientific progress charts, habit strength curves, and editorial visual polish. */
 
+/* Long pages are split into sections */
+.sectionTabs {
+  position: sticky;
+  top: 8px;
+  z-index: 7;
+  display: flex;
+  gap: 3px;
+  margin: 14px 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #f7f2e6;
+  box-shadow: var(--soft-shadow);
+}
+.sectionTabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 6px;
+  border-radius: 11px;
+  color: var(--dim);
+  font: 700 14.5px var(--sans);
+}
+.sectionTabs button:hover { color: var(--ink); }
+.sectionTabs button[aria-pressed=true] {
+  background: #fff;
+  color: var(--gold);
+  box-shadow: 0 1px 5px #3c290f1f;
+}
+[data-panel] > :first-child { margin-top: 0; }
+/* Leaves room for the tabs above it. */
+#dayDetail { scroll-margin-top: 72px; }
+
 .chartCard {
   background: var(--card);
   border: 1px solid var(--line);
@@ -117,9 +150,15 @@
   stroke-dasharray: 5 4;
 }
 .refText {
-  font: 650 10.5px var(--sans);
+  font: 650 11.5px var(--sans);
   fill: #84590b;
-  stroke: none;
+}
+/* A white edge keeps the label readable where a line crosses it. */
+.chartSvg .refText {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 .axisText {
   font: 600 11px var(--sans);
@@ -318,14 +357,13 @@
 }
 .radarSvg {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   height: auto;
-  aspect-ratio: 420 / 310;
   justify-self: center;
   overflow: visible;
 }
 .radarLbl { font: 700 12.5px var(--sans); stroke: none; }
-.radarVal { font: 600 10.5px var(--sans); fill: #6b6456; stroke: none; }
+.radarVal { font: 600 11.5px var(--sans); fill: #6b6456; stroke: none; }
 .skillMomList {
   display: grid;
   gap: 10px;
@@ -412,6 +450,7 @@
 .spark14 .sp-frozen { background: #8bbad1; }
 .spark14 .sp-pending { background: #f3c850; }
 .habitRowCard progress { height: 5px; }
+.habitMore { justify-self: center; min-width: 200px; grid-column: 1 / -1; }
 
 /* Character mini trend & skill balance */
 .miniTrendBox {
@@ -423,7 +462,7 @@
   gap: 4px;
 }
 .miniTrendHead small { font-size: 11.5px; color: var(--dim); font-weight: 650; }
-.miniTrendHead b { font-size: 12px; color: var(--dim); }
+.miniTrendHead b { font-size: 12px; color: var(--dim); white-space: nowrap; }
 .miniTrendHead b.up { color: var(--success); }
 .miniTrendHead b.down { color: var(--danger); }
 .miniTrendSvg { display: block; width: 100%; height: auto; }
@@ -580,6 +619,7 @@
 
 /* Scientific basis expandable card */
 .scienceBox {
+  display: block;
   margin-top: 14px;
 }
 .scienceList {
@@ -770,11 +810,16 @@
 }
 @media (max-width: 650px) {
   .chartCard { padding: 15px 14px; border-radius: 16px; }
+  .sectionTabs { top: 6px; margin: 11px 0; }
+  .sectionTabs button { flex: 1 1 auto; font-size: 13px; padding: 0 2px; }
   .reviewKpi strong { font-size: 19px; }
   .bossWeekHistory { gap: 3px; }
   .bwCol small { font-size: 9.5px; }
   .recoveryBanner { flex-direction: column; align-items: stretch; }
   .recallGrades { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .sectionTabs button { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .breathOrb, .rankFlash, .wdFill, .bwFill, .obsFill { transition: none !important; animation: none !important; }
