@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
   <link rel="preload" href="assets/dm.woff2?v=49" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=49">
-  <link rel="stylesheet" href="quest.css?v=52">
+  <link rel="stylesheet" href="quest.css?v=53">
   <link rel="stylesheet" href="study.css?v=48">
   <link rel="stylesheet" href="journey.css?v=52">
   <link rel="stylesheet" href="analytics.css?v=46">
@@ -117,19 +117,28 @@
         <div class="bossMeta"><span id="bossDate"></span><span id="bossCountdown" class="bossCountdown"></span></div>
       </div>
       <div class="battleScene">
-        <div class="arena" id="arena">
-          <canvas id="arenaSky" role="img"></canvas>
-          <canvas id="arenaFx" aria-hidden="true"></canvas>
-          <div id="arenaVictory" class="arenaVictory" hidden>
-            <span>ZAFER</span>
-            <strong></strong>
-            <small></small>
+        <div id="arenaDock">
+          <div class="arena" id="arena">
+            <div id="arenaView">
+              <canvas id="arenaSky" role="img"></canvas>
+              <canvas id="arenaSolid" aria-hidden="true"></canvas>
+              <canvas id="arenaFx" aria-hidden="true"></canvas>
+            </div>
+            <div id="arenaVictory" class="arenaVictory" hidden>
+              <span>ZAFER</span>
+              <strong></strong>
+              <small></small>
+            </div>
           </div>
+        </div>
+        <div class="rangeEntry">
+          <button type="button" id="enterRange" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>Nişan modu</button>
+          <span>Basılı tut, halka altın rengine dönünce bırak.</span>
+          <button type="button" id="battleSound" class="soundToggle" aria-label="Ses efektleri"></button>
         </div>
         <div class="enemyStats">
           <div class="bossTop">
             <div class="bossIdentity"><b id="bossName"></b><small id="bossTitle"></small></div>
-            <span class="arenaHint">Sahneye dokunarak hasarsız atış yap</span>
             <span id="bossPhase" class="phaseBadge"></span>
           </div>
           <div class="hpWrap">
@@ -143,17 +152,12 @@
           </div>
         </div>
       </div>
-      <button type="button" id="battleTarget" class="pathAction" hidden></button>
-      <div id="bossBubble" class="bossBubble" role="status" aria-live="polite"></div>
-      <div id="chestCard"><canvas data-art="chest" aria-hidden="true"></canvas><div><strong id="chestTitle"></strong><p id="chestInfo"></p></div><button id="claim" class="primary">Sandığı aç</button></div>
-      <button type="button" id="pastChests" class="pastChests" hidden></button>
-      <div class="fireRange" aria-label="Zevk için atış poligonu">
+      <div class="fireRange" aria-label="Atış talimi">
         <div class="fireHead">
-          <div class="fireTitle"><strong>Atış Poligonu</strong><span class="zeroBadge">0 HP · Can azaltmaz</span></div>
+          <div class="fireTitle"><strong>Atış talimi</strong><span class="zeroBadge">Hasar yalnızca görevlerden</span></div>
           <div class="fireStats">
             <span id="funCombo" class="funCombo" hidden></span>
             <span id="funCount">0 atış</span>
-            <button type="button" id="battleSound" class="soundToggle" aria-label="Ses efektleri" title="Ses efektleri"></button>
           </div>
         </div>
         <div class="arsenalBar">
@@ -162,19 +166,23 @@
         </div>
         <div id="ammoBar" class="ammoBar" role="radiogroup" aria-label="Açık saldırı ekipmanları"></div>
         <div class="fireControls">
-          <button type="button" id="fireBtn" class="fireBtn"><span>Ateş Et!</span><small>Basılı tut: seri atış</small></button>
+          <button type="button" id="fireBtn" class="fireBtn"><span>Ateş et</span><small>Seri atış için basılı tut</small></button>
           <div class="hypeBox">
             <div class="hypeHead"><span>Coşku</span><small id="hypePct">0%</small></div>
             <progress id="hypeBar" max="100" value="0" aria-label="Coşku göstergesi"></progress>
           </div>
-          <button type="button" id="superFireBtn" class="superFireBtn" disabled>Gösteri Atışı</button>
+          <button type="button" id="superFireBtn" class="superFireBtn" disabled>Özel atış</button>
         </div>
-        <p class="fireNote">İster doğrudan bossun üstüne tıkla, ister düğmeye basılı tut (klavyede Boşluk / 1-9). Her seviyede yeni bir saldırı ekipmanı açılır (Sv. 30’a kadar). Gerçek hasar yalnızca görev tamamlayınca verilir.</p>
+        <p class="fireNote">Sahnede hedefe dokun veya basılı tutup bırak. Tam isabet coşkuyu daha hızlı doldurur. Klavyede boşlukla atış yapabilir, 1–9 ile silah değiştirebilirsin.</p>
         <details id="arsenalDrawer" class="arsenalDrawer">
           <summary id="arsenalSummary">Tüm saldırı ekipmanları (1 / 30)</summary>
           <div id="arsenalGrid" class="arsenalGrid"></div>
         </details>
       </div>
+      <button type="button" id="battleTarget" class="pathAction" hidden></button>
+      <div id="bossBubble" class="bossBubble" role="status" aria-live="polite"></div>
+      <div id="chestCard"><canvas data-art="chest" aria-hidden="true"></canvas><div><strong id="chestTitle"></strong><p id="chestInfo"></p></div><button id="claim" class="primary">Sandığı aç</button></div>
+      <button type="button" id="pastChests" class="pastChests" hidden></button>
       <div class="bossDossier" id="bossDossier"></div>
       <div class="battleSummary" id="battleSummary"></div>
       <div class="box weekChartBox">
@@ -695,6 +703,23 @@
     </section>
     <p id="storageError" role="alert" hidden>İlerleme kaydedilemiyor. Tarayıcıda site verilerine izin ver.</p>
   </main>
+  <dialog id="rangeMode" aria-labelledby="rangeTitle" aria-describedby="rangeHelp">
+    <div id="rangeStage"></div>
+    <div class="rangeTop">
+      <div><small>ATIŞ TALİMİ · HASARSIZ</small><h2 id="rangeTitle"></h2></div>
+      <button id="rangeAudio" type="button" aria-label="Ses efektleri"></button>
+      <button id="exitRange" type="button" aria-label="Nişan modundan çık" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div class="rangeBottom">
+      <output id="rangeScore" aria-live="off"></output>
+      <div class="rangeActions">
+        <button type="button" id="rangeAmmo" title="Silah değiştir"><canvas aria-hidden="true"></canvas><span></span></button>
+        <button type="button" id="rangeTrigger">Ateş et</button>
+        <button type="button" id="rangeSpecial" disabled>Özel atış</button>
+      </div>
+      <p id="rangeHelp">Nişan için sürükle · Halka altın rengine dönünce bırak</p>
+    </div>
+  </dialog>
   <template id="row">
     <div class="row">
       <label>
@@ -950,11 +975,13 @@
       };
     })();
   </script>
-  <script src="art.js?v=51"></script>
+  <script src="art.js?v=53"></script>
   <script src="character.js?v=46"></script>
   <script src="napoleon.js?v=46"></script>
   <script src="library.js?v=52"></script>
-  <script src="adventure.js?v=51"></script>
+  <script src="battle-model.js?v=53"></script>
+  <script src="battle-fx.js?v=53"></script>
+  <script src="adventure.js?v=53"></script>
   <script src="insights.js?v=46"></script>
   <script src="tale.js?v=42"></script>
   <script src="ritual.js?v=52"></script>

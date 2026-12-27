@@ -609,8 +609,8 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #hp::-moz-progress-bar,#miniHP::-moz-progress-bar {background:#e97866}
 #battle .heading {flex-wrap:wrap;gap:6px}
 .battleScene {overflow:hidden;border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 32px #62451b18}
-.arena {isolation:isolate;position:relative;overflow:hidden;aspect-ratio:12/5;background:#302321;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#arenaSky,#arenaFx {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+.arena {isolation:isolate;position:relative;overflow:hidden;aspect-ratio:12/5;background:#302321;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:pan-y;-webkit-touch-callout:none}
+#arenaView,#arenaSky,#arenaSolid,#arenaFx {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
 #arenaSky {object-fit:cover;object-position:50% 50%}
 .arena[data-phase=fallen] #arenaSky {filter:saturate(.55) brightness(.75)}
 .enemyStats {display:grid;gap:7px;background:var(--card);padding:14px 20px 15px}
@@ -721,8 +721,6 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .bossMeta {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .bossCountdown {font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f7f3e9;border:1px solid #baab8d;color:var(--gold);white-space:nowrap}
 
-.arena.shake {animation:arenaShake .2s ease-out}
-@keyframes arenaShake {0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
 
 .bossTop,.bossBottom {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .bossIdentity {display:grid;gap:1px;min-width:0}
@@ -735,7 +733,6 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .hpWrap {position:relative;width:100%}
 .hpTick {position:absolute;top:0;bottom:0;width:2px;background:#faf8f2;pointer-events:none}
 .weakBadge {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff6da;border:1px solid #baab8d;color:#4b4436;white-space:nowrap}
-.arenaHint {font-size:12px;color:var(--dim);font-weight:500}
 
 .bossBubble {position:relative;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#ffffff;border:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));color:var(--ink);font-size:13px;font-weight:600;line-height:1.4;min-height:42px;display:flex;align-items:center}
 .bossBubble::before {content:"";position:absolute;top:-7px;right:18%;width:12px;height:12px;background:#ffffff;border-left:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));border-top:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));transform:rotate(45deg)}
@@ -862,7 +859,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .soundToggle:hover {border-color:var(--accent);color:var(--ink)}
 }
 @media(prefers-reduced-motion:reduce){
-  .arena.shake,.bossBubble.pop,.superFireBtn.ready {animation:none}
+  .bossBubble.pop,.superFireBtn.ready {animation:none}
 }
 @media(max-width:730px){
   .arena {aspect-ratio:15/7}
@@ -870,7 +867,6 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .bossBottom {flex-wrap:wrap;gap:4px}
   .arenaVictory {right:12px;bottom:14%;padding:10px 14px}
   .arenaVictory strong {font-size:15px}
-  .arenaHint {display:none}
   .arsenalGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .fireControls {grid-template-columns:1fr 1fr}
   .hypeBox {grid-column:1/-1;order:3}
@@ -1302,3 +1298,69 @@ header {background:#ffffffeb}
   .primary:hover:not(:disabled) {box-shadow:inset 0 0 0 1px #c78b0c36,0 6px 16px #ac730724}
 }
 
+
+/* The same interactive canvas moves between the weekly card and the aiming view. */
+#arenaFx {z-index:2}
+#arenaSolid {z-index:1}
+#arenaView {transform-origin:center}
+.rangeEntry {display:flex;gap:14px;align-items:center;background:linear-gradient(105deg,#241b14,#37291f);padding:10px 16px;color:#efe6d8}
+.rangeEntry span {font:500 13px/1.35 var(--sans);color:#f0dfc2}
+#enterRange {border-radius:10px;background:linear-gradient(#ffe5a0,#efbe56);border:1px solid #ffdc8c;color:#3b2409;min-height:40px;padding:0 15px;font-size:14px;white-space:nowrap}
+#enterRange:hover,#rangeTrigger:hover {filter:brightness(1.08)}
+#battleSound {margin-left:auto;color:#fff4db;border-color:#fff3d348;background:#ffffff0a;white-space:nowrap;min-height:38px}
+#battleSound.on {color:#ffda78}
+#battle .fireRange {grid-template-columns:minmax(0,1fr);padding:14px 16px;gap:10px}
+#battle .fireBtn {background:linear-gradient(#ffe5a0,#efbe56);color:#38250a;touch-action:none}
+#battle .fireControls {order:-1}
+#battle .fireHead {order:-2}
+#battle .arsenalBar {order:1}
+#battle .arsenalDrawer {order:2}
+#battle .fireNote {margin:0}
+body:has(#rangeMode[open]) {overflow:hidden}
+#rangeMode {margin:0;padding:0;position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;overflow:hidden;border:0;border-radius:0;background:#130e09;color:#fff8e6;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:contain;isolation:isolate}
+#rangeMode::backdrop {background:#100d0b}
+#rangeStage,#rangeStage .arena {position:absolute;inset:0;height:100%;width:100%;aspect-ratio:auto;touch-action:none}
+#rangeMode #arenaSky {filter:none}
+#rangeMode .arenaVictory {display:none}
+#rangeStage::after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,transparent 40%,#13080752 100%),linear-gradient(#0e0905a8,transparent 18%,transparent 70%,#0d080582 90%,#0e0905f5)}
+.rangeTop,.rangeBottom {position:absolute;left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));display:flex;align-items:center;pointer-events:none;text-shadow:0 2px 6px #130904}
+#rangeMode button {color:inherit;pointer-events:auto;min-height:46px;border:1px solid #edcb856b;border-radius:10px;background:#120e09b8;backdrop-filter:blur(10px);font:650 14px var(--sans);padding:0 16px;-webkit-touch-callout:none;touch-action:none}
+#rangeMode button:focus-visible {outline:2px solid #ffe79d}
+.rangeTop {top:max(4%,env(safe-area-inset-top));gap:10px}
+.rangeTop div {margin-right:auto}
+.rangeTop small {font:750 11px var(--sans);letter-spacing:.18em;color:#ffe7a4}
+#rangeTitle {font:650 clamp(21px,3vw,34px)/1.2 var(--serif);color:#fff7e2;margin:3px 0}
+#rangeMode #exitRange {width:46px;padding:0}
+.rangeBottom {bottom:max(2.4%,env(safe-area-inset-bottom));flex-direction:column;gap:10px}
+.rangeActions {display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;width:min(100%,620px)}
+#rangeAmmo {min-width:0}
+#rangeAmmo canvas {width:24px}
+#rangeAmmo span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rangeAmmo:not(:disabled)::after {content:"⇄";color:#fadb92}
+#rangeMode #rangeAmmo:disabled,#rangeMode #rangeSpecial:disabled {opacity:1}
+#rangeMode #rangeTrigger,#rangeMode #rangeSpecial:not(:disabled) {color:#3b220c;border-color:#ffda85;background:linear-gradient(#ffe8a8,#e6ae4c);box-shadow:0 0 25px #f5942033, inset 0 -3px 0 #8a54194a}
+#rangeMode #rangeTrigger:active {filter:brightness(1.18)}
+#rangeScore {min-height:1.3em;font:700 15px var(--sans);color:#ffe9ad}
+#rangeHelp {margin:0;color:#fff3d8;text-align:center;font:550 13px/1.35 var(--sans)}
+@media(max-width:650px){
+  .rangeEntry {padding:9px 11px;gap:8px}
+  .rangeEntry span {display:none}
+  #battle .fireRange {padding:12px}
+  #battle .fireBtn {padding-inline:4px}
+  #enterRange {font-size:13px;min-height:38px}
+  .rangeActions,.rangeTop {gap:6px}
+  #rangeMode button {font-size:12px;gap:4px;padding:0 8px}
+  #rangeAmmo canvas {display:none}
+  #rangeHelp {font-size:11px}
+  .rangeTop small {font-size:9px}
+}
+@media(max-height:490px){
+  .rangeBottom {gap:3px;bottom:max(2%,env(safe-area-inset-bottom))}
+  .rangeTop {top:3%}
+  .rangeTop small,#rangeHelp {display:none}
+  #rangeMode button {min-height:39px}
+  #rangeScore {font-size:12px}
+}
+#arenaDock {aspect-ratio:12/5}
+@media(max-width:730px){#arenaDock {aspect-ratio:15/7}}
+#rangeMode #rangeTrigger.perfect {background:#ffde67;box-shadow:0 0 22px #ffb400b3,inset 0 0 0 2px #fff3c3}

@@ -556,6 +556,9 @@ function syncBattleSound() {
   if(!btn) return;
   const on=!!prefs.sound;
   btn.textContent=on?'Ses açık':'Ses kapalı';
+  const inRange=document.getElementById('rangeAudio');
+  inRange.textContent=btn.textContent;
+  inRange.setAttribute('aria-pressed',String(on));
   btn.classList.toggle('on',on);
   btn.setAttribute('aria-pressed',String(on));
 }
@@ -625,14 +628,6 @@ function heroEquip() {
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.
 (()=>{
   const FUN_KEY='lifequest.funshots';
-  const ZERO_WORDS=[
-    '0 HP',
-    'PUF!',
-    '0 HASAR',
-    'KALKAN!',
-    'GIDIK!',
-    'ŞAKA!'
-  ];
   const FALLEN_QUOTES=[
     'Tamam tamam, zaten yenildim!',
     'Yerde yatan bossa da mı 0 HP?',
@@ -650,10 +645,7 @@ function heroEquip() {
   let playerLevel=1;
   let lastRenderedLevel=0;
   let funCombo=0, comboTimer=null, funHype=0, lastShotAt=0, hypeTimer=null;
-  let bubbleTimer=null, arenaShakeTimer=null;
-  let rapidTimer=null, rafId=0, lastFrame=0, superTimers=[];
-  let fxW=0, fxH=0, projectiles=[], bolts=[], beams=[], particles=[], rings=[], popups=[];
-
+  let bubbleTimer=null;
   const arenaEl=document.getElementById('arena');
   const fxCanvas=document.getElementById('arenaFx');
   const bubbleEl=document.getElementById('bossBubble');
@@ -671,7 +663,6 @@ function heroEquip() {
   const battleSoundBtn=document.getElementById('battleSound');
   if(!arenaEl||!fxCanvas||!ammoBar||!fireBtn) return;
 
-  const fxCtx=fxCanvas.getContext('2d');
 
   function unlockedArsenal(){
     return arsenal.filter(w=>w.level<=playerLevel);
@@ -692,25 +683,14 @@ function heroEquip() {
     const h=Math.max(0,Math.min(100,Math.round(funHype)));
     if(hypeBar) hypeBar.value=h;
     if(hypePct) hypePct.textContent=h+'%';
+    special.disabled=h<100;
+    special.textContent=h===100?'Özel atış':'Özel · %'+h;
+    document.getElementById('rangeScore').textContent=funCombo>1?funCombo+'× seri · Rekor '+bestCombo:'';
     if(superBtn){
       superBtn.disabled=h<100;
       superBtn.classList.toggle('ready',h>=100);
     }
   }
-  function resizeFx(){
-    const rect=arenaEl.getBoundingClientRect();
-    if(!rect.width||!rect.height) return false;
-    const dpr=Math.min(2,window.devicePixelRatio||1);
-    const w=Math.round(rect.width), h=Math.round(rect.height);
-    if(w!==fxW||h!==fxH||fxCanvas.width!==Math.round(w*dpr)||fxCanvas.height!==Math.round(h*dpr)){
-      fxW=w;fxH=h;
-      fxCanvas.width=Math.round(w*dpr);
-      fxCanvas.height=Math.round(h*dpr);
-    }
-    fxCtx.setTransform(dpr,0,0,dpr,0,0);
-    return true;
-  }
-
   function notifyLocked(w){
     if(typeof toast==='function') toast('Bu ekipman Seviye '+w.level+' olunca açılır: '+w.label);
   }
@@ -730,6 +710,7 @@ function heroEquip() {
         card.setAttribute('aria-pressed',String(card.dataset.id===ammoId));
       });
     }
+    syncRange();
     preferBlade=false;
     saveFun();
     if(typeof renderCharacter==='function'&&typeof totals==='function'&&typeof dressed!=='undefined'){
@@ -826,6 +807,7 @@ function heroEquip() {
     if(safeLevel!==lastRenderedLevel){
       lastRenderedLevel=safeLevel;
       renderArsenalUI();
+      syncRange();
     }
   };
 
@@ -837,98 +819,8 @@ function heroEquip() {
       const chk=document.getElementById('sound');
       if(chk) chk.checked=next;
       syncBattleSound();
-      if(next) playShotSfx('magic');
+      if(next) combatSound('ready',activeAmmo(),0);
     };
-  }
-
-  function playShotSfx(type,isSuper=false){
-    if(prefs.buzz&&navigator.vibrate) navigator.vibrate(isSuper?[24,20,24,20,40]:10);
-    if(!prefs.sound||!window.AudioContext) return;
-    try{
-      audioCtx||=new AudioContext();
-      audioCtx.resume().catch(()=>{});
-      const now=audioCtx.currentTime;
-      if(isSuper){
-        [440,554,659,880,1108].forEach((hz,i)=>{
-          const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-          const t=now+i*.065;
-          o.type='square';
-          o.frequency.setValueAtTime(hz,t);
-          g.gain.setValueAtTime(.045,t);
-          g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-          o.connect(g).connect(audioCtx.destination);
-          o.start(t);o.stop(t+.25);
-        });
-        return;
-      }
-      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      if(type==='stone'){
-        o.type='triangle';
-        o.frequency.setValueAtTime(220,now);
-        o.frequency.exponentialRampToValueAtTime(95,now+.09);
-        g.gain.setValueAtTime(.07,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.1);
-      } else if(type==='arrow'){
-        o.type='triangle';
-        o.frequency.setValueAtTime(720,now);
-        o.frequency.exponentialRampToValueAtTime(340,now+.08);
-        g.gain.setValueAtTime(.045,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.09);
-      } else if(type==='fire'){
-        o.type='sawtooth';
-        o.frequency.setValueAtTime(340,now);
-        o.frequency.exponentialRampToValueAtTime(95,now+.13);
-        g.gain.setValueAtTime(.05,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.14);
-      } else if(type==='ice'){
-        o.type='sine';
-        o.frequency.setValueAtTime(980,now);
-        o.frequency.exponentialRampToValueAtTime(520,now+.1);
-        g.gain.setValueAtTime(.055,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.11);
-      } else if(type==='bolt'){
-        o.type='square';
-        o.frequency.setValueAtTime(860,now);
-        o.frequency.setValueAtTime(240,now+.035);
-        o.frequency.exponentialRampToValueAtTime(120,now+.11);
-        g.gain.setValueAtTime(.035,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.12);
-      } else if(type==='beam'){
-        o.type='sawtooth';
-        o.frequency.setValueAtTime(520,now);
-        o.frequency.linearRampToValueAtTime(880,now+.12);
-        o.frequency.exponentialRampToValueAtTime(260,now+.22);
-        g.gain.setValueAtTime(.04,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.24);
-      } else if(type==='heavy'){
-        o.type='sawtooth';
-        o.frequency.setValueAtTime(170,now);
-        o.frequency.exponentialRampToValueAtTime(55,now+.19);
-        g.gain.setValueAtTime(.065,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.21);
-      } else if(type==='slash'){
-        o.type='triangle';
-        o.frequency.setValueAtTime(1100,now);
-        o.frequency.exponentialRampToValueAtTime(220,now+.11);
-        g.gain.setValueAtTime(.055,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.12);
-      } else if(type==='cosmic'){
-        o.type='sine';
-        o.frequency.setValueAtTime(320,now);
-        o.frequency.exponentialRampToValueAtTime(1480,now+.14);
-        o.frequency.exponentialRampToValueAtTime(240,now+.26);
-        g.gain.setValueAtTime(.055,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.27);
-      } else {
-        o.type='triangle';
-        o.frequency.setValueAtTime(660,now);
-        o.frequency.exponentialRampToValueAtTime(1320,now+.11);
-        g.gain.setValueAtTime(.055,now);
-        g.gain.exponentialRampToValueAtTime(.0001,now+.13);
-      }
-      o.connect(g).connect(audioCtx.destination);
-      o.start(now);o.stop(now+.28);
-    }catch{}
   }
 
   function showBubble(text){
@@ -964,398 +856,206 @@ function heroEquip() {
     showBubble(boss.funQuotes[Math.floor(Math.random()*boss.funQuotes.length)]);
   }
 
-  function aim(){
-    return QuestArt.arenaAim(arenaEl.dataset.sky,fxW,fxH);
+  const range=document.getElementById('rangeMode');
+  const rangeAmmo=document.getElementById('rangeAmmo');
+  const special=document.getElementById('rangeSpecial');
+  const trigger=document.getElementById('rangeTrigger');
+  const battle=document.getElementById('battle');
+  function chargeCue(text){
+    trigger.firstChild.data=text||'Ateş et';
+    trigger.classList.toggle('perfect',text==='Şimdi bırak');
   }
-
-  function spawnImpact(x,y,ammo,label,big=false){
-    const count=big?24:11;
-    for(let i=0;i<count;i++){
-      const ang=Math.random()*Math.PI*2;
-      const spd=(big?70:45)+Math.random()*(big?180:115);
-      particles.push({
-        x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-(big?40:20),
-        size:big?3+Math.random()*4:2+Math.random()*3,
-        life:0,max:.38+Math.random()*.32,
-        color:i%2?ammo.c1:ammo.c2,
-        gravity:ammo.sfx==='ice'?180:ammo.sfx==='magic'||ammo.sfx==='cosmic'?60:220
-      });
-    }
-    rings.push({x,y,r:4,maxR:big?58:28,life:0,max:big?.46:.28,color:ammo.c1});
-    if(big) rings.push({x,y,r:2,maxR:38,life:0,max:.32,color:ammo.c2});
-    if(label){
-      const {sx,sy,tx,ty}=aim();
-      const px=(sx+tx)/2;
-      const py=Math.max(36,Math.min(sy,ty)-12);
-      while(popups.length>=2) popups.shift();
-      popups.push({
-        x:px,
-        y:py,
-        vy:big?-40:-32,
-        text:label,
-        color:ammo.c2,
-        glow:ammo.glow,
-        life:0,max:big?.95:.62,big
-      });
-    }
-    if(!reduce.matches&&(big||funCombo===10||funCombo===25||funCombo%50===0)){
-      clearTimeout(arenaShakeTimer);
-      arenaEl.classList.add('shake');
-      arenaShakeTimer=setTimeout(()=>arenaEl.classList.remove('shake'),200);
-    }
-    ensureLoop();
+  const fx=createBattleFx({arena:arenaEl,ammo:activeAmmo,hit:onImpact,sound:combatSound,reduce,chargeCue});
+  let noise,pressed=null,spaceHeld=false,rapid=null,drag=null;
+  function syncRange(){
+    const w=activeAmmo(),open=unlockedArsenal();
+    rangeAmmo.disabled=open.length<2;
+    rangeAmmo.querySelector('span').textContent=w.label;
+    rangeAmmo.setAttribute('aria-label',w.label+(open.length>1?' · Silah değiştir':''));
+    QuestArt.icon(rangeAmmo.querySelector('canvas'),w.icon,w.swap);
+    fx.wake();
   }
+  rangeAmmo.onclick=()=>{
+    const list=unlockedArsenal();
+    selectAmmo(list[(list.indexOf(activeAmmo())+1)%list.length].id);
+  };
+  document.getElementById('rangeAudio').onclick=()=>battleSoundBtn.click();
 
-  function launchProjectile(sx,sy,tx,ty,ammo,label,opts={}){
-    const {delay=0,arc=0,style='default',waveAmp=0,bigImpact=false}=opts;
-    const dx=tx-sx, dy=ty-sy;
-    const dist=Math.hypot(dx,dy);
-    const dur=Math.max(.16,Math.min(.44,dist/900/ammo.speed));
-    projectiles.push({sx,sy,tx,ty,arc,t:-delay,dur,ammo,label,style,waveAmp,bigImpact,trail:[]});
-    ensureLoop();
+  // Synthesize a short release and a separate, lower impact at time of contact.
+  function combatSound(event,a,power){
+    const impact=event==='impact', heavy=a.sfx==='heavy'||power>1;
+    if(prefs.buzz && navigator.vibrate && (impact || event==='ready'))
+      navigator.vibrate(impact?(heavy?[28,24,35]:20):9);
+    if(!prefs.sound || !window.AudioContext)return;
+    try{
+      audioCtx ||= new AudioContext();
+      const ac=audioCtx;
+      if(ac.state==='suspended')ac.resume().catch(()=>{});
+      if(!noise){
+        noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+        const data=noise.getChannelData(0);
+        for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+      }
+      const now=ac.currentTime;
+      function layer(noisy,start,end,volume,duration,delay=0){
+        const src=noisy?ac.createBufferSource():ac.createOscillator();
+        const tone=noisy?ac.createBiquadFilter():src;
+        if(noisy){
+          src.buffer=noise;tone.type='bandpass';tone.Q.value=.72;
+          src.connect(tone);
+        }
+        const t=now+delay,amp=ac.createGain();
+        tone.frequency.setValueAtTime(start,t);
+        tone.frequency.exponentialRampToValueAtTime(end,t+duration);
+        amp.gain.setValueAtTime(.0001,t);
+        amp.gain.linearRampToValueAtTime(volume,t+.005);
+        amp.gain.exponentialRampToValueAtTime(.0001,t+duration);
+        tone.connect(amp);amp.connect(ac.destination);
+        src.start(t);src.stop(t+duration+.01);
+      }
+      const metal=['arrow','slash','stone'].includes(a.sfx);
+      if(event==='draw')layer(true,520,1940,.082,.17);
+      else if(event==='ready')layer(false,1260,1270,.038,.17);
+      else if(event==='miss')layer(true,900,240,.11,.23);
+      else if(impact){
+        layer(false,heavy?134:184,37,.28,heavy?.46:.28);
+        layer(true,2800,350,.38,.21);
+        layer(true,340,86,.52,.48,.014);
+        layer(true,725,185,.14,.41,.083);
+        if(metal)layer(false,1220+Math.random()*310,810,.048,.24);
+        else layer(true,5800,730,.2,.45);
+      }else{
+        layer(true,metal?4600:1800,240,.34,.29);
+        layer(false,metal?240:406,72,.095,.17);
+        if(!metal)layer(true,810,4100,.22,.19,.024);
+      }
+    }catch{/* Browser audio may be disabled. */}
   }
-
-  function spawnBolt(tx,ty,ammo,label,big=false){
-    const pts=[{x:tx+(Math.random()*42-21),y:0}];
-    const steps=6;
-    for(let i=1;i<steps;i++){
-      const p=i/steps;
-      pts.push({x:pts[0].x+(tx-pts[0].x)*p+(Math.random()*30-15),y:ty*p});
-    }
-    pts.push({x:tx,y:ty});
-    bolts.push({pts,life:0,max:.24,color:ammo.c1,core:ammo.c2});
-    spawnImpact(tx,ty,ammo,label,big);
-  }
-
-  function fireShot(clientX,clientY,overrideAmmo,forcedLabel){
-    if(!resizeFx()) return;
-    const ammo=overrideAmmo||activeAmmo();
-    const {sx,sy,tx:targetX,ty:targetY}=aim();
-    let tx,ty;
-    if(typeof clientX==='number'&&typeof clientY==='number'){
-      const ar=arenaEl.getBoundingClientRect();
-      tx=Math.max(20,Math.min(fxW-20,clientX-ar.left));
-      ty=Math.max(20,Math.min(fxH-20,clientY-ar.top));
-    } else {
-      tx=targetX+(Math.random()-.5)*fxH*.14;
-      ty=targetY+(Math.random()-.5)*fxH*.14;
-    }
-
-    funTotal++;
-    funCombo++;
-    if(funCombo>bestCombo) bestCombo=funCombo;
-    lastShotAt=Date.now();
-    if(!forcedLabel) funHype=Math.min(100,funHype+7);
+  function onImpact(result,power){
     clearTimeout(comboTimer);
-    comboTimer=setTimeout(()=>{funCombo=0;updateFunUI();},2400);
-    saveFun();
-    updateFunUI();
-
-    if(!forcedLabel) playShotSfx(ammo.sfx);
-
-    const word=forcedLabel||ZERO_WORDS[Math.floor(Math.random()*ZERO_WORDS.length)];
-    const pat=ammo.pattern||'single';
-    const big=!!ammo.bigImpact;
-
-    if(pat==='bolt'){
-      const count=forcedLabel?1:(ammo.count||1);
-      for(let i=0;i<count;i++){
-        const ox=count>1?(i-(count-1)/2)*34:0;
-        spawnBolt(Math.max(20,Math.min(fxW-20,tx+ox)),ty,ammo,i===0?word:'',big||count>1&&i===0);
+    if(result==='miss')funCombo=0;
+    else {
+      funCombo++;
+      bestCombo=Math.max(funCombo,bestCombo);
+      if(result!=='special'){
+        const points=result==='perfect'?28:result==='critical'?16:8;
+        funHype=Math.min(100,funHype+points+Math.floor(power*3));
       }
-    } else if(pat==='beam'){
-      beams.push({sx,sy,tx,ty,life:0,max:big?.38:.28,c1:ammo.c1,c2:ammo.c2,width:big?14:9});
-      spawnImpact(tx,ty,ammo,word,big);
-    } else if(pat==='slash'){
-      const count=forcedLabel?1:(ammo.count||1);
-      for(let i=0;i<count;i++){
-        launchProjectile(sx,sy,tx+(i*14-7*(count-1)),ty+(i*12-6*(count-1)),ammo,i===0?word:'',
-          {delay:i*.07,style:'slash',bigImpact:big});
-      }
-    } else if(pat==='spiral'){
-      const count=forcedLabel?1:(ammo.count||1);
-      for(let i=0;i<count;i++){
-        launchProjectile(sx,sy,tx,ty,ammo,i===0?word:'',
-          {delay:i*.06,style:'spiral',waveAmp:(i%2?-1:1)*26,bigImpact:big});
-      }
-    } else if(pat==='spread'){
-      const count=forcedLabel?1:(ammo.count||3);
-      for(let i=0;i<count;i++){
-        const ox=(Math.random()*36-18), oy=(Math.random()*30-15);
-        launchProjectile(sx,sy,Math.max(20,Math.min(fxW-20,tx+ox)),Math.max(20,Math.min(fxH-20,ty+oy)),
-          ammo,i===0?word:'',{delay:i*.05,arc:-22-i*10,bigImpact:big&&i===0});
-      }
-    } else if(pat==='rain'){
-      const count=forcedLabel?1:(ammo.count||4);
-      for(let i=0;i<count;i++){
-        const jitterX=(Math.random()*64-32);
-        const rx=Math.max(24,Math.min(fxW-24,tx+jitterX));
-        const ry=Math.max(30,Math.min(fxH-18,ty+(Math.random()*28-14)));
-        launchProjectile(rx-18,6,rx,ry,ammo,i===0?word:'',{delay:i*.06,bigImpact:big&&i===0});
-      }
-    } else if(pat==='meteor'){
-      launchProjectile(Math.max(0,tx-110),-10,tx,ty,ammo,word,{style:'meteor',bigImpact:true});
-    } else if(pat==='cataclysm'){
-      spawnBolt(Math.max(20,tx-28),ty,ammo,'',true);
-      spawnBolt(Math.min(fxW-20,tx+28),Math.max(28,ty-10),ammo,'',false);
-      launchProjectile(Math.max(0,tx-120),-14,tx,ty,ammo,word,{style:'meteor',bigImpact:true});
-    } else if(pat==='nova'){
-      launchProjectile(sx,sy,tx,ty,ammo,word,{arc:-18,bigImpact:true});
-    } else if(pat==='arc'){
-      launchProjectile(sx,sy,tx,ty,ammo,word,{arc:-44,style:'arc',bigImpact:big});
-    } else {
-      launchProjectile(sx,sy,tx,ty,ammo,word,{arc:-6,bigImpact:big});
+      if(!range.open && (funCombo===1 || funCombo%6===0))bossQuip(result==='special');
     }
-
-    if(!forcedLabel && (funCombo===1 || funCombo%6===0)) bossQuip(false);
+    lastShotAt=Date.now();
+    saveFun();updateFunUI();
+    comboTimer=setTimeout(()=>{funCombo=0;updateFunUI();},3000);
   }
-
-  function fireSuperShow(){
-    if(funHype<100||!resizeFx()) return;
-    funHype=0;
-    updateFunUI();
-    playShotSfx('cosmic',true);
-    bossQuip(true);
-    for(const t of superTimers) clearTimeout(t);
-    superTimers=[];
-    const open=unlockedArsenal();
-    for(let i=0;i<10;i++){
-      superTimers.push(setTimeout(()=>{
-        const a=open[i%open.length];
-        const ar=arenaEl.getBoundingClientRect();
-        const {tx,ty}=aim();
-        const cx=ar.left+tx+(Math.random()-.5)*fxH*.24;
-        const cy=ar.top+ty+(Math.random()-.5)*fxH*.24;
-        fireShot(cx,cy,a,i===9?'0 HP · GÖSTERİ ATIŞI!':'0 HP');
-        if(i%3===0) spawnImpact(cx-ar.left,cy-ar.top,a,'',true);
-      },i*65));
-    }
+  function fired(){
+    funTotal++;lastShotAt=Date.now();
+    saveFun();updateFunUI();
   }
-
-  function ensureLoop(){
-    if(rafId) return;
-    lastFrame=performance.now();
-    rafId=requestAnimationFrame(step);
+  function stop(){
+    clearInterval(rapid);rapid=null;pressed=null;spaceHeld=false;drag=null;
+    fx.cancel();
   }
-
-  function step(now){
-    const dt=Math.min(.05,(now-lastFrame)/1000);
-    lastFrame=now;
-    if(!resizeFx()){rafId=0;return;}
-    fxCtx.clearRect(0,0,fxW,fxH);
-
-    // Projectiles
-    for(let i=projectiles.length-1;i>=0;i--){
-      const p=projectiles[i];
-      p.t+=dt;
-      if(p.t<0) continue;
-      const u=Math.min(1,p.t/p.dur);
-      const dx=p.tx-p.sx, dy=p.ty-p.sy;
-      const len=Math.hypot(dx,dy)||1;
-      const nx=-dy/len, ny=dx/len;
-      const wave=p.style==='spiral'?Math.sin(u*Math.PI*4)*p.waveAmp:0;
-      const x=p.sx+dx*u+nx*wave;
-      const y=p.sy+dy*u+Math.sin(u*Math.PI)*p.arc+ny*wave;
-      p.trail.push({x,y});
-      if(p.trail.length>(p.style==='meteor'?9:6)) p.trail.shift();
-      p.trail.forEach((tr,idx)=>{
-        const s=(p.style==='meteor'?4:2)+idx*(p.style==='meteor'?1.1:.9);
-        fxCtx.globalAlpha=(idx+1)/p.trail.length*.6;
-        fxCtx.fillStyle=p.ammo.c1;
-        fxCtx.fillRect(Math.round(tr.x-s/2),Math.round(tr.y-s/2),Math.round(s),Math.round(s));
-      });
-      fxCtx.globalAlpha=1;
-      if(p.style==='slash'){
-        const ang=Math.atan2(dy,dx);
-        fxCtx.save();
-        fxCtx.translate(x,y);
-        fxCtx.rotate(ang);
-        fxCtx.strokeStyle=p.ammo.c1;
-        fxCtx.lineWidth=6;
-        fxCtx.beginPath();
-        fxCtx.arc(-8,0,16,-Math.PI*.48,Math.PI*.48);
-        fxCtx.stroke();
-        fxCtx.strokeStyle=p.ammo.c2;
-        fxCtx.lineWidth=2.5;
-        fxCtx.stroke();
-        fxCtx.restore();
-      } else if(p.style==='meteor'){
-        fxCtx.fillStyle=p.ammo.c1;
-        fxCtx.fillRect(Math.round(x-8),Math.round(y-8),16,16);
-        fxCtx.fillStyle=p.ammo.c2;
-        fxCtx.fillRect(Math.round(x-5),Math.round(y-5),10,10);
-      } else if(p.style==='arc'){
-        fxCtx.save();
-        fxCtx.translate(x,y);
-        fxCtx.rotate(u*Math.PI*4);
-        fxCtx.fillStyle=p.ammo.c1;
-        fxCtx.fillRect(-5,-5,10,10);
-        fxCtx.fillStyle=p.ammo.c2;
-        fxCtx.fillRect(-3,-3,6,6);
-        fxCtx.restore();
-      } else {
-        fxCtx.fillStyle=p.ammo.c2;
-        fxCtx.fillRect(Math.round(x-4),Math.round(y-4),8,8);
-        fxCtx.fillStyle=p.ammo.c1;
-        fxCtx.fillRect(Math.round(x-6),Math.round(y-2),12,4);
+  function fireSpecial(){
+    if(funHype<100 || !fx.resize())return;
+    stop();funHype=0;
+    fx.shoot(null,0,true);
+    fired();
+  }
+  special.onclick=superBtn.onclick=fireSpecial;
+  function coords(e){
+    const b=arenaEl.getBoundingClientRect();
+    return {x:Math.max(0,Math.min(b.width,e.clientX-b.left)),y:Math.max(0,Math.min(b.height,e.clientY-b.top))};
+  }
+  function autoShot(){
+    if(!fx.resize())return;
+    fx.shoot();fired();
+  }
+  for(const el of [arenaEl,trigger,fireBtn]){
+    el.addEventListener('pointerdown',e=>{
+      if(pressed!==null||spaceHeld||!e.isPrimary||e.button!==0)return;
+      pressed=e.pointerId;
+      // Touch already has implicit capture. Keep its original target until release.
+      if(e.pointerType!=='touch')el.setPointerCapture(e.pointerId);
+      if(el===trigger)drag=[e.clientX,e.clientY];
+      if(el===fireBtn){
+        autoShot();
+        rapid=setInterval(autoShot,325);
+      }else fx.begin(el===arenaEl?coords(e):null);
+    });
+    el.addEventListener('pointerup',e=>{
+      if(pressed!==e.pointerId)return;
+      if(el!==fireBtn){
+        if(el===arenaEl)fx.move(coords(e));
+        if(fx.release())fired();
       }
-      if(u>=1){
-        spawnImpact(p.tx,p.ty,p.ammo,p.label,p.bigImpact);
-        projectiles.splice(i,1);
-      }
-    }
-
-    // Beams (laser / dragon breath / solar beam)
-    for(let i=beams.length-1;i>=0;i--){
-      const bm=beams[i];
-      bm.life+=dt;
-      const a=Math.max(0,1-bm.life/bm.max);
-      fxCtx.save();
-      fxCtx.globalAlpha=a;
-      fxCtx.lineCap='round';
-      fxCtx.strokeStyle=bm.c1;
-      fxCtx.lineWidth=bm.width*(.55+.5*a);
-      fxCtx.beginPath();
-      fxCtx.moveTo(bm.sx,bm.sy);
-      fxCtx.lineTo(bm.tx,bm.ty);
-      fxCtx.stroke();
-      fxCtx.strokeStyle=bm.c2;
-      fxCtx.lineWidth=Math.max(2,bm.width*.36*a);
-      fxCtx.stroke();
-      fxCtx.restore();
-      if(bm.life>=bm.max) beams.splice(i,1);
-    }
-
-    // Lightning bolts
-    for(let i=bolts.length-1;i>=0;i--){
-      const b=bolts[i];
-      b.life+=dt;
-      const a=Math.max(0,1-b.life/b.max);
-      fxCtx.save();
-      fxCtx.globalAlpha=a;
-      fxCtx.lineJoin='round';
-      fxCtx.strokeStyle=b.color;
-      fxCtx.lineWidth=6;
-      fxCtx.beginPath();
-      b.pts.forEach((pt,j)=>j?fxCtx.lineTo(pt.x,pt.y):fxCtx.moveTo(pt.x,pt.y));
-      fxCtx.stroke();
-      fxCtx.strokeStyle=b.core;
-      fxCtx.lineWidth=2.5;
-      fxCtx.stroke();
-      fxCtx.restore();
-      if(b.life>=b.max) bolts.splice(i,1);
-    }
-
-    // Expanding shockwave rings
-    for(let i=rings.length-1;i>=0;i--){
-      const r=rings[i];
-      r.life+=dt;
-      const u=Math.min(1,r.life/r.max);
-      fxCtx.save();
-      fxCtx.globalAlpha=1-u;
-      fxCtx.strokeStyle=r.color;
-      fxCtx.lineWidth=Math.max(1,3*(1-u));
-      fxCtx.beginPath();
-      fxCtx.arc(r.x,r.y,r.r+(r.maxR-r.r)*u,0,Math.PI*2);
-      fxCtx.stroke();
-      fxCtx.restore();
-      if(r.life>=r.max) rings.splice(i,1);
-    }
-
-    // Pixel particles
-    for(let i=particles.length-1;i>=0;i--){
-      const pt=particles[i];
-      pt.life+=dt;
-      pt.vy+=pt.gravity*dt;
-      pt.x+=pt.vx*dt;
-      pt.y+=pt.vy*dt;
-      const a=Math.max(0,1-pt.life/pt.max);
-      fxCtx.globalAlpha=a;
-      fxCtx.fillStyle=pt.color;
-      const sz=Math.max(1,Math.round(pt.size));
-      fxCtx.fillRect(Math.round(pt.x-sz/2),Math.round(pt.y-sz/2),sz,sz);
-      if(pt.life>=pt.max) particles.splice(i,1);
-    }
-    fxCtx.globalAlpha=1;
-
-    // Floating 0 HP popups
-    fxCtx.textAlign='center';
-    fxCtx.textBaseline='middle';
-    for(let i=popups.length-1;i>=0;i--){
-      const pop=popups[i];
-      if(!pop.text){popups.splice(i,1);continue;}
-      pop.life+=dt;
-      pop.y+=pop.vy*dt;
-      pop.vy*=.94;
-      const a=Math.max(0,1-Math.pow(pop.life/pop.max,1.7));
-      fxCtx.save();
-      fxCtx.globalAlpha=a;
-      fxCtx.font=(pop.big?'800 13px ':'700 11px ')+'system-ui,-apple-system,sans-serif';
-      fxCtx.lineWidth=4;
-      fxCtx.strokeStyle='#140e24';
-      fxCtx.strokeText(pop.text,pop.x,pop.y);
-      fxCtx.fillStyle=pop.color;
-      fxCtx.fillText(pop.text,pop.x,pop.y);
-      fxCtx.restore();
-      if(pop.life>=pop.max) popups.splice(i,1);
-    }
-
-    if(projectiles.length||bolts.length||beams.length||particles.length||rings.length||popups.length){
-      rafId=requestAnimationFrame(step);
-    } else {
-      fxCtx.clearRect(0,0,fxW,fxH);
-      rafId=0;
-    }
+      stop();
+      if(el===arenaEl && e.pointerType!=='mouse')fx.move(null);
+    });
+    for(const ev of ['pointercancel','lostpointercapture'])el.addEventListener(ev,e=>{
+      if(pressed===e.pointerId)stop();
+    });
+    if(el!==arenaEl)el.onclick=e=>{if(e.detail===0 && !e.pointerType)autoShot();};
   }
-
-  function stopRapid(){
-    if(rapidTimer){clearInterval(rapidTimer);rapidTimer=null;}
-  }
-  function startRapid(fn){
-    stopRapid();
-    fn();
-    rapidTimer=setInterval(fn,160);
-  }
-
-  arenaEl.addEventListener('pointerdown',e=>{
-    if(e.button!==0&&e.pointerType==='mouse') return;
-    e.preventDefault();
-    const cx=e.clientX, cy=e.clientY;
-    startRapid(()=>fireShot(cx,cy));
+  trigger.addEventListener('pointermove',e=>{
+    if(drag && pressed===e.pointerId)fx.steer(e.clientX-drag[0],e.clientY-drag[1]);
   });
-  fireBtn.addEventListener('pointerdown',e=>{
-    if(e.button!==0&&e.pointerType==='mouse') return;
-    e.preventDefault();
-    startRapid(()=>fireShot());
+  arenaEl.addEventListener('pointermove',e=>{
+    if(pressed===e.pointerId || (e.pointerType==='mouse' && pressed===null && !spaceHeld))fx.move(coords(e));
   });
-  fireBtn.addEventListener('keydown',e=>{
-    if(e.key==='Enter'){e.preventDefault();fireShot();}
-  });
-  if(superBtn) superBtn.onclick=fireSuperShow;
+  arenaEl.addEventListener('pointerleave',()=>{if(pressed===null)fx.move(null);});
+  arenaEl.addEventListener('contextmenu',e=>e.preventDefault());
 
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
-    arenaEl.addEventListener(ev,stopRapid);
-    fireBtn.addEventListener(ev,stopRapid);
+  function leave(){
+    if(range.open)return;
+    stop();
+    document.getElementById('arenaDock').append(arenaEl);
+    fx.resize(false);
+    fx.clear();
+  }
+  document.getElementById('enterRange').onclick=()=>{
+    stop();
+    document.getElementById('rangeTitle').textContent=document.getElementById('bossName').textContent;
+    document.getElementById('rangeStage').append(arenaEl);
+    range.showModal();
+    trigger.focus({preventScroll:true});
+    fx.resize(true);syncRange();updateFunUI();
+  };
+  document.getElementById('exitRange').onclick=()=>range.close();
+  range.addEventListener('close',leave);
+  const fitArena=()=>{if(!battle.hidden)fx.resize(range.open);};
+  if(window.ResizeObserver)new ResizeObserver(fitArena).observe(arenaEl);
+  else window.addEventListener('resize',fitArena);
+  window.addEventListener('questrender',()=>{
+    if(battle.hidden)return;
+    document.getElementById('rangeTitle').textContent=document.getElementById('bossName').textContent;
+    fx.resize(range.open);
   });
-  window.addEventListener('pointerup',stopRapid);
-  window.addEventListener('blur',stopRapid);
-  window.addEventListener('hashchange',stopRapid);
-  window.addEventListener('resize',()=>{if(!document.getElementById('battle').hidden) resizeFx();});
-
+  window.addEventListener('hashchange',()=>{
+    if(range.open)range.close();
+    stop();fx.clear();
+  });
+  window.addEventListener('blur',stop);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){stop();fx.clear();}
+    else if(!battle.hidden)fx.wake();
+  });
   document.addEventListener('keydown',e=>{
-    const battleSec=document.getElementById('battle');
-    if(!battleSec||battleSec.hidden) return;
-    if(document.querySelector('dialog[open]')) return;
+    if(battle.hidden||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]:not(#rangeMode)'))return;
     const active=document.activeElement;
-    if(active?.matches('input,textarea,select')) return;
-    // Space presses the focused button or link. It only fires when nothing else is waiting for it.
-    if(e.code==='Space'&&!e.repeat&&!active?.closest('button,a,summary')){
+    if(active?.matches('input,textarea,select'))return;
+    if(e.code==='Space' && (active===trigger||active===fireBtn||!active?.closest('button,a,summary'))){
       e.preventDefault();
-      fireShot();
-    } else if(e.key>='1'&&e.key<='9'){
-      const idx=Number(e.key)-1;
-      const open=unlockedArsenal();
-      if(open[idx]) selectAmmo(open[idx].id,true);
+      if(!e.repeat && !spaceHeld && pressed===null){spaceHeld=true;fx.begin(null);}
+    }else if(/^[1-9]$/.test(e.key) && !e.repeat){
+      const next=unlockedArsenal()[Number(e.key)-1];
+      if(next)selectAmmo(next.id,!range.open);
+    }
+  });
+  document.addEventListener('keyup',e=>{
+    if(e.code==='Space' && spaceHeld){
+      e.preventDefault();
+      if(fx.release())fired();
+      spaceHeld=false;
     }
   });
 

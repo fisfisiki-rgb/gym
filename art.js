@@ -200,12 +200,15 @@ const QuestArt = (() => {
       if (image) ctx.drawImage(image,0,y,w,h,0,0,w,h);
     });
   }
-  function arenaAim(scene,width,height) {
-    // Match the centered object-fit:cover crop of #arenaSky, including on phones.
+  // Frame the opponent's half of the painting in first person. Both the
+  // reticle and collision zones use the same crop, including portrait screens.
+  function arenaAim(scene,width,height,firstPerson=false) {
     const {w,h,sword,target}=duels[scene];
-    const scale=Math.max(width/w,height/h);
-    const left=(width-w*scale)/2, top=(height-h*scale)/2;
-    return {
+    const scale=firstPerson ? Math.max(width/(w*.589),height/h) : Math.max(width/w,height/h);
+    const sw=w*scale,sh=h*scale;
+    const left=firstPerson ? Math.max(width-sw,Math.min(-sw*.41,width*.5-target[0]*scale)) : (width-sw)/2;
+    const top=firstPerson ? Math.max(height-sh,Math.min(0,height*.35-target[1]*scale)) : (height-sh)/2;
+    return {sw,sh,left,top,
       sx:left+sword[0]*scale, sy:top+sword[1]*scale,
       tx:left+target[0]*scale, ty:top+target[1]*scale
     };
