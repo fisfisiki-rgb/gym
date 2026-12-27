@@ -499,7 +499,7 @@ function addFromLibrary() {
     if (!runsOn(task,from) && !gymRestDay(item,from)) task.extra = from;
     state.tasks.push(task);
   }
-  activeFilter = 'all';
+  resetTaskView();
   // The same quest should not wait in both lists.
   state.side.ids.forEach((id,index)=>{
     if (!state.days[day]?.[SIDE_PREFIX+id] && items.some(i=>i.id===id)) replaceSide(index);

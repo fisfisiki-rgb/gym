@@ -18,8 +18,8 @@
 .shopNav button,.weekModes button,#quickPlan,.singleHead button,#calendarSelect {border-radius:10px;color:var(--accent);font:700 13px var(--sans);min-height:36px;padding:6px 12px}
 .shopNav button,#quickPlan {border:1px solid #e5d9bf;background:#fff}
 .shopNav button:hover,#quickPlan:hover,.singleHead button:hover,#calendarSelect:hover {background:var(--butter)}
-#quickPlan.ready {background:var(--honey);border-color:#d9a92f;color:#4a3105}
-#quickPlan.ready:hover {background:#ffd766}
+#quickFinish.ready {background:var(--honey);border-color:#d9a92f;color:#4a3105}
+#quickFinish.ready:hover {background:#ffd766}
 #shop button:disabled {opacity:1;color:#79674b;background:#f9f6f0;border-color:#ede6da}
 #shop .cosmeticItem button {font:700 14px var(--sans);border:1px solid var(--line);padding:8px 12px;border-radius:11px}
 #shop .cosmeticItem {min-height:68px}
@@ -140,22 +140,28 @@
  #character .napoleonMeta {gap:4px}
 }
 
-.mobileFilters {display:none}
 #weekHint {color:var(--dim)}
 #daily .dailyDash {margin-bottom:0}
-@media(max-width:1080px) {
- #daily .taskTools #filters {mask-image:none;padding-right:0}
- #filters button:nth-child(n+3),#filters .filterSep {display:none}
- #filters .mobileFilters {display:block;flex:1;min-width:0;max-width:145px;min-height:36px;color:var(--accent);border-radius:12px;border:1px solid var(--line);padding:4px 6px;background:white;font:650 13px var(--sans);text-overflow:ellipsis}
- #daily #filters button {height:36px;min-height:36px;padding-inline:10px}
- #daily .taskTools #filters {align-items:center}
- #quickPlan {margin-left:auto}
- #filters .mobileFilters:has(option:checked:not(:disabled)) {background:var(--butter);border-color:#d0a24a}
-}
-@media(max-width:378px) {
+#daily .taskTools #filters {mask-image:none;align-items:center;padding-right:0}
+#daily #filters button {height:36px;min-height:36px;padding-inline:10px}
+#filters .mobileFilters {display:block;flex:1;min-width:0;max-width:145px;min-height:36px;color:var(--accent);border-radius:12px;border:1px solid var(--line);padding:4px 6px;background:var(--card);font:650 13px var(--sans);text-overflow:ellipsis}
+#filters .mobileFilters:has(option:checked:not(:disabled)) {background:var(--butter);border-color:#d0a24a}
+#quickPlan {margin-left:auto}
+#quickFinish {margin:0 0 12px;width:100%}
+#daily .taskDrawer>summary {min-height:48px}
+#daily .taskDrawer>summary::after {content:"";width:7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 4px 0 2px}
+#daily .taskDrawer[open]>summary::after {transform:rotate(225deg);margin-top:3px}
+#otherTasks .extraBadge {color:var(--gold);background:var(--butter)}
+#completedTasks .extraTitle b,.priorityComplete {color:var(--success)}
+.priorityComplete {font-size:14px;font-weight:650;text-align:center;padding:9px 0}
+@media(max-width:400px) {
  #daily #filters button,#quickPlan {font-size:12px;padding-inline:8px}
  #quickPlan::before {display:none}
  #filters .mobileFilters {padding-inline:3px;font-size:12px}
+}
+@media(max-width:355px) {
+ #daily .taskTools #filters {gap:4px}
+ #daily #filters button,#quickPlan {padding-inline:5px}
 }
 .chapterNav {display:flex;align-items:center;gap:10px;margin-bottom:15px;justify-content:space-between;flex-wrap:wrap}
 .chapterNav label {color:var(--accent);font:650 13px var(--sans);margin:0}

@@ -244,8 +244,7 @@
   border-color: #5c4a24;
 }
 :root[data-theme="dark"] #daily .taskGroupHead small,
-:root[data-theme="dark"] .taskGroupHead small,
-:root[data-theme="dark"] .doneGroup > summary.doneGroupHead {
+:root[data-theme="dark"] .taskGroupHead small {
   background: #25221c;
   border-color: var(--line);
   color: var(--dim);
@@ -590,7 +589,7 @@
   background: #332a17;
   color: #f3d485;
 }
-:root[data-theme="dark"] #quickPlan.ready {
+:root[data-theme="dark"] #quickFinish.ready {
   background: #d9a734;
   border-color: #b5861e;
   color: #1f1708;

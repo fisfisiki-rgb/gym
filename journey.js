@@ -118,13 +118,23 @@
     QuestArt.landscape($(id),scene);
   window.addEventListener('questrender',renderPanels);
   window.addEventListener('historyrender',week);
-  window.addEventListener('hashchange',()=>{
-    if (location.hash.startsWith('#task-') && activeFilter!=='all') {
-      activeFilter='all';
+  // Notification links can target a collapsed group, including on a cold start.
+  function revealTask() {
+    if (!location.hash.startsWith('#task-')) return;
+    const id=location.hash.slice(1);
+    if (!state.tasks.some(t=>'task-'+t.id===id)) return;
+    if (!$(id)) {
+      resetTaskView();
       render();
-      $(location.hash.slice(1))?.scrollIntoView({block:'center'});
     }
-  });
+    const row=$(id);
+    if (!row) return;
+    const drawer=row.closest('details');
+    if (drawer) drawer.open=true;
+    row.scrollIntoView({block:'center'});
+  }
+  window.addEventListener('hashchange',revealTask);
+  revealTask();
   renderPanels();
   week();
 })();

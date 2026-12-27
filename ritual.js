@@ -159,6 +159,7 @@ function savePlan() {
   if (empty) return $('cue-'+empty.id).focus();
   Object.assign(state.rituals[day] ??= {},{picks,planned:true});
   $('planDialog').close();
+  resetTaskView();
   save();
   toast(picks.length ? 'Plan hazır · Önceliklerin en üstte' : 'Plan kapandı');
 }

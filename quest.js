@@ -300,8 +300,8 @@ const loaded = load();
 let state = loaded.data;
 let day = dayKey();
 let selectedDay = day;
-let activeFilter = 'all';
-let doneGroupOpen = false;
+let activeFilter = 'priority';
+let filterDay = day;
 let justDoneId = null;
 let toastTimer;
 function toast(message) {
@@ -656,7 +656,9 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
     (target > 1 ? ', ' + taskCount(task) + '/' + target : '') + (task.required ? ', zorunlu' : ''));
   checkbox.onchange = () => {
     toggle(task);
-    $(row.id)?.querySelector('input')?.focus({preventScroll:true});
+    const updated = $(row.id);
+    const closed = updated?.closest('details:not([open])');
+    (closed?.querySelector('summary') || updated?.querySelector('input'))?.focus({preventScroll:true});
   };
   const edit = row.querySelector('.edit');
   edit.setAttribute('aria-label',task.name + ' görevini düzenle');
@@ -671,6 +673,50 @@ function singleQueue(tasks) {
     t.time && clockOrder(t.time)<=now ? 4 : !t.time ? 5 : 6;
   return tasks.filter(t=>!isTaskSatisfied(t)).sort((a,b)=>rank(a)-rank(b));
 }
+// This is a view of today's schedule. Never use it to compute streaks or rewards.
+function priorityList(tasks, now) {
+  const open = tasks.filter(t=>!isTaskSatisfied(t));
+  const picks = todayPicks().map(p=>p.id);
+  const planned = picks.map(id=>open.find(t=>t.id===id)).filter(Boolean);
+  const required = open.filter(t=>t.required);
+  const due = open.filter(t=>t.deadline && t.deadline<=day)
+    .sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const important = new Set([...planned,...required,...due]);
+  // Several tasks may satisfy the same rank rule. Surface only one per rule.
+  const rules=[isCreatineTask,isTeethTask,isStudy20Task];
+  for (const matches of rules) {
+    if (matches===isStudy20Task && [...important].some(isStudy60Task)) continue;
+    if (tasks.some(t=>matches(t) && (important.has(t) || isTaskSatisfied(t)))) continue;
+    const task = open.find(matches);
+    if (task) important.add(task);
+  }
+  const front = [...important].slice(0,PICKS);
+  // Pick suggestions before excluding completed tasks. Checking a row or changing
+  // a counter should never pull a random task out of the collapsed list.
+  if (front.length<PICKS && !picks.length && !tasks.some(t=>t.required || (t.deadline && t.deadline<=day))) {
+    const candidates = tasks.filter(t=>!rules.some(matches=>matches(t)));
+    const timed = candidates.filter(t=>t.time);
+    const next = candidates.find(t=>t.once && !t.deadline) ||
+      timed.find(t=>clockOrder(t.time)>=now) || timed[timed.length-1];
+    if (next && !isTaskSatisfied(next)) front.push(next);
+    else if (!next && candidates.length===tasks.length) front.push(...tasks.slice(0,PICKS).filter(t=>!isTaskSatisfied(t)));
+  }
+  const overflow = [...important].slice(PICKS);
+  const others = [...overflow,...open.filter(t=>!important.has(t) && !front.includes(t))];
+  const must = overflow.filter(t=>t.required).length;
+  const late = overflow.filter(t=>!t.required && t.deadline && t.deadline<=day).length;
+  const rank = overflow.length-must-late;
+  const hint = [must && must+' zorunlu',late && late+' son tarih',rank && rank+' rütbe hedefi'].filter(Boolean).join(' · ');
+  return {front,others,hint};
+}
+function resetTaskView() {
+  activeFilter='priority';
+  filterDay=day;
+  singleId=null;
+  for (const id of ['otherTasks','completedTasks']) {
+    if ($(id)) $(id).open=false;
+  }
+}
 function showSingle(id) {
   activeFilter='single';
   singleId=id;
@@ -681,75 +727,55 @@ function showSingle(id) {
     $('singleTask')?.focus({preventScroll:true});
   }));
 }
-function renderFilters(tasks, awards) {
+function renderFilters(tasks) {
   const bar = $('filters');
-  if (!bar) return;
   if (tasks.length < 2 && activeFilter!=='single') {
-    activeFilter = 'all';
+    activeFilter = 'priority';
     bar.hidden = true;
     bar.replaceChildren();
     return;
   }
-  const remaining = tasks.filter(t=>!isTaskSatisfied(t)).length;
-  const done = tasks.length - remaining;
+  const done = tasks.filter(isTaskSatisfied).length;
   const required = tasks.filter(t=>t.required).length;
-  const presentSkills = [...new Set(tasks.map(t=>t.skill))];
   const options = [
-    {id:'all', label:'Tümü (' + tasks.length + ')'},
-    {id:'single', label:'Tek tek'},
-    {id:'todo', label:'Kalan (' + remaining + ')'},
-    {id:'done', label:'Biten (' + done + ')'}
+    ['all','Tümü ('+tasks.length+')'],
+    ['todo','Kalan ('+(tasks.length-done)+')'],
+    ['done','Biten ('+done+')']
   ];
-  if (required) options.push({id:'required', label:'Zorunlu (' + required + ')'});
-  const skillOptions = [];
-  if (presentSkills.length >= 2) {
-    for (const sk of presentSkills) {
-      if (skills[sk]) skillOptions.push({id:'skill:' + sk, label:skills[sk][0], color:skills[sk][2]});
-    }
+  if (required) options.push(['required','Zorunlu ('+required+')']);
+  const presentSkills = new Set(tasks.map(t=>t.skill));
+  if (presentSkills.size>=2) {
+    for (const sk of presentSkills) if (skills[sk]) options.push(['skill:'+sk,skills[sk][0]]);
   }
-  const allOptions = [...options, ...skillOptions];
-  if (!allOptions.some(o=>o.id === activeFilter)) activeFilter = 'all';
-  bar.hidden = false;
-  const makeBtn = opt => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.setAttribute('aria-pressed', activeFilter === opt.id);
-    if (opt.color) {
-      const dot = document.createElement('i');
-      dot.style.background = opt.color;
-      btn.append(dot);
-    }
-    btn.append(opt.label);
-    btn.onclick = () => {
-      activeFilter = opt.id;
+  const tabs = [['priority','Öncelikler'],['single','Tek tek']];
+  if (![...tabs,...options].some(([id])=>id===activeFilter)) activeFilter='priority';
+  function choose(id) {
+    if (id==='priority') resetTaskView();
+    else {
+      activeFilter=id;
       singleId=null;
-      render();
-      bar.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
-    };
-    return btn;
-  };
-  const items = options.map(makeBtn);
-  if (skillOptions.length) {
-    const sep = document.createElement('span');
-    sep.className = 'filterSep';
-    sep.setAttribute('aria-hidden', 'true');
-    items.push(sep, ...skillOptions.map(makeBtn));
+    }
+    render();
+    bar.querySelector('[aria-pressed=true],select')?.focus({preventScroll:true});
   }
+  const buttons=tabs.map(([id,label])=>{
+    const button=node('button','',label);
+    button.type='button';
+    button.setAttribute('aria-pressed',activeFilter===id);
+    button.onclick=()=>choose(id);
+    return button;
+  });
   const more=node('select','mobileFilters');
   more.setAttribute('aria-label','Görev listesini filtrele');
   more.add(new Option('Filtre',''));
   more.options[0].disabled=true;
-  for (const opt of allOptions.slice(2)) more.add(new Option(opt.label,opt.id));
-  more.value=['all','single'].includes(activeFilter) ? '' : activeFilter;
-  more.onchange=()=>{
-    activeFilter=more.value;
-    singleId=null;
-    render();
-    bar.querySelector('select')?.focus({preventScroll:true});
-  };
-  bar.replaceChildren(...items,more);
+  for (const [id,label] of options) more.add(new Option(label,id));
+  more.value=options.some(([id])=>id===activeFilter) ? activeFilter : '';
+  more.onchange=()=>choose(more.value);
+  bar.hidden=false;
+  bar.replaceChildren(...buttons,more);
 }
-function filterTasks(tasks, awards) {
+function filterTasks(tasks) {
   if (activeFilter === 'todo') return tasks.filter(t=>!isTaskSatisfied(t));
   if (activeFilter === 'done') return tasks.filter(t=>isTaskSatisfied(t));
   if (activeFilter === 'required') return tasks.filter(t=>t.required);
@@ -931,10 +957,11 @@ function render() {
   $('today').textContent = new Date(day+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   $('progress').textContent = count + '/' + total + ' görev';
 
-  renderFilters(tasks, awards);
+  if (filterDay!==day) resetTaskView();
+  renderFilters(tasks);
   const nowOrder = currentClockKey();
   const nextTask = tasks.find(t=>!isTaskSatisfied(t) && t.time && clockOrder(t.time) >= nowOrder);
-  const visible = picksFirst(filterTasks(tasks, awards));
+  const visible = activeFilter==='priority' ? tasks : picksFirst(filterTasks(tasks));
   const bucketDefs = [
     ['picks', 'Öncelikler', '#855b0b'],
     ...Object.entries(skills).map(([k, [name, , color]]) => [k, name, color])
@@ -947,13 +974,36 @@ function render() {
     card.replaceChildren(...list.map(task=>taskRow(task, awards[task.id], {nextUpId:nextTask?.id, nowOrder})));
     return card;
   };
-  // The daily round sits below the list. This button always offers its next open step.
+  // Read the old disclosure synchronously so counter and subtask updates keep it open.
+  function drawer(id,label,list,hint='') {
+    const details=node('details','extraDrawer taskDrawer');
+    details.id=id;
+    details.open=Boolean($(id)?.open);
+    const summary=node('summary','extraSummary');
+    const title=node('span','extraTitle');
+    title.append(node('b','',label));
+    if (hint) title.append(node('small','',hint));
+    summary.append(title,node('span','extraBadge',String(list.length)));
+    details.append(summary,makeGroupCard(list));
+    return details;
+  }
+  // Keep planning accessible even after the evening review opens.
   const step = quickStep();
-  $('quickPlan').hidden = !tasks.length && step==='plan';
-  $('quickPlan').textContent = step==='chest' ? 'Sandığı aç' : step==='close' ? 'Günü kapat' :
-    todayPicks().length ? 'Planım · '+todayPicks().length : 'Planla';
-  $('quickPlan').classList.toggle('ready',step!=='plan');
-  if (activeFilter==='single') {
+  $('quickPlan').hidden = !tasks.length;
+  $('quickPlan').textContent = pickSet.size ? 'Planım' : 'Planla';
+  $('quickFinish').hidden = step==='plan';
+  $('quickFinish').classList.toggle('ready',step==='chest');
+  $('quickFinish').textContent = step==='chest' ? 'Sandığı aç' : 'Günü kapat';
+  if (activeFilter==='priority' && tasks.length) {
+    const {front,others,hint}=priorityList(tasks,nowOrder);
+    const done=visible.filter(isTaskSatisfied);
+    const groups=[];
+    if (front.length) groups.push(makeGroupCard(front));
+    else if (others.length) groups.push(node('p','priorityComplete','Öncelikler tamamlandı.'));
+    if (others.length) groups.push(drawer('otherTasks','Diğer görevler',others,hint));
+    if (done.length) groups.push(drawer('completedTasks','Tamamlananlar',done));
+    $('tasks').replaceChildren(...groups);
+  } else if (activeFilter==='single') {
     const queue=singleQueue(tasks);
     const chosen=queue.find(t=>t.id===singleId) || queue[0];
     singleId=chosen?.id;
@@ -1012,23 +1062,7 @@ function render() {
       group.append(head, makeGroupCard(buckets[key]));
       frag.push(group);
     }
-    if (doneList.length) {
-      const det = document.createElement('details');
-      det.className = 'doneGroup';
-      det.open = openList.length === 0 || doneGroupOpen;
-      det.ontoggle = () => {
-        if (openList.length > 0) doneGroupOpen = det.open;
-      };
-      const sum = document.createElement('summary');
-      sum.className = 'doneGroupHead';
-      const title = document.createElement('span');
-      title.textContent = 'Tamamlananlar';
-      const cnt = document.createElement('small');
-      cnt.textContent = String(doneList.length);
-      sum.append(title, cnt);
-      det.append(sum, makeGroupCard(doneList));
-      frag.push(det);
-    }
+    if (doneList.length) frag.push(openList.length ? drawer('completedTasks','Tamamlananlar',doneList) : makeGroupCard(doneList));
     $('tasks').replaceChildren(...frag);
   }
   justDoneId = null;
@@ -1285,7 +1319,8 @@ function openEditor(task,skill='focus') {
 }
 const quickStep = () => ritualSteps().every(Boolean) && !ritualOf().chest ? 'chest' :
   canClose() && !ritualOf().closed ? 'close' : 'plan';
-$('quickPlan').onclick = () => ({chest:openDayChest, close:openClose, plan:openPlan})[quickStep()]();
+$('quickPlan').onclick = openPlan;
+$('quickFinish').onclick = () => (quickStep()==='chest' ? openDayChest : openClose)();
 $('add').onclick = () => openEditor();
 $('defer').onclick=()=>{
   if(!editing || day!==dayKey() || state.days[day]?.[editing.id])return;
@@ -1342,6 +1377,7 @@ $('taskForm').onsubmit = event => {
   save();
   if (!todayTasks().includes(task)) toast('Kaydedildi · ' + repeatText(task) + '. Bugün listede yok.');
   else if (!editing && location.hash==='#karakter') toast('Görev eklendi · '+skills[task.skill][0]);
+  else if (!editing && $('task-'+task.id)?.closest('#otherTasks')) toast('Eklendi · Diğer görevler');
 };
 // Deleting a task also returns today's award. Otherwise adding it again would pay twice.
 $('remove').onclick = () => {

@@ -13,11 +13,11 @@
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
   <link rel="preload" href="assets/dm.woff2?v=49" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=49">
-  <link rel="stylesheet" href="quest.css?v=51">
+  <link rel="stylesheet" href="quest.css?v=52">
   <link rel="stylesheet" href="study.css?v=48">
-  <link rel="stylesheet" href="journey.css?v=46">
+  <link rel="stylesheet" href="journey.css?v=52">
   <link rel="stylesheet" href="analytics.css?v=46">
-  <link rel="stylesheet" href="dark.css?v=48">
+  <link rel="stylesheet" href="dark.css?v=52">
   <script src="theme.js?v=46"></script>
 </head>
 <body>
@@ -400,6 +400,7 @@
       </div>
       <div id="tasks"></div>
       <p id="note"></p>
+      <button id="quickFinish" type="button" class="secondary" hidden></button>
       <div class="dailyExtras">
         <details id="later" class="extraDrawer" hidden>
           <summary id="laterTitle" class="extraSummary"></summary>
@@ -825,7 +826,7 @@
     <form id="planForm" novalidate>
       <div class="modalHead"><h2 id="planTitle">Bugünü planla</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
       <p id="planNote" class="echo"></p>
-      <p>Bugün kesin bitecek en çok üç görevi seç ve her birini bir ana bağla. “Kahvaltıdan sonra” gibi bir an, “bugün yaparım” demekten daha iyi çalışır.</p>
+      <p>Listede en üstte görmek istediğin en fazla üç görevi seç. Her biri için ne zaman başlayacağını yaz. Örneğin “Kahvaltıdan sonra”.</p>
       <div id="planList"></div>
       <div class="actions"><span id="planCount"></span><button class="primary" id="planSave">Planı kaydet</button></div>
     </form>
@@ -952,18 +953,18 @@
   <script src="art.js?v=51"></script>
   <script src="character.js?v=46"></script>
   <script src="napoleon.js?v=46"></script>
-  <script src="library.js?v=46"></script>
+  <script src="library.js?v=52"></script>
   <script src="adventure.js?v=51"></script>
   <script src="insights.js?v=46"></script>
   <script src="tale.js?v=42"></script>
-  <script src="ritual.js?v=46"></script>
-  <script src="quest.js?v=46"></script>
+  <script src="ritual.js?v=52"></script>
+  <script src="quest.js?v=52"></script>
   <script src="study.js?v=49"></script>
   <script src="camp.js?v=45"></script>
   <script src="napoleon-save.js?v=42"></script>
   <script src="cloud.js?v=46"></script>
   <script src="alerts.js?v=46"></script>
-  <script src="journey.js?v=46"></script>
+  <script src="journey.js?v=52"></script>
   <script src="analytics.js?v=46"></script>
 </body>
 </html>

@@ -94,3 +94,60 @@ test('Taktik sorularında tek doğru seçim var ve tüm cevaplar gerçek savaş 
   }
   assert.equal(JSON.stringify(Field.maps),original);
 });
+
+test('Öncelikler plan sırasını korur, diğer zorunlu görevler ve son tarihler kaybolmaz',()=>check(`
+  const a={id:'a'},b={id:'b'},c={id:'c',required:true};
+  const d={id:'d',required:true}, late={id:'late',once:day,deadline:day};
+  state.tasks.push(a,b,c,d,late);
+  state.rituals[day]={picks:[{id:b.id},{id:a.id},{id:c.id}]};
+  const before=JSON.stringify(state),goal=dayGoal();
+  const {front,others,hint}=priorityList(todayTasks(),'010:00');
+  assert.deepEqual(front,[b,a,c]);
+  assert.deepEqual(others,[d,late,short,long]);
+  assert.equal(hint,'1 zorunlu · 1 son tarih · 1 rütbe hedefi');
+  assert.equal(JSON.stringify(state),before);
+  assert.deepEqual(dayGoal(),goal);
+  assert.equal(goal.need,2);
+  state.days[day]={b:10};
+  assert.deepEqual(priorityList(todayTasks(),'010:00').front,[a,c,d]);
+`));
+
+test('Kısa ders uzun dersle karşılanır, cuma ve atlanan görevler önceliklere girmez',()=>check(`
+  state.tasks.push({id:'gym',days:[0,1,2,3,4,6],required:true},{id:'skip',required:true},{id:'book'});
+  state.skipped[day]={skip:true};
+  state.rituals[day]={picks:[{id:'gym'},{id:long.id}]};
+  const view=()=>priorityList(todayTasks(),'012:00');
+  assert.deepEqual(view().front,[long]);
+  assert.deepEqual(view().others.map(t=>t.id),[short.id,'book']);
+  state.days[day]={[long.id]:30};
+  assert.deepEqual(view().front,[]);
+  assert.deepEqual(view().others.map(t=>t.id),['book']);
+  assert.equal(dayGoal().doneInPool,2);
+`));
+
+test('Günlük plan bittikten sonra sıradan görevler kendiliğinden öncelik kazanmaz',()=>check(`
+  const a={id:'a'},b={id:'b'},c={id:'c'},d={id:'d'};
+  state.tasks=[a,b,c,d];
+  const view=()=>priorityList(todayTasks(),'012:00');
+  assert.deepEqual(view().front,[a,b,c]);
+  state.days[day]={a:10};
+  assert.deepEqual(view().front,[b,c]);
+  state.rituals[day]={picks:[{id:'a'}]};
+  assert.deepEqual(view().front,[]);
+  assert.deepEqual(view().others,[b,c,d]);
+  state.days[day]={a:10,b:10,c:10,d:10};
+  assert.deepEqual(view().others,[]);
+  assert.equal(fullDayEligible(),true);
+`));
+
+test('Rütbe kuralları aynı işi iki kere önermez, gece görevleri 04.00 sınırına uyar',()=>check(`
+  const clockOrder=t=>(isLate(t)?'1':'0')+t;
+  const night={id:'night',time:'01:00'},morning={id:'morning',time:'08:00'};
+  const first={id:'teeth'}, second={id:'second',name:'Dişlerini fırçala'};
+  state.tasks=[morning,first,second,short,night];
+  const view=()=>priorityList(todayTasks(),'023:00');
+  assert.deepEqual(view().front,[first,short,night]);
+  state.days[day]={teeth:5};
+  assert.deepEqual(view().front,[short,night]);
+  assert.deepEqual(view().others,[morning,second]);
+`));
