@@ -312,7 +312,7 @@ function renderBattle(level,wins) {
   $('enemy').classList.toggle('fallen',hp===0);
   if ($('enemy').dataset.boss!==boss.name) {
     QuestArt.arena($('arenaSky'),boss.sky);
-    QuestArt.enemy($('enemy'),index);
+    QuestArt.enemy($('enemy'),index,boss.sky);
     QuestArt.enemy($('miniArt'),index);
     $('enemy').dataset.boss=boss.name;
   }

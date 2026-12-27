@@ -145,15 +145,22 @@ const QuestArt = (() => {
   }
   const skies=['spring','dusk','night','snow','ember','aurora','sakura','paris'];
   const arenaSkies=['ember','night','spring','snow'];
+  // Per-biome optical lighting model:
+  // grade: multiplies bright studio highlights into scene exposure/temperature
+  // lift: raises pure studio blacks to match atmospheric shadow floor (kills cutout look)
+  // rim: directional outer-edge rim light facing primary light source [dx, dy]
+  // shadowDir: directional cast shadow vector across ground plane [sx, sy]
+  // haze: subtle ground-plane mist wrap around the lowest 8% of boots/cloak
   const biomeLights={
-    ember:{dir:[100,45,0,45],a:'rgba(255,112,42,0.34)',b:'rgba(52,18,10,0.16)'},
-    dusk:{dir:[0,20,100,80],a:'rgba(255,168,86,0.24)',b:'rgba(46,28,36,0.12)'},
-    night:{dir:[15,0,90,100],a:'rgba(146,184,238,0.22)',b:'rgba(12,18,38,0.28)'},
-    aurora:{dir:[50,0,50,100],a:'rgba(92,228,176,0.20)',b:'rgba(12,24,42,0.22)'},
-    snow:{dir:[80,0,20,100],a:'rgba(220,240,255,0.20)',b:'rgba(46,68,96,0.12)'},
-    spring:{dir:[0,10,100,90],a:'rgba(255,232,168,0.18)',b:'rgba(36,56,28,0.10)'},
-    sakura:{dir:[75,10,15,90],a:'rgba(244,186,214,0.18)',b:'rgba(42,28,62,0.14)'}
+    ember: { grade:'rgba(244,186,144,0.88)', lift:'rgba(56,22,12,0.28)', rim:'rgba(255,148,64,0.72)', rimDir:[3.2,-1.2], shadowDir:[-16,3], haze:'rgba(142,66,34,0.34)', bounce:'rgba(255,108,36,0.28)' },
+    dusk:  { grade:'rgba(248,204,174,0.92)', lift:'rgba(48,32,42,0.20)', rim:'rgba(255,192,118,0.62)', rimDir:[-3.0,-1.5], shadowDir:[14,3], haze:'rgba(164,116,88,0.22)', bounce:'rgba(255,168,94,0.20)' },
+    night: { grade:'rgba(156,178,220,0.82)', lift:'rgba(16,24,46,0.34)', rim:'rgba(182,216,255,0.68)', rimDir:[-2.8,-2.2], shadowDir:[14,3], haze:'rgba(44,60,92,0.34)', bounce:'rgba(120,162,224,0.18)' },
+    aurora:{ grade:'rgba(148,204,202,0.84)', lift:'rgba(14,30,44,0.30)', rim:'rgba(116,242,196,0.64)', rimDir:[0,-3.2], shadowDir:[4,5], haze:'rgba(34,74,82,0.28)', bounce:'rgba(92,224,180,0.20)' },
+    snow:  { grade:'rgba(222,236,248,0.94)', lift:'rgba(52,68,92,0.18)', rim:'rgba(242,250,255,0.65)', rimDir:[2.6,-2.4], shadowDir:[-12,3], haze:'rgba(198,214,230,0.30)', bounce:'rgba(184,212,240,0.22)' },
+    spring:{ grade:'rgba(250,242,218,0.96)', lift:'rgba(42,56,34,0.14)', rim:'rgba(255,240,182,0.58)', rimDir:[-2.8,-2.2], shadowDir:[13,3], haze:'rgba(136,150,96,0.20)', bounce:'rgba(226,214,148,0.18)' },
+    sakura:{ grade:'rgba(232,206,228,0.90)', lift:'rgba(42,28,58,0.22)', rim:'rgba(255,212,234,0.58)', rimDir:[2.4,-2.2], shadowDir:[-11,3], haze:'rgba(128,96,142,0.24)', bounce:'rgba(232,174,208,0.18)' }
   };
+
   function landscape(canvas,scene,hero=null,preview=false) {
     const index=Math.max(0,skies.indexOf(scene)), w=preview?400:1240,h=preview?208:310;
     const files=[index<4?'vadiler':'ufuklar'];
@@ -161,16 +168,23 @@ const QuestArt = (() => {
     prepare(canvas,w,h,files,(ctx,sky,knights)=>{
       if (sky) {
         const sh=sky.height/4, sw=(sh-5)*w/h;
+        ctx.save();
+        // Subtle depth-of-field separation when framing the foreground knight.
+        if (hero && 'filter' in ctx) ctx.filter='blur(1.15px)';
         ctx.drawImage(sky,(sky.width-sw)*.82,sh*(index%4)+2.5,sw,sh-5,0,0,w,h);
+        ctx.restore();
       }
       if (!hero) return;
-      const ground=ctx.createLinearGradient(0,h*.74,0,h);
-      ground.addColorStop(0,'rgba(22,16,10,0)');
-      ground.addColorStop(1,'rgba(22,16,10,0.30)');
-      ctx.fillStyle=ground;
-      ctx.fillRect(0,h*.74,w,h*.26);
-      const size=h*.72;
-      drawKnight(ctx,knights,w*hero.x-size*.5,h-size-h*.02,size,hero.tier,{...(hero.equip||{}),sky:scene});
+      // Soft atmospheric depth vignette along bottom so foreground knight integrates cleanly.
+      const mist=ctx.createLinearGradient(0,h*.62,0,h);
+      mist.addColorStop(0,'rgba(18,14,10,0)');
+      mist.addColorStop(1,'rgba(18,14,10,0.34)');
+      ctx.fillStyle=mist;
+      ctx.fillRect(0,h*.62,w,h*.38);
+      // Heroic three-quarter foreground framing anchored to bottom border:
+      // eliminates floating full-body boots over distant lakes/roofs.
+      const size=h*1.18;
+      drawKnight(ctx,knights,w*hero.x-size*.48,h*.07,size,hero.tier,{...(hero.equip||{}),sky:scene,heroCrop:true});
     });
   }
   function arena(canvas,scene) {
@@ -183,50 +197,143 @@ const QuestArt = (() => {
   }
   const preview=(canvas,scene)=>landscape(canvas,scene,null,true);
 
-  let knightBuf=null;
+  let fxBuf=null, rimBuf=null;
+  function getBufs(size=320) {
+    if (!fxBuf) {
+      fxBuf=document.createElement('canvas');
+      rimBuf=document.createElement('canvas');
+    }
+    if (fxBuf.width!==size) {
+      fxBuf.width=fxBuf.height=size;
+      rimBuf.width=rimBuf.height=size;
+    }
+    return [fxBuf,rimBuf];
+  }
+
+  // Composite any opaque RGBA subject sprite into a target biome with true optical passes:
+  // 1) multiply exposure/color-temperature match, 2) lighten shadow black-point lift,
+  // 3) directional ground bounce, 4) screen silhouette-offset rim light,
+  // 5) subtle bottom ground-mist wrap — all strictly clipped to the original sprite alpha.
+  function compositeLitSprite(drawRaw, light, outSize=320, wrapBottom=true) {
+    const [buf, rim] = getBufs(outSize);
+    const bctx=buf.getContext('2d'), rctx=rim.getContext('2d');
+    bctx.clearRect(0,0,outSize,outSize);
+    bctx.globalCompositeOperation='source-over';
+    bctx.imageSmoothingQuality='high';
+    drawRaw(bctx,outSize);
+
+    if (!light) return buf;
+
+    // Save pristine alpha silhouette in rim canvas for clean clipping & rim extraction.
+    rctx.clearRect(0,0,outSize,outSize);
+    rctx.globalCompositeOperation='source-over';
+    rctx.drawImage(buf,0,0);
+
+    // 1. True optical exposure & color-temperature multiply (integrates bright armor into scene light).
+    bctx.save();
+    bctx.globalCompositeOperation='multiply';
+    bctx.fillStyle=light.grade;
+    bctx.fillRect(0,0,outSize,outSize);
+
+    // 2. True optical shadow black-point lift (prevents harsh pure-black studio cutout edges).
+    bctx.globalCompositeOperation='lighten';
+    bctx.fillStyle=light.lift;
+    bctx.fillRect(0,0,outSize,outSize);
+
+    // Clip multiply + lift strictly back to original anti-aliased silhouette.
+    bctx.globalCompositeOperation='destination-in';
+    bctx.drawImage(rim,0,0);
+
+    // 3. Directional environmental fill + subtle upward ground bounce on lower armor.
+    bctx.globalCompositeOperation='source-atop';
+    const [rdx,rdy]=light.rimDir;
+    const fx0=rdx>=0?outSize:0, fx1=rdx>=0?0:outSize;
+    const fy0=rdy<=0?0:outSize, fy1=rdy<=0?outSize:0;
+    const dirGrad=bctx.createLinearGradient(fx0,fy0,fx1,fy1);
+    dirGrad.addColorStop(0,light.bounce);
+    dirGrad.addColorStop(.52,'rgba(0,0,0,0)');
+    dirGrad.addColorStop(1,'rgba(8,6,4,0.22)');
+    bctx.fillStyle=dirGrad;
+    bctx.fillRect(0,0,outSize,outSize);
+
+    const bounceG=bctx.createLinearGradient(0,outSize,0,outSize*.58);
+    bounceG.addColorStop(0,light.bounce);
+    bounceG.addColorStop(1,'rgba(0,0,0,0)');
+    bctx.fillStyle=bounceG;
+    bctx.fillRect(0,outSize*.58,outSize,outSize*.42);
+
+    // 4. True silhouette-edge directional rim light (alpha - shifted alpha).
+    rctx.globalCompositeOperation='destination-out';
+    const scale=outSize/100;
+    rctx.drawImage(buf,-rdx*scale*0.85,-rdy*scale*0.85);
+    rctx.globalCompositeOperation='source-in';
+    rctx.fillStyle=light.rim;
+    rctx.fillRect(0,0,outSize,outSize);
+    rctx.globalCompositeOperation='source-over';
+
+    bctx.globalCompositeOperation='source-atop';
+    bctx.globalAlpha=0.72;
+    bctx.drawImage(rim,0,0);
+
+    // 5. Whisper of ground-plane haze wrapping lowest 8% of boots/cloak.
+    if (wrapBottom) {
+      bctx.globalAlpha=1;
+      const hazeG=bctx.createLinearGradient(0,outSize,0,outSize*.85);
+      hazeG.addColorStop(0,light.haze);
+      hazeG.addColorStop(1,'rgba(0,0,0,0)');
+      bctx.fillStyle=hazeG;
+      bctx.fillRect(0,outSize*.85,outSize,outSize*.15);
+    }
+    bctx.restore();
+    return buf;
+  }
+
   function drawKnight(ctx,image,x,y,size,tier,equip={}) {
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(size/100,size/100);
 
-    // Grounded elliptical contact shadow directly beneath both boots.
-    const shadow=ctx.createRadialGradient(50,95.5,3,50,95.5,31);
-    shadow.addColorStop(0,'rgba(12,8,4,0.62)');
-    shadow.addColorStop(.52,'rgba(12,8,4,0.28)');
-    shadow.addColorStop(1,'rgba(12,8,4,0)');
-    ctx.save();
-    ctx.translate(50,95.5);ctx.scale(1,.18);
-    ctx.fillStyle=shadow;
-    ctx.beginPath();ctx.arc(0,0,31,0,Math.PI*2);ctx.fill();
-    ctx.restore();
+    const light=equip.sky && biomeLights[equip.sky];
+
+    // True ground-plane shadows ONLY for full-body standing knights (Battle Arena & Showcase),
+    // aligned precisely to measured boot soles: front boot (41, 93.2), back boot (68.5, 89.2).
+    if (!equip.heroCrop) {
+      const [sdx, sdy] = light ? light.shadowDir : [-6, 2];
+      // Layer A: soft directional cast shadow stretching across stone floor away from light
+      ctx.save();
+      const castX = 50 + sdx * 0.55;
+      const castY = 92.5 + sdy * 0.4;
+      const castG = ctx.createRadialGradient(castX, castY, 4, castX, castY, 38);
+      castG.addColorStop(0, 'rgba(10,7,4,0.46)');
+      castG.addColorStop(.58, 'rgba(10,7,4,0.20)');
+      castG.addColorStop(1, 'rgba(10,7,4,0)');
+      ctx.translate(castX, castY);
+      ctx.scale(1.18, 0.21);
+      ctx.fillStyle = castG;
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Layer B: tight dark ambient-occlusion contact shadows directly under each boot sole
+      for (const [bx, by, rx, ry] of [[41, 93.4, 11.5, 2.8], [68, 89.8, 10.5, 2.5], [22, 86.5, 14, 3.2]]) {
+        ctx.save();
+        const g = ctx.createRadialGradient(bx, by, 1, bx, by, rx);
+        g.addColorStop(0, bx === 22 ? 'rgba(10,7,4,0.24)' : 'rgba(8,5,3,0.72)');
+        g.addColorStop(.6, bx === 22 ? 'rgba(10,7,4,0.08)' : 'rgba(8,5,3,0.28)');
+        g.addColorStop(1, 'rgba(8,5,3,0)');
+        ctx.translate(bx, by);
+        ctx.scale(1, ry / rx);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
 
     if (image) {
       const sw=image.width/4, sh=image.height/2;
-      const light=equip.sky && biomeLights[equip.sky];
-      if (light) {
-        if (!knightBuf) {
-          knightBuf=document.createElement('canvas');
-          knightBuf.width=knightBuf.height=256;
-        }
-        const bctx=knightBuf.getContext('2d');
-        bctx.clearRect(0,0,256,256);
-        bctx.globalCompositeOperation='source-over';
-        bctx.imageSmoothingQuality='high';
-        bctx.drawImage(image,sw*(tier%4)+1,tier<4?1:sh+1,sw-2,sh-2,0,0,256,256);
-        // Apply directional biome bounce light strictly to opaque knight armor pixels.
-        bctx.globalCompositeOperation='source-atop';
-        const [x1,y1,x2,y2]=light.dir;
-        const grad=bctx.createLinearGradient(x1*2.56,y1*2.56,x2*2.56,y2*2.56);
-        grad.addColorStop(0,light.a);
-        grad.addColorStop(.52,'rgba(0,0,0,0)');
-        grad.addColorStop(1,light.b);
-        bctx.fillStyle=grad;
-        bctx.fillRect(0,0,256,256);
-        bctx.globalCompositeOperation='source-over';
-        ctx.drawImage(knightBuf,0,0,256,256,2,2,94,94);
-      } else {
-        ctx.drawImage(image,sw*(tier%4)+1,tier<4?1:sh+1,sw-2,sh-2,2,2,94,94);
-      }
+      const lit=compositeLitSprite((bctx,s)=>{
+        bctx.drawImage(image,sw*(tier%4)+1,tier<4?1:sh+1,sw-2,sh-2,0,0,s,s);
+      }, light, 320, !equip.heroCrop);
+      ctx.drawImage(lit,0,0,lit.width,lit.height,2,2,94,94);
     }
     ctx.restore();
   }
@@ -234,12 +341,37 @@ const QuestArt = (() => {
     const size=['fighter','portrait'].includes(canvas.id)?400:240;
     prepare(canvas,size,size,['muhafizlar'],(ctx,image)=>drawKnight(ctx,image,2,2,size*.96,tier,equip));
   }
-  function enemy(canvas,index) {
-    const size=canvas.id==='enemy'?520:164;
-    prepare(canvas,size,size,['efsaneler'],(ctx,sheet)=>{
-      if (!sheet) return;
-      const half=sheet.width/2;
-      ctx.drawImage(sheet,index%2*half,index<2?0:half,half,half,0,0,size,size);
+  function enemy(canvas,index,sky=null) {
+    const isArena=canvas.id==='enemy';
+    const size=isArena?520:164;
+    prepare(canvas,size,size,['efsaneler'],(ctx,sheetImg)=>{
+      if (!sheetImg) return;
+      const half=sheetImg.width/2;
+      if (isArena && sky && biomeLights[sky]) {
+        const light=biomeLights[sky];
+        // Ground-plane floor shadow: tight under Forest Golem (index 2), softer wider drop below flying/floating bosses
+        const grounded=index===2;
+        ctx.save();
+        const sy=grounded?size*.955:size*.96;
+        const rx=grounded?size*.34:size*.28;
+        const sg=ctx.createRadialGradient(size*.5,sy,size*.03,size*.5,sy,rx);
+        sg.addColorStop(0,grounded?'rgba(10,7,4,0.58)':'rgba(10,7,4,0.34)');
+        sg.addColorStop(.6,grounded?'rgba(10,7,4,0.24)':'rgba(10,7,4,0.12)');
+        sg.addColorStop(1,'rgba(10,7,4,0)');
+        ctx.translate(size*.5,sy);ctx.scale(1,.16);
+        ctx.fillStyle=sg;
+        ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+
+        // Subtle biome harmonization on the boss (flip rimDir X since boss faces left)
+        const bossLight={...light, rimDir:[-light.rimDir[0], light.rimDir[1]]};
+        const lit=compositeLitSprite((bctx,s)=>{
+          bctx.drawImage(sheetImg,index%2*half,index<2?0:half,half,half,0,0,s,s);
+        }, bossLight, 384, grounded);
+        ctx.drawImage(lit,0,0,lit.width,lit.height,0,0,size,size);
+      } else {
+        ctx.drawImage(sheetImg,index%2*half,index<2?0:half,half,half,0,0,size,size);
+      }
     });
   }
   document.querySelectorAll('canvas[data-art]').forEach(c=>icon(c,c.dataset.art));

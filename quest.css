@@ -13,7 +13,7 @@ header {background:var(--card);border-bottom:1px solid var(--line)}
 .toolbar>a:hover,.edit:hover {color:var(--accent)}
 .gold {color:var(--gold);background:var(--butter);border-color:#efdb9e;min-width:58px;justify-content:center;font-size:16px}
 .hero {position:relative;isolation:isolate;overflow:hidden;margin:24px 0 18px;border-radius:22px;background:var(--butter);border:1px solid var(--line);box-shadow:var(--soft-shadow)}
-#scene,.hero::before {position:absolute;inset:0;height:100%;width:100%;z-index:-2;object-fit:cover;object-position:93% 50%}
+#scene,.hero::before {position:absolute;inset:0;height:100%;width:100%;z-index:-2;object-fit:cover;object-position:92% 35%}
 .hero::before {content:"";z-index:-1;background:linear-gradient(95deg,#fffdf6 2%,#fff9e9f0 27%,#fffaebbb 40%,transparent 69%)}
 .level {font:700 34px/1.2 var(--serif);letter-spacing:-1px;gap:.26em}
 .level canvas {width:34px;margin-right:4px}
@@ -612,10 +612,10 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .arena::after {content:"";position:absolute;inset:auto 0 0;height:28%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(14,10,6,.36),rgba(14,10,6,.08) 58%,transparent)}
 #arenaSky,#enemy,#fighter,.enemyStats {position:absolute}
 #arenaSky {height:100%;width:100%;inset:0;z-index:-1;object-fit:cover;object-position:center bottom}
-#enemy {right:6%;bottom:10%;width:clamp(150px,24.5%,220px);filter:drop-shadow(0 16px 18px rgba(14,10,6,.48))}
+#enemy {right:6%;bottom:10%;width:clamp(150px,24.5%,220px)}
 .arena[data-boss-idx="2"] #enemy {bottom:6%}
 .arena[data-boss-idx="1"] #enemy {bottom:8.5%}
-#fighter {width:clamp(94px,15.5%,142px);bottom:6.5%;left:9%;filter:drop-shadow(0 10px 12px rgba(14,10,6,.46))}
+#fighter {width:clamp(94px,15.5%,142px);bottom:6.5%;left:9%}
 .enemyStats {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;top:14px;right:4%;width:min(414px,92%);background:#faf8f2eb;padding:11px 15px;border:1px solid #d9ae4b;border-radius:14px}
 #hpText {font-size:13px;color:var(--danger);font-weight:700}
 #hp {height:10px}
@@ -685,8 +685,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 @keyframes rise {from {translate:0 1px} to {translate:0 -5px}}
 @keyframes revealLevel {from {scale:.7;opacity:0} 70% {scale:1.06} to {scale:1;opacity:1}}
 @media(prefers-reduced-motion:no-preference) {
-  #enemy:not(.fallen) {animation:rise 2.6s ease-in-out infinite alternate}
-  #portrait {animation:rise 3.1s ease-in-out infinite alternate}
+  .arena:not([data-boss-idx="2"]) #enemy:not(.fallen) {animation:rise 2.6s ease-in-out infinite alternate}
   #unlock[open],.levelFlash {animation:revealLevel .45s ease-out}
 }
 @media(max-width:730px){
@@ -1270,7 +1269,6 @@ body {padding-bottom:44px}
 .armor,.napoleonCard {background:linear-gradient(130deg,#fffdf8,#fff6dd);border-color:#e6d6b3}
 #miniHP,#hp {background:#f6e5e0}
 #miniHP::-webkit-progress-value,#hp::-webkit-progress-value {background:linear-gradient(90deg,#cf6452,#eb9980)}
-#enemy,#fighter {filter:drop-shadow(0 13px 16px rgba(18,12,6,.44))}
 .arena .arenaHint {background:#fffaf1ea;color:var(--ink)}
 .tale i {background:var(--butter)}
 @media(max-width:1240px) {
