@@ -3,29 +3,26 @@
 // Evidence-based progress metrics and crisp interactive SVG charts for LifeQuest.
 // Pure calculations live in ScienceMetrics so they can be verified directly in Node tests.
 const ScienceMetrics = (() => {
-  // Lally et al. (2010, Eur. J. Soc. Psychol.): habit automaticity follows an asymptotic
-  // curve (median ~66 days, faster for simple behaviors, slower for complex ones).
-  // Missing one isolated opportunity barely dents automaticity; consecutive misses decay faster.
-  const ALPHA = { easy: 0.085, mid: 0.055, hard: 0.038 };
+  // Lally et al. (2010) fitted an asymptotic curve per person: 95 % of the plateau took a median of
+  // 66 days, one missed opportunity made no material difference, and frequent misses lowered the
+  // plateau. A symmetric moving average has all three properties: 66 repetitions reach 95 %, and
+  // doing a task on half of its days settles near 50 %. The split by effort is this app's assumption.
+  const REPS = { easy: 44, mid: 66, hard: 99 };
+  const ALPHA = Object.fromEntries(Object.entries(REPS).map(([k, n]) => [k, 1 - 0.05 ** (1 / n)]));
+  const stageOf = score => score >= 85 ? 'Oturmuş' : score >= 55 ? 'Yerleşiyor' : score >= 25 ? 'Gelişiyor' : 'Yeni';
 
   function habitStrength(history, effort = 'mid') {
     const alpha = ALPHA[effort] || ALPHA.mid;
     let score = 0;
-    let consecutiveMisses = 0;
     let scheduled = 0;
     let completed = 0;
     for (const item of history) {
-      if (item === 'off' || item === 'free' || item === 'frozen') continue;
+      if (item !== 'done' && item !== 'missed') continue;
       scheduled++;
+      score *= 1 - alpha;
       if (item === 'done') {
         completed++;
-        consecutiveMisses = 0;
-        score = score + alpha * (100 - score);
-      } else if (item === 'missed') {
-        consecutiveMisses++;
-        // Single miss: gentle 7% dip. Repeated misses: steeper extinction decay.
-        const factor = consecutiveMisses === 1 ? 0.93 : Math.max(0.62, 1 - 0.07 * Math.min(5, consecutiveMisses * 1.45));
-        score = score * factor;
+        score += alpha * 100;
       }
     }
     const recent = history.slice(-14).filter(x => x === 'done' || x === 'missed');
@@ -43,8 +40,37 @@ const ScienceMetrics = (() => {
       completed,
       rate: scheduled ? Math.round((completed * 100) / scheduled) : 0,
       trend,
-      stage: score >= 75 ? 'Otomatik' : score >= 45 ? 'Yerleşiyor' : score >= 20 ? 'Gelişiyor' : 'Yeni'
+      stage: stageOf(score)
     };
+  }
+
+  // One status per day for one task. A weekly target asks for a number of days, so an open week has
+  // no misses and a finished one has only as many as the target fell short.
+  function taskHistory({ task, from, day, shifted, monday, planned, done, frozen }) {
+    const rows = [];
+    const short = {};
+    for (let k = from; k <= day; k = shifted(k, 1)) {
+      let status = 'off';
+      if (done(k)) status = 'done';
+      else if (planned(k)) status = k === day ? 'pending' : frozen(k) ? 'frozen' : 'missed';
+      if (status === 'missed' && task.weekly) {
+        const week = monday(k);
+        short[week] ??= week === monday(day) ? 0
+          : task.weekly - Array.from({ length: 7 }, (_, i) => shifted(week, i)).filter(done).length;
+        status = short[week]-- > 0 ? 'missed' : 'off';
+      }
+      rows.push({ date: k, status });
+    }
+    return rows;
+  }
+
+  // Averages use finished days only. Today is still open, and nothing was tracked before the first day.
+  const finishedDays = (series, first) => series.slice(0, -1).filter(r => first && r.date >= first);
+  const missedGoal = r => r.total > 0 && !r.kept;
+  function missedRun(series) {
+    let n = 0;
+    for (let i = series.length - 2; i >= 0 && missedGoal(series[i]); i--) n++;
+    return n;
   }
 
   function buildSeries(ctx, daysCount = 30) {
@@ -104,6 +130,8 @@ const ScienceMetrics = (() => {
       runningXP += rows[i].xp;
       rows[i].cumXP = runningXP;
     }
+    // Today is unfinished and would always bend the line down, so the average ends yesterday.
+    Object.assign(rows[rows.length - 1], { rollingPct: null, rollingFocus: null, rollingXP: null });
     return rows;
   }
 
@@ -131,7 +159,7 @@ const ScienceMetrics = (() => {
         samples: b.pctN
       };
     });
-    const measurable = list.filter(x => x.samples >= 2 && x.avgPct !== null);
+    const measurable = list.filter(x => x.samples >= 3);
     const best = measurable.length >= 2 ? measurable.reduce((a, b) => (b.avgPct > a.avgPct ? b : a)) : null;
     const weak = measurable.length >= 2 ? measurable.reduce((a, b) => (b.avgPct < a.avgPct ? b : a)) : null;
     return { days: list, best, weak };
@@ -144,6 +172,10 @@ const ScienceMetrics = (() => {
     let totalBlocks = 0;
     const afterCoping = [];
     const withoutCoping = [];
+    // An evening with an obstacle always has a plan, so days after such evenings are compared with
+    // days after evenings that were not closed. Evenings without an obstacle belong to neither group.
+    let first = null;
+    for (let i = daysCount + 1; i > 1 && !first; i--) if (ritualOf(shifted(day, -i))?.closed) first = shifted(day, -i);
     for (let i = 1; i <= daysCount; i++) {
       const k = shifted(day, -i);
       const r = ritualOf(k);
@@ -154,9 +186,10 @@ const ScienceMetrics = (() => {
       const ids = plannedIds(k);
       if (ids.length) {
         const rate = ids.filter(id => satisfiedOn(k, id)).length / ids.length;
-        const prev = ritualOf(shifted(k, -1));
+        const eve = shifted(k, -1);
+        const prev = ritualOf(eve);
         if (prev?.closed && prev.coping) afterCoping.push(rate);
-        else if (prev?.closed && prev.block && prev.block !== 'none') withoutCoping.push(rate);
+        else if (!prev?.closed && first && eve > first) withoutCoping.push(rate);
       }
     }
     const ranked = Object.entries(counts)
@@ -173,7 +206,7 @@ const ScienceMetrics = (() => {
     return {
       totalBlocks,
       ranked,
-      copingCompare: afterCoping.length >= 3 && withoutCoping.length >= 3
+      copingCompare: afterCoping.length >= 5 && withoutCoping.length >= 5
         ? { withPlan: avg(afterCoping), withoutPlan: avg(withoutCoping), nWith: afterCoping.length, nWithout: withoutCoping.length }
         : null
     };
@@ -233,9 +266,11 @@ const ScienceMetrics = (() => {
     };
   }
 
-  function weeklyReview(series, ctx) {
-    const cur = series.slice(-7);
-    const prev = series.slice(-14, -7);
+  function weeklyReview(series, first) {
+    const past = finishedDays(series, first);
+    const cur = past.slice(-7);
+    const prev = past.length >= 14 ? past.slice(-14, -7) : [];
+    const compare = prev.length > 0;
     const avgPct = arr => {
       const valid = arr.filter(x => x.pct !== null);
       return valid.length ? Math.round(valid.reduce((s, x) => s + x.pct, 0) / valid.length) : null;
@@ -252,46 +287,50 @@ const ScienceMetrics = (() => {
     const keptNow = cur.filter(x => x.kept === true).length;
     const keptPrev = prev.filter(x => x.kept === true).length;
     const moodNow = avgMood(cur), moodPrev = avgMood(prev);
-    const yesterday = series.length >= 2 ? series[series.length - 2] : null;
-    const yesterdayMissed = Boolean(yesterday && yesterday.total > 0 && yesterday.kept !== true && yesterday.kept !== 'free' && yesterday.kept !== 'frozen');
+    const missed = series[series.length - 1]?.kept === true ? 0 : missedRun(series);
 
-    let note = 'İlk haftanı doldurdukça kişisel eğilimlerin ve hareketli ortalamaların burada netleşecek.';
-    if (yesterdayMissed && cur[cur.length - 1]?.kept !== true) {
-      note = 'Dün hedef tutmadı ama araştırmalar tek bir aksamanın alışkanlığı silmediğini gösteriyor (Lally ve ark., 2010). Bugün kolay bir görevle iki gün üst üste kopmayı önleyebilirsin.';
-    } else if (pctNow !== null && pctPrev !== null && pctNow - pctPrev >= 10) {
-      note = 'Son 7 günde görev tamamlama oranın önceki haftaya göre +%d puan arttı. Bu ivmeyi korumak için sabah planındaki en fazla 3 önceliği sabit tut.'.replace('%d', String(pctNow - pctPrev));
-    } else if (pctNow !== null && pctPrev !== null && pctPrev - pctNow >= 12) {
-      note = 'Geçen haftaya göre tamamlama oranında %d puan düşüş var. Zorunlu olmayan 1–2 görevi hafifletip tek bir sabit tetikleyici ("kahvaltıdan sonra" gibi) koymak toparlanmayı hızlandırır.'.replace('%d', String(pctPrev - pctNow));
-    } else if (focusNow >= 60 && focusNow > focusPrev) {
-      note = 'Odak süren geçen haftanın üzerine çıktı (' + focusNow + ' dk). Kısa hatırlama notları ekleyerek öğrendiklerini aralıklı tekrarla kalıcılaştırabilirsin.';
+    let note = 'İlk haftanı doldurdukça kişisel eğilimlerin burada netleşecek.';
+    if (missed === 1) {
+      note = 'Dün seri hedefi tutmadı. Tek bir aksama alışkanlık oluşumunu ölçülebilir biçimde değiştirmiyor (Lally ve ark., 2010). Bugünkü listeden en kolay görevle başla.';
+    } else if (missed > 1) {
+      note = 'Son ' + missed + ' gün seri hedefi tutmadı. Bu artık tek seferlik bir aksama değil. Sık aksama, alışkanlığın ulaşacağı düzeyi düşürür. Hedef bu dönem için yüksekse yüzdesini düşür ya da birkaç görevi duraklat.';
+    } else if (compare && pctNow !== null && pctPrev !== null && pctNow - pctPrev >= 10) {
+      note = 'Görev tamamlama oranın önceki 7 güne göre ' + (pctNow - pctPrev) + ' puan arttı. Bir haftalık fark kalıcı bir eğilim sayılmaz, yeni görev eklemeden önce bir hafta daha izle.';
+    } else if (compare && pctNow !== null && pctPrev !== null && pctPrev - pctNow >= 10) {
+      note = 'Görev tamamlama oranın önceki 7 güne göre ' + (pctPrev - pctNow) + ' puan düştü. Listeden 1–2 görev çıkar veya aksayan görevi “kahvaltıdan sonra” gibi belirli bir ana bağla.';
     } else if (pctNow !== null && pctNow >= 80) {
-      note = 'Son 7 günde %' + pctNow + ' tamamlama ile yüksek bir istikrar yakaladın. Hedefini büyütmek yerine aynı ritmi sürdürmek alışkanlık otomatiğini pekiştirir.';
+      note = 'Son 7 günde %' + pctNow + ' tamamladın. Alışkanlığı oturtan şey tekrar sayısıdır, bu ritim korunurken listeyi büyütmen gerekmiyor.';
+    } else if (compare && focusNow >= 60 && focusNow > focusPrev) {
+      note = 'Odak süren önceki 7 günün üzerine çıktı (' + focusNow + ' dk). Seans sonunda tek cümlelik bir not bırakırsan Odak odası onu tekrar takvimine alabilir.';
     } else if (pctNow !== null) {
-      note = 'Son 7 günde %' + pctNow + ' tamamlama ve ' + focusNow + ' dk odak kaydettin. İlerlemeyi düzenli izlemek hedefe ulaşma olasılığını belirgin biçimde artırır (Harkin ve ark., 2016).';
+      note = 'Son 7 günde görevlerin %' + pctNow + ' kadarını tamamladın ve ' + focusNow + ' dk odaklandın.' + (pctNow < 50 ? ' Planladığın işin yarısından azı bitiyor. Sorun büyük olasılıkla listenin uzunluğu.' : '');
     }
     return {
-      pctNow, pctPrev, pctDelta: pctNow !== null && pctPrev !== null ? pctNow - pctPrev : null,
-      focusNow, focusPrev, focusDelta: focusNow - focusPrev,
-      xpNow, xpPrev, xpDelta: xpNow - xpPrev,
+      pctNow, pctPrev, pctDelta: compare && pctNow !== null && pctPrev !== null ? pctNow - pctPrev : null,
+      focusNow, focusPrev, focusDelta: compare ? focusNow - focusPrev : null,
+      xpNow, xpPrev, xpDelta: compare ? xpNow - xpPrev : null,
       keptNow, keptPrev,
       moodNow, moodPrev,
-      yesterdayMissed,
+      days: cur.length,
+      missed,
       note
     };
   }
 
   function bossHistory(ctx, weeksCount = 8) {
-    const { day, monday, shifted, weekHits, damageSum, currentEnemy, MAX_HP } = ctx;
+    const { day, monday, shifted, weekHits, damageSum, currentEnemy, bossHp } = ctx;
     const thisMon = monday(day);
     const list = [];
     for (let i = weeksCount - 1; i >= 0; i--) {
       const start = shifted(thisMon, -i * 7);
       const dmg = damageSum(weekHits(start));
       const enemy = currentEnemy(start);
+      const hp = bossHp(start);
       list.push({
         start,
         damage: dmg,
-        won: dmg >= MAX_HP,
+        hp,
+        won: dmg >= hp,
         current: i === 0,
         bossName: enemy.name,
         color: enemy.light
@@ -300,8 +339,9 @@ const ScienceMetrics = (() => {
     return list;
   }
 
-  function averageDailyGold(series, daysWindow = 14) {
-    const recent = series.slice(-daysWindow);
+  // Expects finished days.
+  function averageDailyGold(past, daysWindow = 14) {
+    const recent = past.slice(-daysWindow);
     const active = recent.filter(r => r.gold > 0 || r.done > 0 || r.focus > 0);
     if (active.length < 3) return null;
     const total = recent.reduce((s, r) => s + r.gold, 0);
@@ -309,8 +349,12 @@ const ScienceMetrics = (() => {
   }
 
   return {
-    ALPHA,
+    REPS,
+    stageOf,
     habitStrength,
+    taskHistory,
+    finishedDays,
+    missedRun,
     buildSeries,
     weekdayPattern,
     obstacleAnalysis,
@@ -337,6 +381,16 @@ else (() => {
   let weekdayMode = 'pct';
   let radarMode = 'all';
   let habitSort = 'weak';
+  let habitAll = false;
+  const HABITS_SHOWN = 8;
+  const weekdayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  // One unit is one pixel, so labels keep their size on a phone.
+  const chartWidth = (host, max) => {
+    const { paddingLeft, paddingRight } = getComputedStyle(host);
+    return Math.max(260, Math.min(max, Math.floor(host.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)) || max));
+  };
+  const firstDay = () => [...Object.keys(state.days), ...Object.keys(state.focus)].sort()[0];
+  const shown = host => host && !host.closest('[hidden]');
 
   function getCtx() {
     return {
@@ -358,7 +412,7 @@ else (() => {
       weekHits,
       damageSum,
       currentEnemy,
-      MAX_HP,
+      bossHp,
       napoleonHistory: typeof napoleonHistory === 'function' ? napoleonHistory : null
     };
   }
@@ -372,7 +426,7 @@ else (() => {
   }
 
   function buildTaskHabitStats() {
-    const start66 = shifted(day, -65);
+    const oldest = [shifted(day, -364), firstDay() || day].sort().pop();
     const planCache = new Map();
     const getPlan = k => {
       if (!planCache.has(k)) planCache.set(k, new Set(plannedIds(k)));
@@ -381,32 +435,18 @@ else (() => {
     return state.tasks
       .filter(t => !t.once && !(t.from > day))
       .map(task => {
-        const from = task.created && task.created > start66 ? task.created : start66;
-        const history66 = [];
-        const last14 = [];
-        const start14 = shifted(day, -13);
-        const start30 = shifted(day, -29);
-        let sched30 = 0, done30 = 0;
-        let k = from;
-        while (k <= day) {
-          const completed = satisfiedOn(k, task.id);
-          const planned = getPlan(k).has(task.id);
-          let status = 'off';
-          if (planned || completed) {
-            if (completed) status = 'done';
-            else if (state.kept[k] === 'frozen') status = 'frozen';
-            else if (k === day) status = 'off'; // today still in progress shouldn't penalize yet
-            else status = 'missed';
-          }
-          history66.push(status);
-          if (k >= start14) last14.push({ date: k, status: completed ? 'done' : planned ? (k === day ? 'pending' : state.kept[k] === 'frozen' ? 'frozen' : 'missed') : 'off' });
-          if (k >= start30 && (planned || completed)) {
-            sched30++;
-            if (completed) done30++;
-          }
-          k = shifted(k, 1);
-        }
-        const metrics = ScienceMetrics.habitStrength(history66, task.effort || 'mid');
+        const history = ScienceMetrics.taskHistory({
+          task, day, shifted, monday,
+          from: task.created > oldest ? task.created : oldest,
+          planned: k => getPlan(k).has(task.id),
+          done: k => satisfiedOn(k, task.id),
+          frozen: k => state.kept[k] === 'frozen'
+        });
+        const month = history.slice(-30);
+        const done30 = month.filter(d => d.status === 'done').length;
+        const sched30 = done30 + month.filter(d => d.status === 'missed').length;
+        const last14 = [...Array(Math.max(0, 14 - history.length)).fill({ status: 'off' }), ...history.slice(-14)];
+        const metrics = ScienceMetrics.habitStrength(history.map(d => d.status), task.effort);
         return {
           task,
           ...metrics,
@@ -422,9 +462,10 @@ else (() => {
   function renderWeeklyReview(series, habitStats) {
     const host = $('weeklyReviewCard');
     if (!host) return;
-    const rev = ScienceMetrics.weeklyReview(series, getCtx());
-    const avgStrength = habitStats.length
-      ? Math.round(habitStats.reduce((s, h) => s + h.strength, 0) / habitStats.length)
+    const rev = ScienceMetrics.weeklyReview(series, firstDay());
+    const tracked = habitStats.filter(h => h.scheduled);
+    const avgStrength = tracked.length
+      ? Math.round(tracked.reduce((s, h) => s + h.strength, 0) / tracked.length)
       : 0;
 
     const deltaBadge = (delta, unit = '') => {
@@ -435,7 +476,7 @@ else (() => {
 
     const head = node('div', 'between chartHead');
     const titleWrap = node('div');
-    titleWrap.append(node('h2', '', 'Haftalık gelişim özeti'), node('small', 'chartSub', 'Son 7 gün · önceki 7 gün ile karşılaştırma'));
+    titleWrap.append(node('h2', '', 'Haftalık gelişim özeti'), node('small', 'chartSub', rev.pctDelta === null ? 'Bugün hariç son 7 gün' : 'Bugün hariç son 7 gün · önceki 7 günle karşılaştırma'));
     head.append(titleWrap);
 
     const kpis = node('div', 'reviewGrid');
@@ -446,10 +487,10 @@ else (() => {
       card.append(top, node('strong', '', val), node('span', '', sub));
       kpis.append(card);
     };
-    addKpi('Görev oranı', rev.pctNow !== null ? '%' + rev.pctNow : '—', deltaBadge(rev.pctDelta, ' p'), rev.keptNow + '/7 gün seriye sayıldı');
-    addKpi('Odak süresi', rev.focusNow + ' dk', deltaBadge(rev.focusDelta, ' dk'), rev.focusPrev ? 'Önceki hafta ' + rev.focusPrev + ' dk' : 'Hedef ' + readFocusGoal() + ' dk/gün');
+    addKpi('Görev oranı', rev.pctNow !== null ? '%' + rev.pctNow : '—', deltaBadge(rev.pctDelta, ' p'), rev.keptNow + '/' + (rev.days || 7) + ' gün seriye sayıldı');
+    addKpi('Odak süresi', rev.focusNow + ' dk', deltaBadge(rev.focusDelta, ' dk'), rev.focusPrev ? 'Önceki 7 gün ' + rev.focusPrev + ' dk' : 'Hedef ' + readFocusGoal() + ' dk/gün');
     addKpi('Kazanılan XP', String(rev.xpNow), deltaBadge(rev.xpDelta, ' XP'), rev.moodNow ? 'Ort. gün puanı ' + rev.moodNow + '/5' : 'Gün kapanışı ile puanla');
-    addKpi('Alışkanlık gücü', '%' + avgStrength, node('em', 'deltaPill ' + (avgStrength >= 60 ? 'up' : 'flat'), avgStrength >= 75 ? 'Otomatik' : avgStrength >= 45 ? 'Yerleşiyor' : 'Gelişiyor'), 'Lally 66 günlük tutarlılık');
+    addKpi('Alışkanlık gücü', '%' + avgStrength, node('em', 'deltaPill ' + (avgStrength >= 55 ? 'up' : 'flat'), ScienceMetrics.stageOf(avgStrength)), tracked.length + ' görevin ortalaması');
 
     const insight = node('p', 'reviewInsight', rev.note);
     host.replaceChildren(head, kpis, insight);
@@ -457,7 +498,7 @@ else (() => {
 
   function renderMainTrendChart(series90) {
     const host = $('progressTrendCard');
-    if (!host) return;
+    if (!shown(host)) return;
     const series = series90.slice(-trendRange);
     const meta = {
       pct: { label: 'Tamamlama %', unit: '%', color: '#226646', fill: '#22664622', avgColor: '#84590b', max: 100, ref: streakRule().type === 'percent' ? streakRule().value : null, refLabel: 'Seri hedefi' },
@@ -508,7 +549,7 @@ else (() => {
       metricBar.append(b);
     }
 
-    const W = 720, H = 228, padL = 42, padR = 16, padT = 18, padB = 30;
+    const W = chartWidth(host, 860), H = W < 500 ? 210 : 240, padL = 40, padR = 16, padT = 18, padB = 30;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const yMax = Math.max(1, meta.max);
     const xAt = i => padL + (series.length === 1 ? plotW / 2 : (i / (series.length - 1)) * plotW);
@@ -521,14 +562,13 @@ else (() => {
     for (const tv of ticks) {
       const y = yAt(tv);
       svg.append(svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y, class: 'gridLine' }));
-      svg.append(svgEl('text', { x: padL - 8, y: y + 4, class: 'axisText', 'text-anchor': 'end' }, trendMetric === 'pct' ? tv + '%' : String(tv)));
+      svg.append(svgEl('text', { x: padL - 8, y: y + 4, class: 'axisText', 'text-anchor': 'end' }, trendMetric === 'pct' ? '%' + tv : String(tv)));
     }
 
     // Optional target reference line
     if (meta.ref && meta.ref > 0 && meta.ref <= yMax) {
       const ry = yAt(meta.ref);
       svg.append(svgEl('line', { x1: padL, y1: ry, x2: W - padR, y2: ry, class: 'refLine' }));
-      svg.append(svgEl('text', { x: W - padR - 2, y: Math.max(padT + 10, ry - 5), class: 'refText', 'text-anchor': 'end' }, meta.refLabel + ' · ' + meta.ref + (trendMetric === 'pct' ? '%' : '')));
     }
 
     // Bars for daily values (pct, focus, xp) or area+line (napoleon, mood)
@@ -563,7 +603,7 @@ else (() => {
         svg.append(svgEl('path', { d: dLine, fill: 'none', stroke: meta.color, 'stroke-width': '2.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
       }
       for (const [px, py, idx, row] of pts) {
-        if (series.length <= 31 || idx === trendSelectedIdx || row.napPenalty) {
+        if ((series.length <= 31 && W / series.length > 14) || idx === trendSelectedIdx || row.napPenalty) {
           svg.append(svgEl('circle', {
             cx: px.toFixed(1), cy: py.toFixed(1),
             r: idx === trendSelectedIdx ? '5.2' : row.napPenalty ? '4' : '2.8',
@@ -586,6 +626,10 @@ else (() => {
       svg.append(svgEl('path', { d: dAvg, fill: 'none', stroke: meta.avgColor, 'stroke-width': '2.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     }
 
+    // The label goes over the lines, so that its white edge can keep them apart.
+    if (meta.ref && meta.ref > 0 && meta.ref <= yMax)
+      svg.append(svgEl('text', { x: padL + 4, y: Math.max(padT + 10, yAt(meta.ref) - 6), class: 'refText' }, meta.refLabel + ' · ' + (trendMetric === 'pct' ? '%' : '') + meta.ref));
+
     // Selected crosshair marker
     const selRow = series[trendSelectedIdx];
     const selX = xAt(trendSelectedIdx);
@@ -597,7 +641,7 @@ else (() => {
 
     // X-axis date ticks (evenly spaced, preventing overlap with the final 'Bugün' tick)
     const lastIdx = series.length - 1;
-    const step = Math.max(1, Math.round(lastIdx / 4));
+    const step = Math.max(1, Math.round(lastIdx / (W < 500 ? 3 : 5)));
     const minGap = Math.max(2, Math.ceil(step * 0.65));
     for (let i = 0; i < lastIdx; i += step) {
       if (lastIdx - i < minGap) break;
@@ -651,7 +695,7 @@ else (() => {
     jump.type = 'button';
     jump.onclick = () => {
       selectHistoryDay(selRow.date);
-      $('dayDetail')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showDayDetail();
     };
     readout.append(info, jump);
 
@@ -670,11 +714,11 @@ else (() => {
 
   function renderWeekdayCard(series60) {
     const host = $('weekdayChartCard');
-    if (!host) return;
+    if (!shown(host)) return;
     const pat = ScienceMetrics.weekdayPattern(series60, weekday);
     const head = node('div', 'between chartHead');
     const titleWrap = node('div');
-    titleWrap.append(node('h2', '', 'Haftanın günleri ritmi'), node('small', 'chartSub', 'Son 60 gündeki ortalama performans'));
+    titleWrap.append(node('h2', '', 'Haftanın günleri ritmi'), node('small', 'chartSub', 'Son 60 günün ortalaması, bugün hariç'));
     const toggle = node('div', 'segTabs');
     for (const [m, lbl] of [['pct', 'Görev %'], ['focus', 'Odak dk']]) {
       const b = node('button', '', lbl);
@@ -697,7 +741,7 @@ else (() => {
       fill.style.height = Math.max(val ? 6 : 0, Math.round(ratio * 100)) + '%';
       track.append(fill);
       col.append(
-        node('b', '', val === null ? '—' : isPct ? '%' + val : val + 'd'),
+        node('b', '', val === null ? '—' : isPct ? '%' + val : String(val)),
         track,
         node('small', '', d.label)
       );
@@ -705,25 +749,25 @@ else (() => {
       bars.append(col);
     }
 
-    let summary = 'Her haftanın günü için en az iki gün veri biriktikçe güçlü ve zayıf günlerin burada belirginleşir.';
+    let summary = 'Her haftanın günü için en az üç gün veri biriktikçe güçlü ve zayıf günlerin burada belirginleşir.';
     if (pat.best && pat.weak && pat.best.day !== pat.weak.day) {
       const gap = pat.best.avgPct - pat.weak.avgPct;
       summary = gap >= 12
-        ? 'En güçlü günün ' + pat.best.label + ' (%' + pat.best.avgPct + '), en çok zorlandığın gün ' + pat.weak.label + ' (%' + pat.weak.avgPct + '). ' + pat.weak.label + ' için listeyi hafifletmek veya tek sabit tetikleyici koymak dengeyi güçlendirir.'
-        : 'Haftanın günleri arasında dengeli bir ritmin var (en yüksek ' + pat.best.label + ' %' + pat.best.avgPct + ', en düşük ' + pat.weak.label + ' %' + pat.weak.avgPct + ').';
+        ? 'En güçlü günün ' + weekdayNames[pat.best.day] + ' (%' + pat.best.avgPct + '), en zayıf günün ' + weekdayNames[pat.weak.day] + ' (%' + pat.weak.avgPct + '). ' + weekdayNames[pat.weak.day] + ' listesini kısaltmayı dene.'
+        : 'Haftanın günleri arasında belirgin bir fark yok (en yüksek ' + weekdayNames[pat.best.day] + ' %' + pat.best.avgPct + ', en düşük ' + weekdayNames[pat.weak.day] + ' %' + pat.weak.avgPct + ').';
     }
     host.replaceChildren(head, bars, node('p', 'chartFoot', summary));
   }
 
   function renderObstacleCard() {
     const host = $('obstacleChartCard');
-    if (!host) return;
+    if (!shown(host)) return;
     const info = ScienceMetrics.obstacleAnalysis(getCtx(), 60);
     const head = node('div', 'between chartHead');
-    head.append(node('h2', '', 'Engel analizi ve kalkan etkisi'), node('small', 'chartSub', 'Son 60 gün · Günü kapat kayıtları'));
+    head.append(node('h2', '', 'Engellerin'), node('small', 'chartSub', 'Son 60 gün · Günü kapat kayıtları'));
 
     if (!info.totalBlocks) {
-      host.replaceChildren(head, node('p', 'chartFoot', 'Akşamları “Günü kapat” adımında seni en çok neyin engellediğini işaretledikçe burada kişisel engel dağılımın ve Eğer–O Zaman planının etkisi görünecek.'));
+      host.replaceChildren(head, node('p', 'chartFoot', 'Akşamları “Günü kapat” adımında seni en çok neyin engellediğini işaretledikçe burada engel dağılımın görünür.'));
       return;
     }
 
@@ -743,15 +787,15 @@ else (() => {
     const children = [head, list];
     if (info.ranked[0]?.tip) {
       const tipBox = node('div', 'obsTip');
-      tipBox.append(node('b', '', 'En sık engel için Eğer–O Zaman planı (' + info.ranked[0].label + ')'), node('p', '', '“' + info.ranked[0].tip + '”'));
+      tipBox.append(node('b', '', 'En sık engelin için hazır plan · ' + info.ranked[0].label), node('p', '', '“' + info.ranked[0].tip + '”'));
       children.push(tipBox);
     }
     if (info.copingCompare) {
       const c = info.copingCompare;
       const diff = c.withPlan - c.withoutPlan;
       const cmp = node('p', 'chartFoot',
-        'Ertesi gün için çözüm yazdığın günlerin ardından ortalama %' + c.withPlan + ' (' + c.nWith + ' gün), yazmadığın engelli günlerin ardından %' + c.withoutPlan + ' (' + c.nWithout + ' gün) görev tamamladın' +
-        (diff > 0 ? ' (+' + diff + ' puan fark · gözlemsel veri).' : ' (gözlemsel veri).'));
+        'Akşam engeline çözüm yazdıktan sonraki günlerde görevlerin %' + c.withPlan + ' kadarı bitti (' + c.nWith + ' gün). Günü kapatmadığın akşamların ertesinde bu oran %' + c.withoutPlan + ' (' + c.nWithout + ' gün). ' +
+        (Math.abs(diff) < 5 ? 'Arada kayda değer bir fark yok.' : 'Fark, planın işe yaradığını kanıtlamaz: günü kapattığın dönemler zaten daha düzenli olabilir.'));
       children.push(cmp);
     }
     host.replaceChildren(...children);
@@ -759,7 +803,7 @@ else (() => {
 
   function renderSkillRadarAndMomentum() {
     const host = $('skillAnalyticsCard');
-    if (!host) return;
+    if (!shown(host)) return;
     const analysis = ScienceMetrics.skillAnalysis(getCtx(), 30);
     const items = analysis.items;
     const useRecent = radarMode === 'recent';
@@ -784,7 +828,7 @@ else (() => {
     head.append(titleWrap, toggle);
 
     // Crisp HiDPI SVG radar
-    const W = 420, H = 310, cx = 210, cy = 156, R = 104;
+    const W = chartWidth(host, 420), cx = W / 2, R = Math.min(104, (W / 2 - 88) / 0.866 - 14), H = Math.round(R * 2 + 92), cy = H / 2;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'radarSvg', role: 'img', 'aria-label': items.map((x, i) => x.name + ' ' + vals[i] + ' XP').join(', ') });
     const pt = (i, r) => [cx + r * Math.sin((i * Math.PI) / 3), cy - r * Math.cos((i * Math.PI) / 3)];
 
@@ -804,7 +848,7 @@ else (() => {
     items.forEach((item, i) => {
       const [px, py] = pt(i, (R * vals[i]) / maxVal);
       svg.append(svgEl('circle', { cx: px.toFixed(1), cy: py.toFixed(1), r: '4.5', fill: item.color, stroke: '#fff', 'stroke-width': '1.6' }));
-      const [lx, ly] = pt(i, R + 32);
+      const [lx, ly] = pt(i, R + (i % 3 ? 14 : 26));
       const anchor = Math.abs(lx - cx) < 12 ? 'middle' : lx > cx ? 'start' : 'end';
       svg.append(svgEl('text', { x: lx.toFixed(1), y: (ly - 3).toFixed(1), 'text-anchor': anchor, class: 'radarLbl', fill: item.color }, item.name));
       svg.append(svgEl('text', { x: lx.toFixed(1), y: (ly + 12).toFixed(1), 'text-anchor': anchor, class: 'radarVal' }, vals[i] + ' XP · Sv.' + item.level));
@@ -835,16 +879,16 @@ else (() => {
 
   function renderHabitStrengthList(habitStats) {
     const host = $('taskStats');
-    if (!host) return;
+    if (!shown(host)) return;
     if (!habitStats.length) {
       host.replaceChildren(node('p', '', 'İstatistik için önce tekrarlayan bir görev ekle.'));
       return;
     }
 
     const controls = node('div', 'habitSortRow');
-    controls.append(node('small', 'chartSub', 'Alışkanlık gücü (Lally 66g eğrisi) ve son 14 gün'));
+    controls.append(node('small', 'chartSub', habitStats.length + ' yinelenen görev · noktalar son 14 gün'));
     const tabs = node('div', 'segTabs');
-    for (const [id, lbl] of [['weak', 'Aksayanlar'], ['strong', 'En güçlü'], ['name', 'İsim']]) {
+    for (const [id, lbl] of [['weak', 'En zayıf'], ['strong', 'En güçlü'], ['name', 'İsim']]) {
       const b = node('button', '', lbl);
       b.type = 'button';
       b.setAttribute('aria-pressed', String(habitSort === id));
@@ -856,11 +900,11 @@ else (() => {
     const sorted = [...habitStats].sort((a, b) => {
       if (habitSort === 'strong') return b.strength - a.strength || b.pct30 - a.pct30;
       if (habitSort === 'name') return a.task.name.localeCompare(b.task.name, 'tr');
-      return a.pct30 - b.pct30 || a.strength - b.strength;
+      return !a.scheduled - !b.scheduled || a.strength - b.strength || a.pct30 - b.pct30;
     });
 
     const grid = node('div', 'habitGrid');
-    for (const h of sorted) {
+    for (const h of habitAll ? sorted : sorted.slice(0, HABITS_SHOWN)) {
       const card = node('div', 'habitRowCard');
       const top = node('div', 'habitRowTop');
       const icon = node('canvas');
@@ -870,12 +914,12 @@ else (() => {
       const titleLine = node('div', 'between');
       titleLine.append(
         node('strong', '', h.task.name),
-        node('span', 'habitStrengthPill ' + (h.strength >= 65 ? 'high' : h.strength >= 35 ? 'mid' : 'low'),
+        node('span', 'habitStrengthPill ' + (h.strength >= 85 ? 'high' : h.strength >= 25 ? 'mid' : 'low'),
           'Güç %' + h.strength + (h.trend === 'up' ? ' ↑' : h.trend === 'down' ? ' ↓' : ''))
       );
       const metaLine = node('div', 'habitMetaLine');
       metaLine.append(
-        node('span', '', '30g: ' + (h.sched30 ? h.done30 + '/' + h.sched30 + ' (%' + h.pct30 + ')' : 'Plan yok')),
+        node('span', '', h.sched30 ? '30 günde ' + h.done30 + '/' + h.sched30 + ' · %' + h.pct30 : 'Henüz biten planlı gün yok'),
         node('span', '', h.stage + (h.streak >= 2 ? ' · 🔥 ' + h.streak : ''))
       );
       info.append(titleLine, metaLine);
@@ -885,33 +929,41 @@ else (() => {
       spark.setAttribute('aria-label', 'Son 14 gün durumu');
       for (const d of h.last14) {
         const dot = node('i', 'sp-' + d.status);
-        dot.title = shortDate(d.date) + ' · ' + ({ done: 'Tamamlandı', missed: 'Yapılmadı', frozen: 'Korundu', pending: 'Bugün açık', off: 'Plan dışı' }[d.status] || '');
+        if (d.date) dot.title = shortDate(d.date) + ' · ' + ({ done: 'Tamamlandı', missed: 'Yapılmadı', frozen: 'Korundu', pending: 'Bugün açık', off: 'Plan dışı' }[d.status] || '');
         spark.append(dot);
       }
 
       const bar = node('progress');
       bar.max = 100;
-      bar.value = h.pct30;
-      bar.setAttribute('aria-label', h.task.name + ' 30 günlük oran');
+      bar.value = h.strength;
+      bar.setAttribute('aria-label', h.task.name + ' alışkanlık gücü');
 
       card.append(top, spark, bar);
       grid.append(card);
     }
 
-    host.replaceChildren(controls, grid);
+    const more = node('button', 'secondary habitMore', habitAll ? 'Daha az göster' : 'Tümünü göster (' + sorted.length + ')');
+    more.type = 'button';
+    more.hidden = sorted.length <= HABITS_SHOWN;
+    more.onclick = () => {
+      habitAll = !habitAll;
+      renderHabitStrengthList(habitStats);
+      host.querySelector('.habitMore').focus({ preventScroll: habitAll });
+    };
+    host.replaceChildren(controls, grid, more);
   }
 
   // Character tab: 30-day Napoleon Discipline Trend Sparkline + Skill Balance bar
   function renderCharacterCharts() {
     if ($('character').hidden) return;
     const napWrap = $('napoleonTrendWrap');
-    if (napWrap && typeof napoleonHistory === 'function') {
+    if (shown(napWrap) && typeof napoleonHistory === 'function') {
       const hist = napoleonHistory(30);
       const st = napoleonStatus();
       const maxS = Math.max(st.next ? st.next.min : 100, ...hist.map(h => h.score), 60);
       const minS = Math.max(0, Math.min(...hist.map(h => h.score)) - 10);
       const span = Math.max(20, maxS - minS);
-      const W = 520, H = 94, padX = 8, padY = 12;
+      const W = chartWidth(napWrap, 860), H = 94, padX = 8, padY = 12;
       const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'miniTrendSvg', role: 'img', 'aria-label': 'Son 30 gün Napolyon disiplin puanı grafiği' });
       if (st.next && st.next.min <= maxS) {
         const ry = padY + ((maxS - st.next.min) / span) * (H - padY * 2);
@@ -931,8 +983,8 @@ else (() => {
       const delta30 = hist[hist.length - 1].score - hist[0].score;
       const head = node('div', 'between miniTrendHead');
       head.append(
-        node('small', '', 'Son 30 gün disiplin eğrisi' + (st.next ? ' · Hedef: ' + st.next.name + ' (' + st.next.min + ' p)' : '')),
-        node('b', delta30 > 0 ? 'up' : delta30 < 0 ? 'down' : '', (delta30 > 0 ? '+' : delta30 < 0 ? '−' : '') + Math.abs(delta30) + ' p (30g)')
+        node('small', '', 'Son 30 gün' + (st.next ? ' · kesikli çizgi ' + st.next.name + ' (' + st.next.min + ')' : '')),
+        node('b', delta30 > 0 ? 'up' : delta30 < 0 ? 'down' : '', (delta30 > 0 ? '+' : delta30 < 0 ? '−' : '') + Math.abs(delta30) + ' puan')
       );
       napWrap.replaceChildren(head, svg);
     }
@@ -973,23 +1025,24 @@ else (() => {
     let cum = 0;
     daily.forEach(d => { if (!d.future) { cum += d.sum; d.cum = cum; } else d.cum = null; });
 
-    // Cumulative vs 1000 HP linear target pace SVG
-    const W = 520, H = 148, padL = 42, padR = 14, padT = 16, padB = 26;
+    // Cumulative damage against an even pace to the enemy's full health.
+    const max = bossHp(w);
+    const W = chartWidth(host, 860), H = 164, padL = 42, padR = 14, padT = 16, padB = 26;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxY = Math.max(MAX_HP, cum);
+    const maxY = Math.max(max, cum);
     const xAt = i => padL + (i / 6) * plotW;
     const yAt = v => padT + plotH - (Math.min(maxY, v) / maxY) * plotH;
 
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chartSvg', role: 'img', 'aria-label': 'Haftalık toplam boss hasarı ve hedef tempo grafiği' });
-    for (const tv of [0, 500, 1000]) {
+    // The middle step would run into the others once the damage is far above the health.
+    for (const tv of cum > max * 2 ? [0, max, cum] : [0, max / 2, max]) {
       const y = yAt(tv);
-      svg.append(svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y, class: tv === 1000 ? 'refLine' : 'gridLine' }));
+      svg.append(svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y, class: tv === max ? 'refLine' : 'gridLine' }));
       svg.append(svgEl('text', { x: padL - 7, y: y + 4, class: 'axisText', 'text-anchor': 'end' }, String(tv)));
     }
-    // Ideal linear pace line (0 -> 1000 HP across 7 days)
     svg.append(svgEl('line', {
-      x1: xAt(0), y1: yAt(Math.round(MAX_HP / 7)),
-      x2: xAt(6), y2: yAt(MAX_HP),
+      x1: xAt(0), y1: yAt(max / 7),
+      x2: xAt(6), y2: yAt(max),
       stroke: '#b69c6b', 'stroke-dasharray': '4 4', 'stroke-width': '1.6'
     }));
     const pts = daily.map((d, i) => d.cum !== null ? [xAt(i), yAt(d.cum)] : null).filter(Boolean);
@@ -1008,38 +1061,41 @@ else (() => {
 
     // 8-week boss damage history
     const hist = ScienceMetrics.bossHistory(getCtx(), 8);
-    const maxW = Math.max(MAX_HP, ...hist.map(h => h.damage));
+    // Every week has its own enemy health, so bars show the share of it. A long lead is cut off.
+    const top = Math.min(1.5, Math.max(1, ...hist.map(h => h.damage / h.hp)));
     const weekGrid = node('div', 'bossWeekHistory');
     for (const item of hist) {
       const col = node('div', 'bwCol' + (item.won ? ' won' : '') + (item.current ? ' now' : ''));
       const track = node('div', 'bwTrack');
       const refLine = node('i', 'bwRef');
-      refLine.style.bottom = Math.round((MAX_HP / maxW) * 100) + '%';
+      refLine.style.bottom = Math.round(100 / top) + '%';
       const fill = node('div', 'bwFill');
-      fill.style.height = (item.damage ? Math.max(5, Math.round((item.damage / maxW) * 100)) : 0) + '%';
+      fill.style.height = (item.damage ? Math.max(5, Math.min(100, Math.round((item.damage / item.hp / top) * 100))) : 0) + '%';
       track.append(refLine, fill);
       col.append(node('b', '', item.damage ? String(item.damage) : '·'), track, node('small', '', item.current ? 'Bu hf' : shortDate(item.start)));
-      col.title = shortDate(item.start) + ' · ' + item.bossName + ' · ' + item.damage + ' / ' + MAX_HP + ' HP' + (item.won ? ' (Zafer)' : '');
+      col.title = shortDate(item.start) + ' · ' + item.bossName + ' · ' + item.damage + ' / ' + item.hp + ' HP' + (item.won ? ' (Zafer)' : '');
       weekGrid.append(col);
     }
 
     const head1 = node('div', 'boxHead');
-    head1.append(node('h2', '', 'Kümülatif hasar temposu'), node('span', '', cum >= MAX_HP ? 'Zafer eşiği aşıldı!' : 'Kesikli çizgi = 1000 HP temposu'));
+    head1.append(node('h2', '', 'Hasar temposu'), node('span', '', cum >= max ? 'Düşman yenildi' : 'Kesikli çizgi eşit tempo'));
     const head2 = node('div', 'boxHead');
     head2.style.marginTop = '14px';
-    head2.append(node('h2', '', 'Son 8 hafta savaş performansı'), node('span', '', hist.filter(h => h.won).length + ' / 8 zafer'));
+    head2.append(node('h2', '', 'Son 8 hafta'), node('span', '', hist.filter(h => h.won).length + ' / 8 zafer'));
     host.replaceChildren(head1, svg, head2, weekGrid);
   }
 
-  // Daily tab: Compassionate Lally et al. (2010) "Never miss twice" recovery banner
+  // Daily tab: a short note after days that missed the streak goal.
   function renderDailyRecovery(series) {
     const banner = $('recoveryBanner');
     if (!banner) return;
-    const yesterday = series.length >= 2 ? series[series.length - 2] : null;
-    const todayDone = dayGoal().met || dayGoal().free;
-    const missedYesterday = Boolean(yesterday && yesterday.total > 0 && yesterday.kept !== true && yesterday.kept !== 'free' && yesterday.kept !== 'frozen');
-    banner.hidden = !missedYesterday || todayDone;
+    const missed = ScienceMetrics.missedRun(series);
+    banner.hidden = !missed || dayGoal().met || dayGoal().free;
     if (!banner.hidden) {
+      $('recoveryTitle').textContent = missed === 1 ? 'Dün seri hedefi tutmadı' : 'Son ' + (missed > 12 ? '12+' : missed) + ' gün seri hedefi tutmadı';
+      $('recoveryText').textContent = missed === 1
+        ? 'Tek bir aksama alışkanlık oluşumunu ölçülebilir biçimde değiştirmiyor. Bugün kolay bir görevle devam et.'
+        : 'Sık aksama alışkanlığı zayıflatır. Tek bir kolay görevle başla. Hedef sana yüksek geliyorsa seri hedefini düşür.';
       const btn = $('recoveryAction');
       if (btn) btn.onclick = () => {
         const easy = todayTasks().filter(t => !isTaskSatisfied(t)).sort((a, b) => (a.effort === 'easy' ? 0 : 1) - (b.effort === 'easy' ? 0 : 1))[0];
@@ -1058,7 +1114,7 @@ else (() => {
     const curVal = Number($('savingProgress')?.value || 0);
     const left = Math.max(0, maxVal - curVal);
     if (!left) { eta.hidden = true; return; }
-    const avg = ScienceMetrics.averageDailyGold(series, 14);
+    const avg = ScienceMetrics.averageDailyGold(ScienceMetrics.finishedDays(series, firstDay()), 14);
     if (!avg || avg <= 0) {
       eta.hidden = true;
       return;
@@ -1092,27 +1148,34 @@ else (() => {
     const habitStats = buildTaskHabitStats();
     renderWeeklyReview(series90, habitStats);
     renderMainTrendChart(series90);
-    renderWeekdayCard(series90.slice(-60));
+    renderWeekdayCard(ScienceMetrics.finishedDays(series90, firstDay()).slice(-60));
     renderObstacleCard();
     renderSkillRadarAndMomentum();
     renderHabitStrengthList(habitStats);
   }
 
   function renderCrossTabAnalytics() {
-    const series14 = ScienceMetrics.buildSeries(getCtx(), 14);
-    renderDailyRecovery(series14);
+    const series = ScienceMetrics.buildSeries(getCtx(), 15);
+    renderDailyRecovery(series);
     renderCharacterCharts();
     renderBattleCharts();
-    renderShopEta(series14);
+    renderShopEta(series);
     renderStorageHealth();
   }
 
+  // Charts are drawn at the width of the screen, so turning the phone redraws them.
+  let drawnAt = innerWidth;
+  window.addEventListener('resize', () => {
+    if (innerWidth === drawnAt) return;
+    drawnAt = innerWidth;
+    renderCharacterCharts();
+    renderBattleCharts();
+    renderAllHistoryAnalytics();
+  });
+  window.addEventListener('sectionchange', renderCharacterCharts);
   window.addEventListener('historyrender', renderAllHistoryAnalytics);
   window.addEventListener('questrender', renderCrossTabAnalytics);
-  window.addEventListener('hashchange', () => {
-    renderCrossTabAnalytics();
-    if (!$('historyPage').hidden) renderAllHistoryAnalytics();
-  });
+  window.addEventListener('hashchange', renderCrossTabAnalytics);
 
   renderCrossTabAnalytics();
   renderAllHistoryAnalytics();

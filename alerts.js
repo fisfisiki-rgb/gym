@@ -42,7 +42,7 @@
         }
         if (start<=now || isSkipped(task,dayKey(start))) start.setDate(start.getDate()+1);
       } else {
-        while (start <= now || !runsOn(task,dayKey(start)) || isSkipped(task,dayKey(start)) || satisfiedOn(dayKey(start),task.id))
+        while (start <= now || !plannedOn(task,dayKey(start)) || isSkipped(task,dayKey(start)) || satisfiedOn(dayKey(start),task.id))
           start.setDate(start.getDate()+1);
       }
       // Floating times keep recurring habits on the phone's local clock.
@@ -249,9 +249,12 @@
       const date = dayKey();
       const tasks = state.tasks
         .filter(t=>canRemind(t) && t.notify!==false && !(t.once && satisfiedOn(date,t.id)))
-        .map(({id,name,time,gold,days,once,extra})=>({
-          extra,
-          id,name,time,gold,days,once,done:(satisfiedOn(date,id) || state.skipped[date]?.[id])?date:null
+        .map(t=>({
+          extra:t.extra,
+          id:t.id,name:t.name,time:t.time,gold:t.gold,days:t.days,once:t.once,
+          // A reached weekly target silences the task until Monday.
+          rest:weekDone(t,shifted(date,1)) ? shifted(monday(date),7) : undefined,
+          done:(satisfiedOn(date,t.id) || state.skipped[date]?.[t.id] || weekDone(t,date))?date:null
         })).concat(nudgeList());
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');
@@ -264,7 +267,7 @@
         if (next <= new Date()) next.setDate(next.getDate()+1);
         const key = dayKey(next);
         // Skip the next occurrence if nothing is left to do or planned then.
-        slots.push([time,group.some(t=>(t.once ? t.once <= key : runsOn(t,key)) && t.done!==key) ? null : calendarKey(next)]);
+        slots.push([time,group.some(t=>(t.once ? t.once <= key : runsOn(t,key)) && t.done!==key && !(key < t.rest)) ? null : calendarKey(next)]);
         const days = [...new Set(group.flatMap(t=>t.extra>=date?[...clockDays(t),(weekday(t.extra)+(isLate(t.time)?1:0))%7]:clockDays(t)))].sort();
         if (days.length<7) repeat[time] = days;
       }

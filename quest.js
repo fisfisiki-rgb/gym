@@ -62,11 +62,25 @@ function runsOn(task, key) {
   if (task.once) return key === task.once;
   return !task.days || task.days.includes(weekday(key));
 }
+// A weekly target asks for a number of days, not for particular ones. Once it is reached,
+// the task leaves the list until Monday unless the user puts it back for the day.
+function weekDone(task, key = day) {
+  if (!task.weekly || task.once || task.extra===key) return false;
+  const date = new Date(key+'T12:00');
+  let count = 0;
+  for (let left=(weekday(key)+6)%7; left>0; left--) {
+    date.setDate(date.getDate()-1);
+    if (satisfiedOn(calendarKey(date),task.id)) count++;
+  }
+  return count >= task.weekly;
+}
+const plannedOn = (task, key) => task.once ? task.once <= key : runsOn(task,key) && !weekDone(task,key);
 function isSkipped(task, key = day) {
   return Boolean(state.skipped[key]?.[task.id]) && !state.days[key]?.[task.id];
 }
 function repeatText(task) {
   if (task.from > day) return shortDate(task.from)+' başlıyor';
+  if (weekDone(task) && !state.days[day]?.[task.id]) return 'Haftalık hedef tamam';
   if (task.extra===day && task.extra!==task.created) return 'Ertelendi';
   if (task.once) return task.once < day ? 'Dünden kaldı' : 'Tek seferlik';
   if (!task.days) return 'Her gün';
@@ -81,13 +95,11 @@ function repeatText(task) {
 function todayTasks() {
   return state.tasks.filter(t=>{
     if (state.days[day]?.[t.id]) return true;
-    if (isSkipped(t, day)) return false;
-    if (t.once) return t.once <= day;
-    return runsOn(t, day);
+    return !isSkipped(t, day) && plannedOn(t, day);
   });
 }
 function scheduledTodayCount() {
-  return state.tasks.filter(t=>t.once ? t.once <= day : runsOn(t, day)).length;
+  return state.tasks.filter(t=>plannedOn(t, day)).length;
 }
 // Keep the goal of the day on which new main quests arrived.
 const streakRule = () => state.streakGoal || DEFAULT_GOAL;
@@ -192,23 +204,22 @@ function settleDays() {
     }
   }
   if (!state.seen) { state.seen = day; changed = true; }
-  const date = new Date(state.seen+'T12:00');
+  const date = new Date(state.seen+'T12:00'), missed = [];
   while (state.seen < day) {
     const key = state.seen;
     if (!state.kept[key]) {
-      if (!state.days[key] && state.tasks.length && !state.tasks.some(t=>t.once ? t.once <= key : runsOn(t,key))) {
-        state.kept[key] = 'free';
-        changed = true;
-      } else if (state.freezes > 0 && hadActiveStreakBefore(key)) {
-        state.freezes--;
-        state.kept[key] = 'frozen';
-        froze++;
-        changed = true;
-      }
+      if (!state.days[key] && state.tasks.length && !state.tasks.some(t=>plannedOn(t,key))) state.kept[key] = 'free';
+      else missed.push(key);
     }
     date.setDate(date.getDate()+1);
     state.seen = calendarKey(date);
     changed = true;
+  }
+  // A freeze only helps when the stock bridges the whole gap. Otherwise the streak ends anyway, so keep it.
+  if (missed.length && missed.length <= state.freezes && hadActiveStreakBefore(missed[0])) {
+    for (const key of missed) state.kept[key] = 'frozen';
+    froze = missed.length;
+    state.freezes -= froze;
   }
   const gymUpdated = installGymSchedule();
   if (installMainPlan() || gymUpdated) {
@@ -216,6 +227,7 @@ function settleDays() {
     changed = true;
   }
   if (ensureSide()) changed = true;
+  if (typeof ensureBoss === 'function' && ensureBoss()) changed = true;
   return {changed, froze};
 }
 function streak() {
@@ -240,6 +252,7 @@ function taskStreak(task) {
     const k = calendarKey(date);
     if (k < floor) break;
     if (state.plans[k] ? !state.plans[k].includes(task.id) : !runsOn(task,k)) continue;
+    if (task.weekly && !satisfiedOn(k,task.id) && (k >= monday(day) || weeklyCount(task,k) >= task.weekly)) continue;
     if (satisfiedOn(k,task.id)) count++;
     else if (state.kept[k] === 'frozen') continue;
     else break;
@@ -517,6 +530,14 @@ function unskipForToday(task) {
   if (!Object.keys(state.skipped[day]).length) delete state.skipped[day];
   save();
   toast(task.name + ' bugüne geri alındı.');
+}
+// Any other task can join today's list for this one day. Its own schedule stays as it is.
+function pullToToday(task) {
+  if (day !== dayKey()) return refreshDay();
+  if (task.once) task.once = day;
+  else task.extra = day;
+  save();
+  toast(task.name + ' bugünün listesine eklendi.');
 }
 
 const clockOrder = time => (isLate(time) ? '1' : '0') + time;
@@ -855,54 +876,6 @@ function renderHistory(totalXP) {
   renderDayDetail(selectedDay);
   renderInsights();
 
-  // Per-task completion rate over the last 30 days (since task creation).
-  const start30 = new Date(day+'T12:00');
-  start30.setDate(start30.getDate() - 29);
-  const floor30 = calendarKey(start30);
-  const planCache=new Map();
-  const rows = state.tasks.filter(t=>!t.once && !(t.from > day)).map(task=>{
-    const from = task.created && task.created > floor30 ? task.created : floor30;
-    let scheduled = 0, done = 0;
-    const d = new Date(from+'T12:00');
-    while (calendarKey(d) <= day) {
-      const k = calendarKey(d);
-      const completed = satisfiedOn(k,task.id);
-      if(!planCache.has(k)) planCache.set(k,new Set(plannedIds(k)));
-      if (planCache.get(k).has(task.id) || completed) {
-        scheduled++;
-        if (completed) done++;
-      }
-      d.setDate(d.getDate()+1);
-    }
-    const pct = scheduled ? Math.round(done / scheduled * 100) : 0;
-    const item = document.createElement('div');
-    item.className = 'rateRow';
-    const icon = document.createElement('canvas');
-    icon.setAttribute('aria-hidden','true');
-    QuestArt.icon(icon, task.icon);
-    const body = document.createElement('div');
-    const head = document.createElement('div');
-    head.className = 'rateHead';
-    const name = document.createElement('strong');
-    name.textContent = task.name;
-    const num = document.createElement('span');
-    num.textContent = scheduled ? done + '/' + scheduled + ' · %' + pct : 'Henüz plan yok';
-    head.append(name,num);
-    const bar = document.createElement('progress');
-    bar.max = 100;
-    bar.value = pct;
-    bar.setAttribute('aria-label',task.name + ' son 30 gün başarı oranı');
-    body.append(head,bar);
-    item.append(icon,body);
-    return item;
-  });
-  if (!rows.length) {
-    const empty = document.createElement('p');
-    empty.textContent = 'İstatistik için önce tekrarlayan bir görev ekle.';
-    $('taskStats').replaceChildren(empty);
-  } else {
-    $('taskStats').replaceChildren(...rows);
-  }
   window.dispatchEvent(new Event('historyrender'));
 }
 function taskBucket(task, pickSet) {
@@ -974,8 +947,12 @@ function render() {
     card.replaceChildren(...list.map(task=>taskRow(task, awards[task.id], {nextUpId:nextTask?.id, nowOrder})));
     return card;
   };
-  $('quickPlan').hidden = !tasks.length;
-  $('quickPlan').textContent = todayPicks().length ? 'Planım · '+todayPicks().length : 'Planla';
+  // The daily round sits below the list. This button always offers its next open step.
+  const step = quickStep();
+  $('quickPlan').hidden = !tasks.length && step==='plan';
+  $('quickPlan').textContent = step==='chest' ? 'Sandığı aç' : step==='close' ? 'Günü kapat' :
+    todayPicks().length ? 'Planım · '+todayPicks().length : 'Planla';
+  $('quickPlan').classList.toggle('ready',step!=='plan');
   if (activeFilter==='single') {
     const queue=singleQueue(tasks);
     const chosen=queue.find(t=>t.id===singleId) || queue[0];
@@ -1076,6 +1053,14 @@ function render() {
       undo.textContent = 'Geri al';
       undo.onclick = () => unskipForToday(task);
       row.insertBefore(undo, row.querySelector('.edit'));
+    } else if (!(task.from > day) && !(task.extra > day)) {
+      const pull = document.createElement('button');
+      pull.type = 'button';
+      pull.className = 'unskipBtn';
+      pull.textContent = 'Bugün yap';
+      pull.setAttribute('aria-label',task.name + ' görevini bugünün listesine al');
+      pull.onclick = () => pullToToday(task);
+      row.insertBefore(pull, row.querySelector('.edit'));
     }
     return row;
   }));
@@ -1298,7 +1283,9 @@ function openEditor(task,skill='focus') {
   $('editor').showModal();
   $('editor').scrollTop = 0;
 }
-$('quickPlan').onclick = openPlan;
+const quickStep = () => ritualSteps().every(Boolean) && !ritualOf().chest ? 'chest' :
+  canClose() && !ritualOf().closed ? 'close' : 'plan';
+$('quickPlan').onclick = () => ({chest:openDayChest, close:openClose, plan:openPlan})[quickStep()]();
 $('add').onclick = () => openEditor();
 $('defer').onclick=()=>{
   if(!editing || day!==dayKey() || state.days[day]?.[editing.id])return;

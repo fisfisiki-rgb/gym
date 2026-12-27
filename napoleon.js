@@ -40,7 +40,7 @@ function taskDueOn(t, k) {
   const created = t.created || '2000-01-01';
   if (k < created) return false;
   if (state.plans?.[k]) return state.plans[k].includes(t.id);
-  return typeof runsOn === 'function' ? runsOn(t, k) : true;
+  return typeof plannedOn === 'function' ? plannedOn(t, k) : true;
 }
 
 function redlineMissedOn(tasks, k) {
@@ -385,7 +385,9 @@ function renderNapoleon() {
   // Red-line penalty alert banner
   const alertEl = document.getElementById('napoleonAlert');
   if (alertEl) {
-    if (st.lastPenalty?.reasons?.length) {
+    // An old slip is no news. The curve above still shows it.
+    const recent = st.lastPenalty && (typeof shifted !== 'function' || st.lastPenalty.date >= shifted(day, -7));
+    if (recent && st.lastPenalty.reasons.length) {
       const dateStr = typeof shortDate === 'function' ? shortDate(st.lastPenalty.date) + ' · ' : '';
       alertEl.hidden = false;
       alertEl.textContent = 'Son düşüş · ' + dateStr + st.lastPenalty.reasons.join(' · ');

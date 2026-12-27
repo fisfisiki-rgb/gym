@@ -8,23 +8,31 @@ const Science = require('./analytics.js');
 
 const code = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 
-test('Alışkanlık gücü asimptotik artar, tek boş gün hafif düşürür, ardışık kopmalar hızlı eritir', () => {
-  const easy30 = Science.habitStrength(Array(30).fill('done'), 'easy');
-  const mid30 = Science.habitStrength(Array(30).fill('done'), 'mid');
-  const hard30 = Science.habitStrength(Array(30).fill('done'), 'hard');
-  assert.ok(easy30.strength > mid30.strength && mid30.strength > hard30.strength);
-  assert.ok(easy30.strength <= 100 && hard30.strength > 50);
+const shifted = (k, n) => {
+  const d = new Date(k + 'T12:00');
+  d.setDate(d.getDate() + n);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+};
+const monday = k => shifted(k, -((new Date(k + 'T12:00').getDay() + 6) % 7));
 
-  // Lally et al. (2010): 66 days of mid-complexity habit reaches automaticity plateau (~97%)
-  const mid66 = Science.habitStrength(Array(66).fill('done'), 'mid');
-  assert.ok(mid66.strength >= 95 && mid66.stage === 'Otomatik');
+test('Alışkanlık gücü 66 tekrarda %95’e ulaşır, tek aksama az düşürür, sık aksama ulaşılan düzeyi sınırlar', () => {
+  const strength = (history, effort = 'mid') => Science.habitStrength(history, effort).strength;
+  const done = n => Array(n).fill('done');
+  assert.ok(strength(done(30), 'easy') > strength(done(30)) && strength(done(30)) > strength(done(30), 'hard'));
 
-  // Single isolated miss barely dents automaticity vs 4 consecutive misses
-  const base = Science.habitStrength(Array(30).fill('done'), 'mid').strength;
-  const singleMiss = Science.habitStrength([...Array(30).fill('done'), 'missed'], 'mid').strength;
-  const fourMisses = Science.habitStrength([...Array(30).fill('done'), 'missed', 'missed', 'missed', 'missed'], 'mid').strength;
-  assert.ok(base - singleMiss <= 8, 'Tek boş gün yalnızca hafif düşüş vermeli');
-  assert.ok(singleMiss - fourMisses >= 30, 'Ardışık kopmalar belirgin düşüş vermeli');
+  // Lally et al. (2010): a median of 66 days to 95 % of the plateau.
+  for (const [effort, n] of Object.entries(Science.REPS)) {
+    assert.equal(strength(done(n), effort), 95);
+    assert.equal(Science.habitStrength(done(n), effort).stage, 'Oturmuş');
+  }
+  assert.ok(strength(done(21)) < 65, '21 gün bir alışkanlığı oturtmaya yetmez');
+
+  const base = strength(done(66));
+  assert.ok(base - strength([...done(66), 'missed']) <= 5, 'Tek boş gün yalnızca hafif düşüş vermeli');
+  assert.ok(base - strength([...done(66), ...Array(4).fill('missed')]) >= 10, 'Ardışık kopmalar birikmeli');
+  // Misses need not be consecutive to lower the level that is reached.
+  const half = strength(Array.from({ length: 300 }, (_, i) => i % 2 ? 'done' : 'missed'));
+  assert.ok(half > 45 && half < 55);
 
   // Frozen / off / free days preserve strength without false decay
   const withOff = Science.habitStrength([...Array(20).fill('done'), 'off', 'frozen', 'free'], 'mid').strength;
@@ -39,11 +47,6 @@ test('Alışkanlık gücü asimptotik artar, tek boş gün hafif düşürür, ar
 });
 
 test('Hareketli ortalama boş günleri hariç tutar ve kümülatif XP doğru hesaplanır', () => {
-  const shifted = (k, n) => {
-    const d = new Date(k + 'T12:00');
-    d.setDate(d.getDate() + n);
-    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
-  };
   const day = '2026-12-26';
   const state = {
     days: { '2026-12-24': { a: 10 }, '2026-12-26': { a: 10, b: 15 } },
@@ -69,10 +72,78 @@ test('Hareketli ortalama boş günleri hariç tutar ve kümülatif XP doğru hes
   assert.equal(series[1].pct, null);
   assert.equal(series[1].rollingPct, 100);
   assert.equal(series[2].pct, 100);
+  assert.equal(series[2].rollingPct, null, 'Süren gün ortalamayı çarpıtmamalı');
   assert.equal(series[2].xp, 50); // 10 + 10 + 20 bonus + 10 focus
   assert.equal(series[2].gold, 60); // 10 + 15 + 15 bonus + 15 chest + 5 focus
   assert.equal(series[2].cumXP, 60);
   assert.equal(series[2].mood, 5);
+});
+
+test('Haftalık hedefi olan görevde yalnızca eksik kalan gün sayısı aksama olur', () => {
+  // Monday 14 December to Friday 25 December 2026. The target is three days a week.
+  const ticks = new Set(['2026-12-14', '2026-12-16', '2026-12-22']);
+  const rows = Science.taskHistory({
+    task: { weekly: 3 }, from: '2026-12-14', day: '2026-12-25', shifted, monday,
+    planned: () => true, done: k => ticks.has(k), frozen: () => false
+  });
+  const count = (week, status) => rows.filter(r => monday(r.date) === week && r.status === status).length;
+  assert.equal(count('2026-12-14', 'done'), 2);
+  assert.equal(count('2026-12-14', 'missed'), 1);
+  assert.equal(count('2026-12-21', 'missed'), 0, 'Süren haftada hedef hâlâ tutabilir');
+  assert.equal(rows.at(-1).status, 'pending');
+  const daily = Science.taskHistory({
+    task: {}, from: '2026-12-14', day: '2026-12-25', shifted, monday,
+    planned: () => true, done: k => ticks.has(k), frozen: k => k === '2026-12-15'
+  });
+  assert.equal(daily.filter(r => r.status === 'missed').length, 7);
+  assert.equal(daily[1].status, 'frozen');
+});
+
+test('Haftalık özet bugünü ve ilk kayıttan önceki günleri hesaba katmaz', () => {
+  const day = '2026-12-26';
+  const series = (length, pct) => Array.from({ length }, (_, i) => ({
+    date: shifted(day, i - length + 1), done: 1, total: 2, pct, focus: 10, xp: 10, gold: 10, mood: null, kept: true
+  }));
+  const rows = series(20, 80);
+  Object.assign(rows.at(-1), { pct: 0, focus: 0, xp: 0, kept: false });
+  const review = Science.weeklyReview(rows, rows[0].date);
+  assert.equal(review.pctNow, 80);
+  assert.equal(review.pctDelta, 0);
+  assert.equal(review.focusDelta, 0);
+  assert.equal(review.keptNow, 7);
+  assert.equal(review.missed, 0);
+
+  // Ten finished days are not two weeks, so there is nothing to compare with yet.
+  const fresh = Science.weeklyReview(rows, shifted(day, -10));
+  assert.equal(fresh.pctNow, 80);
+  assert.equal(fresh.pctDelta, null);
+  assert.equal(fresh.xpDelta, null);
+  assert.equal(Science.finishedDays(rows, shifted(day, -3)).length, 3);
+  assert.equal(Science.finishedDays(rows, undefined).length, 0);
+
+  // Consecutive misses are counted. A day off ends the run.
+  for (const i of [-2, -3, -5]) rows.at(i).kept = false;
+  assert.equal(Science.missedRun(rows), 2);
+  assert.equal(Science.weeklyReview(rows, rows[0].date).missed, 2);
+  Object.assign(rows.at(-2), { total: 0, kept: 'free' });
+  assert.equal(Science.missedRun(rows), 0);
+});
+
+test('Engel analizi plan yazılan akşamları kapatılmayan akşamlarla karşılaştırır', () => {
+  const day = '2026-12-26';
+  const rituals = {};
+  // Even days back closed with a plan, odd days back not closed.
+  for (let i = 2; i <= 24; i += 2) rituals[shifted(day, -i)] = { closed: true, block: 'phone', coping: 'Telefon salonda' };
+  rituals[shifted(day, -6)] = { closed: true, block: 'none' };
+  const info = Science.obstacleAnalysis({
+    day, shifted,
+    ritualOf: k => rituals[k] || {},
+    plannedIds: () => ['a', 'b'],
+    satisfiedOn: (k, id) => id === 'a' || Boolean(rituals[shifted(k, -1)]?.coping),
+    obstacles: { none: ['Yok', ''], phone: ['Telefon', 'Uzağa koy'] }
+  }, 60);
+  assert.equal(info.totalBlocks, 11);
+  assert.deepEqual(info.copingCompare, { withPlan: 100, withoutPlan: 50, nWith: 11, nWithout: 11 });
 });
 
 test('Yetenek denge endeksi eşit dağılımda %100, tek yetenekte %0 verir ve son 30 günü ayırır', () => {
@@ -83,11 +154,6 @@ test('Yetenek denge endeksi eşit dağılımda %100, tek yetenekte %0 verir ve s
     focus: ['Disiplin', 'bolt', '#875011'],
     money: ['Finans', 'coin', '#755807'],
     charm: ['Karizma', 'jewel', '#754882']
-  };
-  const shifted = (k, n) => {
-    const d = new Date(k + 'T12:00');
-    d.setDate(d.getDate() + n);
-    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
   };
   const balanced = Science.skillAnalysis({
     day: '2026-12-26',

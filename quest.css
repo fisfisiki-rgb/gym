@@ -378,7 +378,7 @@ code {user-select:all;color:var(--gold)}
 .cosmeticItem span {font-size:14px}
 .item button.iconAction {background:none;color:var(--dim);min-width:30px;padding:0 4px;font-size:18px}
 .item button.iconAction:last-child {font-size:22px}
-.item button.useBtn {background:#edf8f0;color:var(--success);border:1px solid #8fbe9f}
+.item button.useBtn {font-size:14px;padding:0 14px;background:#edf8f0;color:var(--success);border:1px solid #8fbe9f}
 .cancelEdit {margin-top:8px;font-size:13px;color:var(--dim)}
 
 /* Geçmiş ve istatistikler sekmesi */
@@ -423,17 +423,17 @@ code {user-select:all;color:var(--gold)}
 .detailRow small {font-size:12px;font-weight:650;white-space:nowrap}
 .detailRow b {font-size:13px;color:var(--gold);white-space:nowrap}
 #taskStats {width:100%;display:grid;gap:12px}
-.rateRow {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
-.rateRow canvas {width:28px}
 .rateHead {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
 .rateHead strong {font-size:14px}
 .rateHead span {font-size:12px;color:var(--dim);white-space:nowrap}
-.rateRow progress {height:8px}
 @media(max-width:650px){
-  .statStrip {grid-template-columns:1fr;gap:8px}
-  .statCard {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 14px}
+  .statStrip {gap:8px}
+  .statCard {padding:12px 11px;align-content:start}
   .statCard strong {font-size:20px}
-  .detailRow {flex-wrap:wrap;gap:6px 8px}
+  .detailRow {display:grid;grid-template-columns:auto 1fr auto;gap:1px 9px;padding:7px 0}
+  .detailRow canvas {grid-row:1/3}
+  .detailRow small {grid-area:2/2}
+  .detailRow b {grid-area:1/3/3}
   .specialCard {grid-template-columns:auto 1fr}
   #buyFreeze {grid-column:1/-1;width:100%}
 }
@@ -621,6 +621,9 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #chestCard strong,#badgeTotal {color:var(--gold)}
 #chestCard canvas {width:48px}
 #chestCard p {font-size:13px;margin-top:3px}
+.pastChests {width:100%;min-height:42px;margin:0 0 14px;border:1px dashed #d9b765;border-radius:13px;background:#fffaf0;color:var(--accent);font-size:13.5px;font-weight:700}
+.pastChests:hover {background:var(--butter)}
+#trophyTitle {scroll-margin-top:16px}
 .battleGrid,.gearGrid,#badges,#periodStats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #attackLog,#trophies {color:var(--dim);font-size:14px;width:100%}
 #battle h2 {font-size:19px}
@@ -736,7 +739,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .arena.shake {animation:arenaShake .2s steps(3)}
 @keyframes arenaShake {0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
 
-.enemyStats {z-index:5;display:grid;gap:7px;top:14px;right:4%;width:min(420px,92%);padding:12px 15px;backdrop-filter:blur(6px)}
+.enemyStats {z-index:5;display:grid;justify-content:stretch;gap:7px;top:14px;right:4%;width:min(420px,92%);padding:12px 15px;backdrop-filter:blur(6px)}
 .bossTop,.bossBottom {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .bossIdentity {display:grid;gap:1px;min-width:0}
 .bossIdentity b {font-size:17px;line-height:1.15}
@@ -1317,7 +1320,8 @@ body {padding-bottom:44px}
 }
 .taskFocus:hover {background:#ffebad}
 body {background:radial-gradient(1100px 460px at 50% -80px,#fff4d438,transparent 65%),var(--bg)}
-header {backdrop-filter:blur(10px);background:#ffffffeb}
+/* No filter here: it would tie the fixed phone menu to the header and cover the balance and links. */
+header {background:#ffffffeb}
 .primary,.secondary,.pages a,.taskGroupCard>.row,.statCard,.box,.chartCard {transition:background .16s ease,border-color .16s ease,box-shadow .18s ease,color .15s ease}
 @media(hover:hover) {
   .statCard:hover,.reviewKpi:hover {border-color:#d8cbb0}

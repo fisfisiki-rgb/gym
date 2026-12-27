@@ -18,6 +18,8 @@
 .shopNav button,.weekModes button,#quickPlan,.singleHead button,#calendarSelect {border-radius:10px;color:var(--accent);font:700 13px var(--sans);min-height:36px;padding:6px 12px}
 .shopNav button,#quickPlan {border:1px solid #e5d9bf;background:#fff}
 .shopNav button:hover,#quickPlan:hover,.singleHead button:hover,#calendarSelect:hover {background:var(--butter)}
+#quickPlan.ready {background:var(--honey);border-color:#d9a92f;color:#4a3105}
+#quickPlan.ready:hover {background:#ffd766}
 #shop button:disabled {opacity:1;color:#79674b;background:#f9f6f0;border-color:#ede6da}
 #shop .cosmeticItem button {font:700 14px var(--sans);border:1px solid var(--line);padding:8px 12px;border-radius:11px}
 #shop .cosmeticItem {min-height:68px}

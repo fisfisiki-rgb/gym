@@ -86,9 +86,11 @@ const enemies = [
     ]
   }
 ];
-const MAX_HP=1000;
+// Weeks without a value of their own, such as those before enemies were sized, keep this one.
+const BOSS_HP=1000;
+const bossHp = (key=day)=>state.bossHP?.[monday(key)] || BOSS_HP;
 function prepareGame(data) {
-  for(const key of ['hits','chests','equip','subticks','plans','focus','rituals']) data[key] ??= {};
+  for(const key of ['hits','chests','equip','subticks','plans','focus','rituals','bossHP']) data[key] ??= {};
   data.inventory ??= [];
 }
 function shifted(key,n) {
@@ -110,13 +112,39 @@ function enemyIndex(start) {
 function currentEnemy(key=day) {
   return enemies[enemyIndex(monday(key))];
 }
+const strike = task=>({easy:25,mid:50,hard:100}[task.effort]||50)+Math.min(50,Math.floor(skillTotals()[task.skill]/skillStep)*2);
+// Damage of a week in which the streak goal is just met on five of seven days. Gear, the weak
+// point, one-off and side quests are left out, so each of them brings the win forward.
+function weeklyHP(from,days=7) {
+  const usual=state.tasks.filter(t=>!t.once), power=new Map(usual.map(t=>[t,strike(t)]));
+  let sum=0;
+  for(let i=0;i<days;i++) {
+    let list=usual.filter(t=>runsOn(t,shifted(from,i)));
+    if(list.some(isStudy60Task)) list=list.filter(t=>!isStudy20Task(t));
+    const required=list.filter(t=>t.required), pool=required.length?required:list;
+    if(!pool.length) continue;
+    const share=required.length?1:Math.min(1,ruleTarget(pool.length,streakRule())/pool.length);
+    sum+=share*pool.reduce((n,t)=>n+power.get(t)*Math.min(1,(t.weekly||7)/(t.days?.length||7)),0);
+  }
+  return Math.min(10000,Math.max(500,Math.round(sum*5/7/50)*50));
+}
+// The size is set once, before the first hit of the week. Later task edits never move the target.
+function ensureBoss() {
+  const w=monday(day);
+  state.bossHP??={};
+  if(state.bossHP[w] || !state.tasks.some(t=>!t.once) || Object.keys(state.days).some(k=>k>=w)) return false;
+  // Someone who starts on a Friday has only the rest of that week.
+  const from=Object.keys(state.days).length?w:day;
+  state.bossHP[w]=weeklyHP(from,7-(weekday(from)+6)%7);
+  return true;
+}
 function isBossWeakness(skill,key=day) {
   return currentEnemy(key).weak===skill;
 }
-function bossPhase(hp) {
+function bossPhase(hp,max=bossHp()) {
   if(hp<=0) return {id:'fallen',label:'Yenildi'};
-  if(hp<=300) return {id:'p3',label:'Faz 3 · Son Direniş'};
-  if(hp<=650) return {id:'p2',label:'Faz 2 · Öfkeli'};
+  if(hp<=max*.3) return {id:'p3',label:'Faz 3 · Son Direniş'};
+  if(hp<=max*.65) return {id:'p2',label:'Faz 2 · Öfkeli'};
   return {id:'p1',label:'Faz 1 · Uyanış'};
 }
 function weekCountdown() {
@@ -135,9 +163,8 @@ function payoff(t) {
   return {gold,xp:base+(state.equip.head ? Math.round(base*.15):0)};
 }
 function calcDamage(task) {
-  const mastery=Math.floor(skillTotals()[task.skill]/skillStep);
   const weapon=state.equip.blade;
-  const raw=({easy:25,mid:50,hard:100}[task.effort]+Math.min(50,mastery*2))*
+  const raw=strike(task)*
     (weapon==='dragon'?1.25:weapon==='iron'?1.05:1)*
     (isBossWeakness(task.skill)?1.15:1);
   return Math.min(200,Math.round(raw));
@@ -156,7 +183,7 @@ function weekHits(start) {
 const damageSum = hits=>hits.reduce((n,h)=>n+h.amount,0);
 function lockedHit(id) {
   const w=monday(day);
-  return state.chests[w] && state.days[day]?.[id] && damageSum(weekHits(w))-hitValue(day,id)<MAX_HP;
+  return state.chests[w] && state.days[day]?.[id] && damageSum(weekHits(w))-hitValue(day,id)<bossHp(w);
 }
 function wonWeeks() {
   const weeks={};
@@ -164,10 +191,10 @@ function wonWeeks() {
     const w=monday(k);
     weeks[w]=(weeks[w]||0)+Object.keys(awards).reduce((n,id)=>n+hitValue(k,id),0);
   }
-  return Object.keys(weeks).filter(w=>weeks[w]>=MAX_HP).sort().reverse();
+  return Object.keys(weeks).filter(w=>weeks[w]>=bossHp(w)).sort().reverse();
 }
 function loot(start) {
-  if (state.chests[start] || damageSum(weekHits(start))<MAX_HP) return;
+  if (state.chests[start] || damageSum(weekHits(start))<bossHp(start)) return;
   const item=Object.keys(equipment).find(key=>!state.inventory.includes(key));
   const gold=item?100:200;
   if(item) state.inventory.push(item);
@@ -238,8 +265,8 @@ function bossIdleLine(boss,hp) {
 }
 function renderBattle(level,wins) {
   const w=monday(day), index=enemyIndex(w), boss=enemies[index];
-  const log=weekHits(w), dealt=damageSum(log), hp=Math.max(0,MAX_HP-dealt), chest=state.chests[w];
-  const pct=Math.floor(Math.min(MAX_HP,dealt)/MAX_HP*100);
+  const max=bossHp(w), log=weekHits(w), dealt=damageSum(log), hp=Math.max(0,max-dealt), chest=state.chests[w];
+  const pct=Math.floor(Math.min(max,dealt)/max*100);
   const phase=bossPhase(hp);
   const weakSkill=skills[boss.weak];
   const arena=$('arena');
@@ -266,8 +293,9 @@ function renderBattle(level,wins) {
   $('bossWeakBadge').textContent='Zayıflık: '+weakSkill[0]+' +%15';
 
   $('miniName').textContent=hp?boss.name:chest?'Haftanın zaferi':'Sandığın hazır!';
-  $('miniText').textContent=hp+' / '+MAX_HP+' HP';
-  $('hpText').textContent=hp+' / '+MAX_HP+' HP · %'+Math.ceil(100*hp/MAX_HP);
+  $('miniText').textContent=hp+' / '+max+' HP';
+  $('hpText').textContent=hp+' / '+max+' HP · %'+Math.ceil(100*hp/max);
+  $('miniHP').max=$('hp').max=max;
   $('miniHP').value=$('hp').value=hp;
   $('lootDot').hidden=!wins.some(k=>!state.chests[k]);
   $('enemy').classList.toggle('fallen',hp===0);
@@ -299,7 +327,7 @@ function renderBattle(level,wins) {
   for(const h of log) if(!bestHit || h.amount>bestHit.amount) bestHit=h;
   const bestTask=bestHit?(state.tasks.find(t=>t.id===bestHit.id)||sideQuest(bestHit.id)||state.archive[bestHit.id]):null;
   const summaryData=[
-    ['Verilen hasar',dealt+' / '+MAX_HP,'%'+pct+' tamamlandı'],
+    ['Verilen hasar',dealt+' / '+max,'%'+pct+' tamamlandı'],
     ['Günlük tempo',hp===0?'Zafer!':'~'+Math.ceil(hp/daysLeft)+' HP/gün',hp===0?(chest?'Sandık açıldı':'Sandık hazır'):daysLeft+' gün kaldı'],
     ['Bu hafta saldırı',String(log.length),activeDays+' gün aktif'],
     ['En güçlü darbe',bestHit?bestHit.amount+' HP':'0 HP',bestTask?bestTask.name:(bestHit?'Eski görev':'Henüz saldırı yok')]
@@ -341,6 +369,12 @@ function renderBattle(level,wins) {
   $('chestInfo').textContent=chest?'+'+chest.gold+' altın'+(chest.item?' · '+equipment[chest.item].name:''):
     (state.inventory.length<4?'100 altın ve yeni bir ekipman':'200 altın')+' · Pazartesi 04.00’te yeni düşman gelir.';
 
+  // Chests of earlier weeks wait at the end of a long page.
+  const waiting=wins.filter(k=>k!==w&&!state.chests[k]).length;
+  $('pastChests').hidden=!waiting;
+  $('pastChests').textContent='Geçmiş haftalardan '+waiting+' sandık seni bekliyor ↓';
+  $('pastChests').onclick=()=>$('trophyTitle').scrollIntoView({block:'start'});
+
   // Damage breakdown chips
   const blade=state.equip.blade;
   const bladeMult=blade==='dragon'?1.25:blade==='iron'?1.05:1;
@@ -355,7 +389,8 @@ function renderBattle(level,wins) {
     chip.append(node('small','',lbl),node('b','',val));
     return chip;
   }));
-  $('damageInfo').textContent='Temel hasar zorluğa göre 25 / 50 / 100 HP. İlgili yeteneğin her ek seviyesi +2 hasar ekler (en fazla +50). '+
+  $('damageInfo').textContent=(state.bossHP?.[w]?'Düşmanın '+max+' canı hafta başında görev planına göre belirlendi. Seri hedefini 5 gün tutturan yener, ekipman ve yan görevler bunu hızlandırır. ':'')+
+    'Temel hasar zorluğa göre 25 / 50 / 100 HP. İlgili yeteneğin her ek seviyesi +2 hasar ekler (en fazla +50). '+
     boss.name+' bu hafta '+weakSkill[0]+' görevlerinden +%15 hasar alır.'+
     (blade?' '+equipment[blade].name+' kuşanılı ('+equipment[blade].bonus+').':' Marketten kılıç alarak hasarını artırabilirsin.');
   $('gearLink').textContent=blade?'Ekipman':'Kılıç seç';
@@ -920,7 +955,7 @@ function heroEquip(inBattle=false) {
     bubbleTimer=setTimeout(()=>{
       bubbleEl.classList.remove('active');
       const curBoss=typeof currentEnemy==='function'?currentEnemy():enemies[0];
-      const curHp=Number(document.getElementById('hp')?.value ?? MAX_HP);
+      const curHp=Number(document.getElementById('hp')?.value ?? bossHp());
       bubbleEl.style.setProperty('--boss-accent',curBoss.light);
       bubbleEl.textContent=bossIdleLine(curBoss,curHp);
     },3200);
@@ -1339,9 +1374,10 @@ function heroEquip(inBattle=false) {
     const battleSec=document.getElementById('battle');
     if(!battleSec||battleSec.hidden) return;
     if(document.querySelector('dialog[open]')) return;
-    const tag=document.activeElement?.tagName;
-    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return;
-    if(e.code==='Space'&&!e.repeat){
+    const active=document.activeElement;
+    if(active?.matches('input,textarea,select')) return;
+    // Space presses the focused button or link. It only fires when nothing else is waiting for it.
+    if(e.code==='Space'&&!e.repeat&&!active?.closest('button,a,summary')){
       e.preventDefault();
       fireShot();
     } else if(e.key>='1'&&e.key<='9'){

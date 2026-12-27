@@ -65,7 +65,7 @@ function plannedIds(k){
   if(state.kept[k]!=='free'){
     for(const task of state.tasks){
       if(task.created>k || state.skipped[k]?.[task.id]) continue;
-      if(task.once?task.once<=k:runsOn(task,k)) ids.add(task.id);
+      if(plannedOn(task,k)) ids.add(task.id);
     }
   }
   return [...ids];
@@ -83,7 +83,9 @@ function showStats(){
     if(i&&ids.length&&!state.plans[k]) estimate=true;
     for(const id of ids){
       const done=satisfiedOn(k,id);
-      if(i>0&&!done&&state.tasks.some(t=>t.id===id&&!t.once)) missed.set(id,(missed.get(id)||0)+1);
+      const task=i>0&&!done&&state.tasks.find(t=>t.id===id&&!t.once);
+      // A day without the task is no slip while its weekly target can be or was reached.
+      if(task && !(task.weekly&&(k>=week||weeklyCount(task,k)>=task.weekly))) missed.set(id,(missed.get(id)||0)+1);
       for(const p of periods) if(k>=p[0]){p[1]+=Number(done);p[2]++;}
     }
   }
@@ -104,31 +106,24 @@ function showStats(){
   }));
   if(estimate) $('periodStats').append(node('p','','Planı kaydedilmemiş günlerin oranları mevcut görev programından tahmin edilir.'));
 }
-function radarChart(){
-  const canvas=$('radar');
-  if(!canvas) return;
-  const ctx=canvas.getContext('2d'),xp=skillTotals();
-  const keys=Object.keys(skills), max=Math.max(...Object.values(xp),1);
-  const point=(i,r)=>[360+r*Math.sin(i*Math.PI/3),255-r*Math.cos(i*Math.PI/3)];
-  ctx.clearRect(0,0,720,510);
-  function shape(radius,stroke,fill){
-    ctx.beginPath();
-    keys.forEach((k,i)=>ctx.lineTo(...point(i,radius(k))));
-    ctx.closePath();ctx.lineWidth=3;ctx.strokeStyle=stroke;ctx.stroke();
-    if(fill){ctx.fillStyle=fill;ctx.fill();}
-  }
-  for(let i=1;i<=4;i++)shape(()=>i*42,'#d9cebb');
-  const radius=k=>168*xp[k]/max;
-  shape(radius,'#b7820f','#ffd06460');
-  keys.forEach((k,i)=>{
-    const [x,y]=point(i,220);
-    ctx.fillStyle=skills[k][2];
-    ctx.beginPath();ctx.arc(...point(i,radius(k)),6,0,Math.PI*2);ctx.fill();
-    ctx.textAlign='center';ctx.font='bold 28px system-ui';
-    ctx.fillText(skills[k][0],x,y-2);ctx.font='24px system-ui';
-    ctx.fillText(xp[k]+' XP',x,y+27);
-  });
-  canvas.setAttribute('aria-label',keys.map(k=>skills[k][0]+' '+xp[k]+' XP').join(', '));
+// Long pages are split into sections. Only the open one is shown and drawn.
+function showSection(page,name){
+  const tabs=document.querySelector('.sectionTabs[data-page='+page+']');
+  for(const b of tabs.children) b.setAttribute('aria-pressed',String(b.dataset.section===name));
+  for(const panel of $(page).querySelectorAll('[data-panel]')) panel.hidden=panel.dataset.panel!==name;
+  window.dispatchEvent(new Event('sectionchange'));
+}
+for(const tabs of document.querySelectorAll('.sectionTabs')) for(const b of tabs.children) b.onclick=()=>{
+  showSection(tabs.dataset.page,b.dataset.section);
+  // The tabs stay at the top while scrolling. A new section starts right below them.
+  const panel=$(tabs.dataset.page).querySelector('[data-panel]:not([hidden])');
+  const over=tabs.getBoundingClientRect().bottom-panel.getBoundingClientRect().top;
+  if(over>0) window.scrollBy(0,-over-4);
+};
+// The day details live in the calendar section.
+function showDayDetail(){
+  showSection('historyPage','calendar');
+  $('dayDetail').scrollIntoView({block:'start'});
 }
 function selectHistoryDay(k){
   if(!k||k>day||k.length!==10) return;
@@ -138,7 +133,6 @@ function selectHistoryDay(k){
 function renderInsights(){
   showStats();
   renderCompare();
-  radarChart();
   const input=$('pastDate');
   input.max=day;input.value=selectedDay;
   input.onchange=()=>selectHistoryDay(input.value);
@@ -161,6 +155,6 @@ function renderInsights(){
     if(x<scroll.scrollLeft||x+16>scroll.scrollLeft+scroll.clientWidth) scroll.scrollLeft=x-scroll.clientWidth/2;
   }
 }
-window.addEventListener('hashchange',()=>{
+for(const event of ['hashchange','sectionchange']) window.addEventListener(event,()=>{
   if(location.hash==='#gecmis') renderHistory(totals().totalXP);
 });
