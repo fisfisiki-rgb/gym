@@ -189,10 +189,10 @@ const QuestArt = (() => {
   // The knight and opponent share one painting. Coordinates are in source pixels,
   // relative to each panel (excluding the seams between adjacent paintings).
   const duels={
-    ember: {file:'kul-daglari', y:0,   w:1942,h:809, sword:[776,330], target:[1302,309]},
-    night: {file:'duellolar',   y:0,   w:1122,h:464, sword:[448,178], target:[791,94]},
-    spring:{file:'duellolar',   y:470, w:1122,h:461, sword:[445,146], target:[745,113]},
-    snow:  {file:'duellolar',   y:937, w:1122,h:465, sword:[445,148], target:[744,149]}
+    ember: {file:'kul-daglari', y:0,   w:1942,h:809, target:[1302,309]},
+    night: {file:'duellolar',   y:0,   w:1122,h:464, target:[791,94]},
+    spring:{file:'duellolar',   y:470, w:1122,h:461, target:[745,113]},
+    snow:  {file:'duellolar',   y:937, w:1122,h:465, target:[744,149]}
   };
   function arena(canvas,scene) {
     const {file,y,w,h}=duels[scene];
@@ -200,18 +200,15 @@ const QuestArt = (() => {
       if (image) ctx.drawImage(image,0,y,w,h,0,0,w,h);
     });
   }
-  // Frame the opponent's half of the painting in first person. Both the
-  // reticle and collision zones use the same crop, including portrait screens.
-  function arenaAim(scene,width,height,firstPerson=false) {
-    const {w,h,sword,target}=duels[scene];
-    const scale=firstPerson ? Math.max(width/(w*.589),height/h) : Math.max(width/w,height/h);
+  // Keep the painted swordsman outside both views. The opponent, reticle
+  // and hit zones share this crop while the player moves in the foreground.
+  function arenaAim(scene,width,height) {
+    const {w,h,target}=duels[scene];
+    const scale=Math.max(width/(w*.46),height/h);
     const sw=w*scale,sh=h*scale;
-    const left=firstPerson ? Math.max(width-sw,Math.min(-sw*.41,width*.5-target[0]*scale)) : (width-sw)/2;
-    const top=firstPerson ? Math.max(height-sh,Math.min(0,height*.35-target[1]*scale)) : (height-sh)/2;
-    return {sw,sh,left,top,
-      sx:left+sword[0]*scale, sy:top+sword[1]*scale,
-      tx:left+target[0]*scale, ty:top+target[1]*scale
-    };
+    const left=Math.max(width-sw,Math.min(-sw*.41,width*.595-target[0]*scale));
+    const top=Math.max(height-sh,Math.min(0,height*.34-target[1]*scale));
+    return {sw,sh,left,top,tx:left+target[0]*scale,ty:top+target[1]*scale};
   }
   const preview=(canvas,scene)=>landscape(canvas,scene,null,true);
 

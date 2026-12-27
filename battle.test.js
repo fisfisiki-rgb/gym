@@ -11,8 +11,9 @@ const {camera,pose,arenaAim,grade,target,path}=vm.runInNewContext(
 );
 test('Dört rakipte hedefler büyütülmüş ve normal kadraja sığar, şarj penceresi sınırlıdır',()=>{
   for(const scene of ['ember','snow','spring','night']){
-    for(const [w,h,first] of [[292,136,false],[1018,424,false],[320,650,true],[390,844,true],[844,390,true],[1440,800,true]]){
-      const cam=camera(w,h),frame=arenaAim(scene,w,h,first);
+    for(const [w,h,expanded] of [[292,136,false],[1018,424,false],[320,650,true],[390,844,true],[844,390,true],[1440,800,true]]){
+      const cam=camera(w,h),frame=arenaAim(scene,w,h);
+      assert.ok(-frame.left/frame.sw>=.4099);
       assert.ok(frame.left<=.01 && frame.top<=.01 && frame.sw+frame.left>=w-.01 && frame.sh+frame.top>=h-.01);
       const positions=new Set();
       for(let n=0;n<4;n++){
@@ -26,9 +27,32 @@ test('Dört rakipte hedefler büyütülmüş ve normal kadraja sığar, şarj pe
         assert.equal(result(900),'perfect');
         assert.equal(result(901),'critical');
       }
-      if(first)assert.ok(positions.size>=2,scene+' '+w);
+      if(expanded)assert.ok(positions.size>=2,scene+' '+w);
       else assert.equal(grade(scene,frame,target(scene,frame,cam,0),w*.1,h*.23,680),'miss');
     }
+  }
+});
+test('Üçüncü kişi kamerasında şövalye nefes alır, nişan alır, geri teper ve toparlanır',()=>{
+  for(const [w,h] of [[292,136],[932,430],[390,844],[844,390],[600,600]]){
+    const cam=camera(w,h);
+    const rig=(draw,kick,time,reload)=>pose(cam,.6*w,.34*h,draw,kick,time,reload);
+    const rest=rig(0,0,0,0),breath=rig(0,0,580,0),ready=rig(1,0,580,0);
+    const recoil=rig(1,1,580,0),reload=rig(0,0,580,1);
+    const part=(p,key)=>p.parts.find(([name])=>name===key);
+    const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+    for(const p of [rest,breath,ready,recoil,reload]){
+      const [x,y]=cam.project(part(p,'knightHelm')[1]);
+      assert.ok(x>0 && x<w*.42 && y>0 && y<h*.72);
+      assert.equal(p.parts.filter(([key])=>key==='knightGlove').length,2);
+      for(const [,point,axes] of p.parts){
+        assert.ok(point[2]>.1 && [...point,...axes.flat()].every(Number.isFinite));
+      }
+    }
+    assert.ok(distance(part(rest,'knightHelm')[1],part(breath,'knightHelm')[1])>.01);
+    assert.ok(distance(part(breath,'knightJoint')[1],part(ready,'knightJoint')[1])>.05);
+    assert.ok(distance(part(ready,'knightChest')[1],part(recoil,'knightChest')[1])>.08);
+    assert.ok(distance(part(ready,'knightGlove')[1],part(recoil,'knightGlove')[1])>.05);
+    assert.ok(reload.origin[1]<breath.origin[1]-.1);
   }
 });
 test('Nişan, gerili kiriş ve mermilerin 3B yolları aynı kamera izdüşümünü kullanır',()=>{
@@ -45,7 +69,7 @@ test('Nişan, gerili kiriş ve mermilerin 3B yolları aynı kamera izdüşümün
   }
 });
 test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır. Görev verisi değişmez',()=>{
-  let now=0, frame, impacts=[],sounds=[];
+  let now=0, frame, impacts=[],sounds=[],model;
   const ctx=new Proxy({},{get:()=>()=>ctx});
   const canvas={style:{},getContext:k=>k==='2d'?ctx:null,removeAttribute(){},addEventListener(){}};
   const arena={clientWidth:390,clientHeight:844,dataset:{sky:'ember'},querySelector:()=>canvas};
@@ -53,13 +77,22 @@ test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır.
   const {weapons,fx,select}=vm.runInNewContext(['art','battle-model','battle-fx'].map(source).join('\n')+
     source('adventure').match(/const arsenal=\[[\s\S]*?\n\];/)[0]+
     `\nlet weapon=arsenal[0];
-    BattleModel.renderer=()=>({start(){},weapon(){},shot(){}});
+    BattleModel.renderer=()=>({start(){},weapon(p){record(p);},shot(){}});
     ({weapons:arsenal,select:a=>weapon=a,fx:createBattleFx({arena,ammo:()=>weapon,hit,sound,reduce:{matches:false},chargeCue(){}})})`,
     {document:{querySelectorAll:()=>[]},arena,state,window:{devicePixelRatio:1},performance:{now:()=>now},
       requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame:()=>{frame=null;},
-      hit:(grade)=>impacts.push(grade),sound:e=>sounds.push(e)});
+      record:p=>model=p,hit:(grade)=>impacts.push(grade),sound:e=>sounds.push(e)});
   const run=t=>{for(let n=0;n<t;n+=20){now+=20;if(frame){const f=frame;frame=null;f(now);}}};
-  fx.resize(true);
+  for(const expanded of [false,true]){
+    model=null;
+    fx.resize(expanded);run(40);
+    const chest=()=>model.parts.find(([key])=>key==='knightChest')[1];
+    const z=chest()[2];
+    fx.shoot();run(60);
+    assert.ok(chest()[2]<z-.04);
+    run(600);
+    assert.ok(Math.abs(chest()[2]-z)<.03);
+  }
   for(const w of weapons){
     select(w);impacts=[];sounds=[];
     fx.begin(null);run(620);
@@ -72,6 +105,11 @@ test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır.
     assert.deepEqual(sounds,['draw','ready','fire','impact']);
     assert.equal(frame,null);
   }
+  impacts=[];
+  select(weapons[0]);
+  for(let i=0;i<4;i++){fx.shoot();run(325);}
+  run(1400);
+  assert.deepEqual(impacts,Array(4).fill('critical'));
   impacts=[];fx.shoot(null,0,true);run(2000);
   assert.deepEqual(impacts,['special']);
   fx.begin(null);fx.cancel();

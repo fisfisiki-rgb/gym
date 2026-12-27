@@ -6,7 +6,7 @@ const BattlePhysics=(()=>{
   // Points in the four paintings, expressed as fractions of their uncut width/height.
   const marks={
     ember:[[.672,.369],[.725,.575],[.72,.244],[.808,.618]],
-    night:[[.70,.178],[.55,.343],[.77,.28],[.804,.52]],
+    night:[[.70,.178],[.674,.292],[.77,.28],[.804,.52]],
     spring:[[.663,.217],[.73,.405],[.636,.405],[.775,.265]],
     snow:[[.66,.312],[.699,.38],[.648,.235],[.753,.508]]
   };
@@ -19,7 +19,7 @@ const BattlePhysics=(()=>{
   function target(sky,frame,cam,sequence){
     const r=clamp(cam.f*.048,16,42);
     const spots=marks[sky].map(([x,y])=>[frame.left+frame.sw*x,frame.top+frame.sh*y])
-      .filter(([x,y])=>x>=r && x<=cam.w-r && y>=r && y<=cam.h-r);
+      .filter(([x,y])=>x>=r && x<=cam.w-r && y>=Math.max(r,cam.h*.14) && y<=cam.h*.78 && y<=cam.h-r);
     const [x,y]=spots[sequence%spots.length] || [frame.tx,frame.ty];
     return {x,y,r};
   }
@@ -52,6 +52,14 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
   let engine,cam,frame,scene,immersive=false,seq=0,raf=0,hold=null,aim=null;
   let shots=[],bursts=[],sparks=[],feedback=null,shake=0,shotTime=-1000,pauseUntil=0;
   let last=0,goldCue=false,releasePower=0,flash=null,tracking=null;
+  let idleTimer=0,visible=true,releaseDraw=0,shotAim=null;
+  if(window.IntersectionObserver){
+    new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      if(visible)wake();
+    }).observe(arena);
+  }
+  reduce.addEventListener?.('change',wake);
   const mark=()=>target(scene,frame,cam,seq);
   const tint=a=>a.id==='sling'?'#ffb652':a.c1;
   function startEngine(){
@@ -67,34 +75,38 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
   }
   function clear(){
     cancelAnimationFrame(raf);raf=0;
+    if(idleTimer)window.clearTimeout(idleTimer);
+    idleTimer=0;shotAim=null;releaseDraw=0;
     shots=[];sparks=[];bursts=[];hold=aim=feedback=flash=null;
     pauseUntil=last=shake=seq=0;shotTime=-1000;tracking=null;chargeCue('');
     view.style.transform='';
     ctx.clearRect(0,0,fx.width,fx.height);
     if(engine && cam)engine.start(cam,scene);
   }
-  function resize(first=immersive){
+  function resize(expanded=immersive){
     const w=arena.clientWidth,h=arena.clientHeight, name=arena.dataset.sky;
     if(!w||!h||!name)return false;
-    if(cam && w===cam.w && h===cam.h && name===scene && immersive===first)return true;
+    if(cam && w===cam.w && h===cam.h && name===scene && immersive===expanded)return true;
     clear();
-    scene=name;immersive=first;
+    scene=name;immersive=expanded;
     cam=BattleModel.camera(w,h);
-    frame=QuestArt.arenaAim(scene,w,h,immersive);
+    frame=QuestArt.arenaAim(scene,w,h);
     const dpr=Math.min(2,window.devicePixelRatio||1,1900/Math.max(w,h));
     for(const canvas of [fx,solid]){
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    if(immersive){
-      const {sw,sh,left,top}=frame;
-      Object.assign(sky.style,{width:sw+'px',height:sh+'px',left:left+'px',top:top+'px'});
-      startEngine();
-    } else sky.removeAttribute('style');
+    const {sw,sh,left,top}=frame;
+    Object.assign(sky.style,{width:sw+'px',height:sh+'px',left:left+'px',top:top+'px'});
+    startEngine();
     wake();
     return true;
   }
-  function wake(){if(!raf && cam && !document.hidden)raf=requestAnimationFrame(draw);}
+  function wake(){
+    if(idleTimer)window.clearTimeout(idleTimer);
+    idleTimer=0;
+    if(!raf && cam && !document.hidden)raf=requestAnimationFrame(draw);
+  }
   function move(point){
     if(!resize())return;
     aim=point;
@@ -123,8 +135,14 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     shoot(point,performance.now()-time);
     return true;
   }
-  function pose(point,charge,kick){
-    return BattleModel.pose(cam,point.x,point.y,charge,reduce.matches?0:kick);
+  function pose(point,charge,now){
+    const age=Math.max(0,now-shotTime);
+    const draw=Math.max(charge,releaseDraw*clamp(1-age/155));
+    const kick=age<210?Math.sin(Math.PI*Math.sqrt(age/210))*(.69+releasePower*.32):0;
+    // Quick shots must settle before the next 325 ms automatic round.
+    const reload=Math.sin(Math.PI*clamp((age-122)/(198+205*releaseDraw)))**2*(1-charge);
+    return BattleModel.pose(cam,point.x,point.y,draw,reduce.matches?0:kick,
+      reduce.matches?0:now,reduce.matches?0:reload);
   }
   function shoot(point=null,ms=0,special=false){
     if(!resize())return;
@@ -132,7 +150,9 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const now=performance.now(),spot=mark(),p=point||spot;
     const a=ammo(),power=special?1.45:golden(ms)?1.16:clamp(ms/650)*.83;
     const result=special?'special':grade(scene,frame,spot,p.x,p.y,ms);
-    const origin=immersive ? pose(tracking||p,power,0).nock : cam.point(frame.sx,frame.sy,3.9);
+    const tension=clamp(ms/560);
+    const origin=pose(tracking||p,tension,now).nock;
+    shotAim=p;releaseDraw=tension;
     const depth=7.4;
     const volley={result,power,ammo:a,done:false,spot};
     const count=special?7:a.pattern==='cataclysm'?2:a.count||1;
@@ -209,7 +229,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     if(s.beam)return;
     const a=s.volley.ammo, pos=path(s,t),[x,y]=cam.project(pos);
     const dir=unit(sub(path(s,t+.012),path(s,t-.012)));
-    const radius=s.radius*(immersive?.36+t*.64:1);
+    const radius=s.radius*(.31+t*.69);
     const size=cam.f*radius/pos[2],color=tint(a);
     if(engine)engine.shot(a,pos,dir,radius,t*10,s.volley.power*.52);
     const slash=s.style==='slash';
@@ -332,8 +352,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
     const ms=hold ? Math.max(0,now-hold.time) : 0;
     const power=clamp(ms/560),age=now-shotTime;
-    const kick=age<420?Math.exp(-age*.009)*Math.sin(age*.032)*(.74+releasePower*.65):0;
-    const point=hold?.point||aim||mark();
+    const point=hold?.point||aim||(age<160 && shotAim)||mark();
     if(hold && golden(ms) && !goldCue){
       goldCue=true;chargeCue('Şimdi bırak');sound('ready',ammo(),1);
     } else if(hold && ms>900 && !hold.late){
@@ -348,20 +367,17 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     ctx.clearRect(0,0,cam.w,cam.h);
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     if(engine)engine.start(cam,scene);
-    let following=false;
-    if(immersive){
-      const blend=reduce.matches||!tracking ? 1 : 1-Math.exp(-dt*23);
-      tracking=tracking||{x:point.x,y:point.y};
-      tracking.x+=(point.x-tracking.x)*blend;
-      tracking.y+=(point.y-tracking.y)*blend;
-      following=Math.hypot(point.x-tracking.x,point.y-tracking.y)>.4;
-      const model=pose(tracking,power,kick);
-      const loaded=reduce.matches?1:clamp((age-180)/174);
-      if(engine)engine.weapon(model,ammo(),power,loaded);
-    }
+    const blend=reduce.matches||!tracking ? 1 : 1-Math.exp(-dt*23);
+    tracking=tracking||{x:point.x,y:point.y};
+    tracking.x+=(point.x-tracking.x)*blend;
+    tracking.y+=(point.y-tracking.y)*blend;
+    const following=Math.hypot(point.x-tracking.x,point.y-tracking.y)>.4;
+    const model=pose(tracking,power,now);
+    const loaded=reduce.matches?1:clamp((age-155)/(140+70*releaseDraw));
+    engine.weapon(model,ammo(),power,loaded);
     ctx.globalCompositeOperation='lighter';
     if(hold){
-      const start=immersive?cam.project(pose(tracking,power,0).nock):[frame.sx,frame.sy];
+      const start=cam.project(model.nock);
       const r=clamp(cam.f*.095,22,80)*(.45+power);
       const color=golden(ms)?'#ffb31b':tint(ammo());
       glow(...start,r,color,.28+.43*power);
@@ -397,7 +413,11 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     sparks=sparks.filter(p=>{p.age+=dt*scale;particle(p);return p.age<p.life;});
     engine?.finish?.();
     reticle(now,point,ms);
-    if(shots.length||bursts.length||sparks.length||feedback||flash||hold||shake||following||age<450)wake();
+    if(shots.length||bursts.length||sparks.length||feedback||flash||hold||shake||following||age<540)wake();
+    else if(visible && !reduce.matches && window.setTimeout){
+      // Lower idle cadence. Input cancels this delay and requests the next frame.
+      idleTimer=window.setTimeout(wake,engine.software?76:32);
+    }
   }
   return {resize,clear,begin,release,cancel,move,steer,shoot,wake};
 }

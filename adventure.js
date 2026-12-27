@@ -1010,7 +1010,7 @@ function heroEquip() {
     stop();
     document.getElementById('arenaDock').append(arenaEl);
     fx.resize(false);
-    fx.clear();
+    fx.wake();
   }
   document.getElementById('enterRange').onclick=()=>{
     stop();
@@ -1029,10 +1029,12 @@ function heroEquip() {
     if(battle.hidden)return;
     document.getElementById('rangeTitle').textContent=document.getElementById('bossName').textContent;
     fx.resize(range.open);
+    fx.wake();
   });
   window.addEventListener('hashchange',()=>{
     if(range.open)range.close();
     stop();fx.clear();
+    if(!battle.hidden && !range.open){fx.resize(false);fx.wake();}
   });
   window.addEventListener('blur',stop);
   document.addEventListener('visibilitychange',()=>{

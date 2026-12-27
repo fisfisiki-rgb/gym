@@ -207,7 +207,121 @@ const BattleModel=(()=>{
     }`;
 
   const sunlight={ember:[1,.72,.47],night:[.7,.61,1],spring:[1,.93,.62],snow:[.73,.89,1]};
+  // Each rigid piece is cached once, with the same geometry in both renderers.
+  function armor(key){
+    const m=builder(),{shaft,quad,ball}=m;
+    const silk=[.065,.12,.245,2],velvet=[.105,.185,.325,2],dark=[.048,.041,.054,0];
+    const plate=[.335,.36,.41,1],scarlet=[.74,.061,.026,2];
+    // Stacked elliptical courses. The colour on each row faces the one below it.
+    function shell(rows,n=16){
+      let prev;
+      for(const [y,w,d,color,shift=0] of rows){
+        const ring=Array.from({length:n},(_,j)=>[w*Math.sin(j*tau/n),y,shift+d*Math.cos(j*tau/n)]);
+        if(prev)for(let j=0;j<n;j++){
+          const k=(j+1)%n;
+          quad(prev[j],prev[k],ring[k],ring[j],color);
+        }
+        prev=ring;
+      }
+    }
+    if(key==='knightHelm'){
+      shell([[-.145,0,0],[-.133,.115,.127,iron],[-.124,.12,.137,gold],[-.114,.115,.129,brass],
+        [-.04,.117,.15,plate],[.029,.123,.15,steel],[.04,.129,.154,brass],[.047,.128,.154,edge],
+        [.086,.11,.132,steel],[.119,.073,.091,plate],[.132,.035,.046,steel],[.134,0,0,gold]],24);
+      // Projecting visor, eye slit and breathing slots.
+      for(const s of [-1,1]){
+        const p=(x,y,z)=>[x*s,y,z];
+        const rows=[[-.115,.081,.034,.145],[-.096,.105,.037,.168],[-.018,.12,.03,.199],
+          [-.009,.127,.025,.2],[.013,.124,.034,.175],[.029,.13,.024,.184],[.039,.128,.02,.154]];
+        const row=([y,x,z,f],i)=>p(x*(1-i),y+.022*i*(1-i),z+(f-z)*(1-(1-i)**2));
+        for(let j=1;j<rows.length;j++)for(let k=0;k<6;k++){
+          const a=rows[j-1],b=rows[j],u=k/6,v=(k+1)/6;
+          quad(row(a,u),row(a,v),row(b,v),row(b,u),[null,gold,plate,edge,dark,steel,gold][j]);
+        }
+        for(let j=2;j<6;j++){
+          const a=row(rows[1],j/6),b=row(rows[2],j/6);
+          shaft(lerp(a,b,.22),lerp(a,b,.77),.004,.003,dark,5);
+        }
+        ball(p(.123,.016,.022),.019,gold);
+        ball(p(.136,.016,.022),.009,edge);
+        for(let j=0;j<5;j++)ball(p(.12*Math.cos(j*.27),-.104,-.134*Math.sin(j*.27)),.005,gold,6);
+      }
+      shaft([0,.119,0],[0,.169,-.017],.044,.024,brass,12);
+      ball([0,.152,-.012],.032,gold);
+      for(let j=-5;j<6;j++){
+        const p=a=>[0,.132*Math.sin(a),.148*Math.cos(a)];
+        shaft(p(j*.28+1.58),p((j+1)*.28+1.58),.009,.009,gold);
+      }
+    }else if(key==='knightPlume'){
+      for(let j=0;j<13;j++){
+        let a=[0,0,0];
+        for(let k=1;k<=9;k++){
+          const u=k/9,b=[.036*Math.sin(j*4+u*6)*u,
+            .106*Math.sin(4*u)+u*(.068*Math.sin(j)-.06+.027*Math.cos(8*u+j)),
+            -(.33+.075*Math.cos(j*7))*u];
+          shaft(a,b,.019*(1-u)+.003,.019*(1-u),j%3?scarlet:[.43,.023,.018,2],5);
+          a=b;
+        }
+      }
+    }else if(key==='knightChest'){
+      shell([[-1.4,.259,.19],[-.73,.225,.16,silk],[-.49,.175,.13,silk],[-.44,.18,.14,leather],[-.432,.184,.142,gold],
+        [-.36,.176,.143,leather],[-.348,.18,.145,gold],[-.29,.177,.147,iron],[-.276,.187,.148,brass],
+        [-.21,.194,.147,plate],[-.196,.204,.153,brass],[-.06,.235,.17,plate],
+        [.027,.215,.131,steel],[.062,.165,.134,iron],[.083,.156,.14,gold],[.128,.127,.108,iron]]);
+    }else if(key==='knightCloak'){
+      const v=(a,t)=>[a*(.198+.27*t),.056-t-.1*a*a,
+        -.158-.24*t-.19*t*t+.084*a*a+.027*Math.cos(a*13+t*3)*(1+t)];
+      const bands=[0,.018,.033,.12,.23,.241,.26,.47,.74,1];
+      for(let j=0;j<24;j++)for(let i=1;i<bands.length;i++){
+        const a=j/12-1,b=a+1/12,t=bands[i-1],u=bands[i];
+        const trim=i===1||j===0||j===23||(i===5&&Math.abs(a)<.36);
+        quad(v(a,t),v(b,t),v(b,u),v(a,u),trim?gold:j%4<2?silk:velvet);
+      }
+      // Embroidery follows the cloth folds even when viewed from the side.
+      const stitch=(a,t)=>add(v(a,t),[0,0,-.006]);
+      for(const s of [-1,1])for(let j=0;j<4;j++){
+        const wing=(u,b)=>stitch(s*u*(.67-.087*j),.167+.034*j-.102*u+b*(1-u)*.028);
+        for(let k=0;k<8;k++){
+          const a=k/8,b=(k+1)/8;
+          quad(wing(a,0),wing(a,1),wing(b,1),wing(b,0),gold);
+        }
+      }
+      ball(stitch(0,.134),.021,edge);
+    }else if(key==='knightShoulder'){
+      shell([[-.119,.129,.135],[-.109,.137,.14,gold],[-.068,.126,.132,iron],[-.067,.145,.15,brass],
+        [-.056,.145,.151,gold],[-.015,.134,.143,plate],[-.01,.157,.16,brass],[0,.157,.161,edge],
+        [.055,.137,.132,steel],[.093,.094,.099,plate],[.113,.047,.047,gold],[.118,0,0,brass]]);
+      for(let i=0;i<8;i++){
+        const a=i*tau/8;
+        const p=(r,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
+        shaft(p(.14,.054),p(.096,.094),.004,.005,brass,5);
+        shaft(p(.096,.094),p(.046,.115),.005,.003,gold,5);
+      }
+      for(let i=0;i<12;i++)ball([.151*Math.cos(i*tau/12),.012,.153*Math.sin(i*tau/12)],.008,gold,6);
+    }else if(key==='knightGlove'){
+      ball([0,0,0],.058,leather);
+      for(let j=-2;j<=1;j++){
+        shaft([.036,-.027,j*.022],[.041,.036,j*.022],.016,.014,plate);
+        ball([.038,.032,j*.022],.016,brass,6);
+      }
+    }else if(key==='knightJoint'){
+      ball([0,0,0],.076,iron);
+      shell([[-.023,.076,.076],[.009,.079,.079,gold]],12);
+    }else{
+      const fore=key==='knightForearm';
+      const rows=fore?[[0,.064],[.06,.084,gold],[.18,.079,plate],[.7,.052,steel],
+        [.74,.057,gold],[.89,.052,plate],[.93,.056,brass],[1,.041,leather]]:
+        [[0,.083],[.47,.081,iron],[.51,.083,gold],[.82,.068,plate],[.86,.071,brass],[1,.056,iron]];
+      for(let j=1;j<rows.length;j++){
+        const [a,r]=rows[j-1],[b,t,color]=rows[j];
+        shaft([0,0,a*.3],[0,0,b*.3],r,t,color,10);
+      }
+    }
+    return m.data();
+  }
+
   function meshFor(key){
+    if(key.startsWith('knight'))return armor(key);
     if(key==='bow')return arbalest();
     if(key!=='line')return ammunition(key);
     const rope=builder();rope.shaft([0,0,0],Z,1,1,cord,5);
@@ -247,6 +361,7 @@ const BattleModel=(()=>{
         if(Math.abs(det)<.03)continue;
         const l=Math.max(0,Math.floor(Math.min(x,u,r))),right=Math.min(w,Math.ceil(Math.max(x,u,r)));
         const top=Math.max(0,Math.floor(Math.min(y,t,s))),bottom=Math.min(h,Math.ceil(Math.max(y,t,s)));
+        if(right<=l||bottom<=top)continue;
         const ny=a[1]*v[i+3]+b[1]*v[i+4]+c[1]*v[i+5];
         const nx=a[0]*v[i+3]+b[0]*v[i+4]+c[0]*v[i+5];
         const shade=Math.min(1.5,.52+Math.abs(ny-.47*nx)*.78);
@@ -268,7 +383,7 @@ const BattleModel=(()=>{
       ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-over';
       ctx.drawImage(layer,0,0,cam.w,cam.h);ctx.restore();
     }
-    return models(start,draw,finish);
+    return {...models(start,draw,finish),software:true};
   }
 
   function renderer(canvas){
@@ -325,23 +440,62 @@ const BattleModel=(()=>{
     }
     function weapon(pose,ammo,power,loaded) {
       const {origin,axes,nock}=pose,tint=rgb(ammo.c1);
+      for(const [key,p,b] of pose.parts)draw(key,p,b,tint,power*.33);
       draw('bow',origin,axes,tint,power);
       for(const side of [-1,1]){
         const end=local(origin,axes,[side*.438,.087,-.13]);
         const d=sub(nock,end),b=basis(d);
         draw('line',end,[mul(b[0],.0026),mul(b[1],.0026),d],tint,power);
       }
-      if(loaded>0)shot(ammo,local(nock,axes,[0,.095*(1-loaded),.057-.22*(1-loaded)]),axes[2],.048*loaded,0,power);
+      if(loaded>0)shot(ammo,local(nock,axes,[0,.095*(1-loaded),.057-.22*(1-loaded)]),axes[2],.033*loaded,0,power);
     }
     return {start,shot,weapon,finish};
   }
-  function pose(cam,x,y,draw,kick){
-    const {w,h,f}=cam;
-    const dx=(x-w*.5)/f,dy=(h*.38-y)/f;
-    const origin=cam.point(w*.5+f*dx*.19,h*(w<h?.675:.762)-f*dy*.09+f*kick*.06,1.22-kick*.10);
-    const axes=basis([dx*.79,.235+dy*.56+kick*.22,1],-dx*.24+kick*.045);
+  // Third-person rig. Shoulder socket, hands and projectile share one stock transform.
+  function pose(cam,x,y,draw=0,kick=0,time=0,reload=0){
+    const {w,h,f}=cam,parts=[];
+    const t=time*.001,breath=Math.sin(t*2.45),sway=Math.sin(t*1.63);
+    const portrait=Math.min(1,Math.max(0,(1.45-w/h)*1.2));
+    const focus=cam.point(x,y,7.4);
+    const base=cam.point(w*(.168+.045*portrait),h*(.625+.007*portrait),1.62-.4*portrait);
+    const aim=unit(sub(focus,base));
+    const turn=Math.atan2(aim[0],aim[2])*.55+.36+.052*draw-.13*kick+.023*sway;
+    const chest=basis([Math.sin(turn),.09*draw-.14*kick+.022*breath,Math.cos(turn)],.035-.065*kick);
+    const spine=add(base,local([0,0,0],chest,
+      [.013*sway-.027*kick,.016*breath+.032*draw+.055*kick-.055*reload,.069*draw-.115*kick+.026*reload]));
+    const socket=(...v)=>local(spine,chest,v);
+    parts.push(['knightChest',spine,chest]);
+    const wind=.095*Math.sin(t*3.7)+.06*Math.sin(t*5.3)+.27*kick+.1*reload;
+    parts.push(['knightCloak',spine,basis(add(chest[2],[0,-.05-wind*.5,0]),wind*.42)]);
+    const head=socket(.018,.223-.015*draw-.017*reload,.035+.023*draw);
+    const gaze=basis([aim[0]+.25+.035*sway,aim[1]*.66+.018*breath+.105*kick-.21*reload,aim[2]],-.044*draw);
+    parts.push(['knightHelm',head,gaze],
+      ['knightPlume',local(head,gaze,[0,.162,-.014]),basis(add(gaze[2],[.09*Math.sin(t*4),wind,0]))]);
+    const right=socket(.212,.011+.03*draw,0);
+    const direction=unit(sub(focus,right));
+    const forward=basis(add(direction,[0,-.135*(1-draw)+.31*kick-.41*reload+.013*breath,0]),
+      -.088+.079*draw+.08*kick-.41*reload);
+    const axes=forward.map(v=>mul(v,.68));
+    const origin=local(right,forward,[.018,.019+.032*draw,.527-.047*kick]);
     const nock=local(origin,axes,[0,.113,-.2-.16*draw+.114*kick]);
-    return {origin,axes,nock};
+    for(const s of [-1,1]){
+      const shoulder=s===1?right:socket(-.199,.006,.07);
+      const hand=local(origin,axes,s===1?[.04,-.078,-.466]:[-.032,-.07,-.138]);
+      // Solve the two links in the plane through the grip and the elbow pole.
+      const d=sub(hand,shoulder),pole=add(mul(chest[0],s*(s===1?.85+draw:.58)),[0,-1,0]);
+      const bend=unit(cross(d,cross(pole,d)));
+      const elbow=add(lerp(shoulder,hand,.5),mul(bend,Math.sqrt(Math.max(.002,.31**2-(Math.hypot(...d)*.5)**2))));
+      const link=(key,a,b)=>{
+        const axis=basis(sub(b,a));
+        axis[2]=mul(sub(b,a),1/.3);
+        parts.push([key,a,axis]);
+      };
+      link('knightArm',shoulder,elbow);
+      link('knightForearm',elbow,hand);
+      parts.push(['knightJoint',elbow,chest],['knightGlove',hand,forward],
+        ['knightShoulder',shoulder,basis(chest[2],s*(.21+.12*draw+.24*kick))]);
+    }
+    return {origin,axes,nock,parts};
   }
   return {renderer,software,pose,camera,add,mul,sub,lerp,unit};
 })();
