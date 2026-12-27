@@ -271,10 +271,13 @@ function renderBattle(level,wins) {
   const weakSkill=skills[boss.weak];
   const arena=$('arena');
   arena.dataset.phase=phase.id;
-  arena.dataset.sky=boss.sky;
-  arena.dataset.bossIdx=String(index);
-  arena.style.setProperty('--boss-accent',boss.light);
-  arena.style.setProperty('--boss-dark',boss.dark);
+  const sky=$('arenaSky');
+  if (arena.dataset.sky!==boss.sky) {
+    arena.dataset.sky=boss.sky;
+    sky.setAttribute('aria-label','Şövalye ve '+boss.name+' karşı karşıya');
+    QuestArt.arena(sky,boss.sky);
+    QuestArt.enemy($('miniArt'),index);
+  }
 
   const vic=$('arenaVictory');
   if(vic) {
@@ -309,15 +312,7 @@ function renderBattle(level,wins) {
   $('miniHP').max=$('hp').max=max;
   $('miniHP').value=$('hp').value=hp;
   $('lootDot').hidden=!wins.some(k=>!state.chests[k]);
-  $('enemy').classList.toggle('fallen',hp===0);
-  if ($('enemy').dataset.boss!==boss.name) {
-    QuestArt.arena($('arenaSky'),boss.sky);
-    QuestArt.enemy($('enemy'),index,boss.sky);
-    QuestArt.enemy($('miniArt'),index);
-    $('enemy').dataset.boss=boss.name;
-  }
   syncArsenal(level);
-  drawFighter(false,level);
 
   // Boss dossier card
   const dossier=$('bossDossier');
@@ -621,16 +616,10 @@ const arsenal=[
   {id:'immortal',level:30,label:'Ölümsüz Kıyamet',icon:'crown',pattern:'cataclysm',bigImpact:true,sfx:'cosmic',desc:'Meteor + altın yıldırım',c1:'#ffd859',c2:'#ffffff',glow:'#ff6b4a',speed:1.0}
 ];
 let syncArsenal=()=>{};
-let getActiveHand=()=>arsenal[0];
-let drawFighter=()=>{};
-let getPreferBlade=()=>false;
 let setPreferBlade=()=>{};
-function heroEquip(inBattle=false) {
+function heroEquip() {
   const rank=typeof napoleonStatus==='function'?napoleonStatus().index:0;
-  const sky=inBattle && typeof currentEnemy==='function' ? currentEnemy().sky : null;
-  return inBattle
-    ? {...state.equip,hand:getActiveHand(),inBattle:true,sky,rank}
-    : {...state.equip,inBattle:false,rank};
+  return {...state.equip,inBattle:false,rank};
 }
 
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.
@@ -661,14 +650,12 @@ function heroEquip(inBattle=false) {
   let playerLevel=1;
   let lastRenderedLevel=0;
   let funCombo=0, comboTimer=null, funHype=0, lastShotAt=0, hypeTimer=null;
-  let bubbleTimer=null, enemyHitTimer=null, fighterTimer=null, arenaShakeTimer=null;
+  let bubbleTimer=null, arenaShakeTimer=null;
   let rapidTimer=null, rafId=0, lastFrame=0, superTimers=[];
   let fxW=0, fxH=0, projectiles=[], bolts=[], beams=[], particles=[], rings=[], popups=[];
 
   const arenaEl=document.getElementById('arena');
   const fxCanvas=document.getElementById('arenaFx');
-  const enemyEl=document.getElementById('enemy');
-  const fighterEl=document.getElementById('fighter');
   const bubbleEl=document.getElementById('bossBubble');
   const ammoBar=document.getElementById('ammoBar');
   const arsenalProgressEl=document.getElementById('arsenalProgress');
@@ -745,7 +732,6 @@ function heroEquip(inBattle=false) {
     }
     preferBlade=false;
     saveFun();
-    drawFighter(true);
     if(typeof renderCharacter==='function'&&typeof totals==='function'&&typeof dressed!=='undefined'){
       dressed='';
       renderCharacter(totals().level);
@@ -832,15 +818,7 @@ function heroEquip(inBattle=false) {
     }
   }
 
-  getActiveHand=()=>activeAmmo();
-  getPreferBlade=()=>preferBlade;
   setPreferBlade=v=>{preferBlade=Boolean(v);saveFun();};
-  drawFighter=(animate=false,levelOverride)=>{
-    if(typeof state==='undefined'||!state||typeof wearing!=='function'||!fighterEl) return;
-    const lvl=levelOverride||(typeof totals==='function'?totals().level:playerLevel);
-    QuestArt.portrait(fighterEl,tierOf(wearing('armor',lvl)),heroEquip(true));
-    if(animate) pulseClass(fighterEl,'equipSwap',180,'fighter');
-  };
 
   syncArsenal=function(level){
     const safeLevel=Math.max(1,Number(level)||1);
@@ -973,7 +951,7 @@ function heroEquip(inBattle=false) {
     },3200);
   }
   function bossQuip(isSuper=false){
-    const fallen=enemyEl.classList.contains('fallen');
+    const fallen=arenaEl.dataset.phase==='fallen';
     if(fallen){
       showBubble(FALLEN_QUOTES[Math.floor(Math.random()*FALLEN_QUOTES.length)]);
       return;
@@ -986,20 +964,8 @@ function heroEquip(inBattle=false) {
     showBubble(boss.funQuotes[Math.floor(Math.random()*boss.funQuotes.length)]);
   }
 
-  function pulseClass(el,cls,ms,timerKey){
-    if(reduce.matches) return;
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
-    if(timerKey==='enemy'){clearTimeout(enemyHitTimer);enemyHitTimer=setTimeout(()=>el.classList.remove(cls),ms);}
-    else if(timerKey==='fighter'){clearTimeout(fighterTimer);fighterTimer=setTimeout(()=>el.classList.remove(cls),ms);}
-    else if(timerKey==='arena'){clearTimeout(arenaShakeTimer);arenaShakeTimer=setTimeout(()=>el.classList.remove(cls),ms);}
-  }
-
-  function getBoxRel(el){
-    const ar=arenaEl.getBoundingClientRect();
-    const r=el.getBoundingClientRect();
-    return {x:r.left-ar.left,y:r.top-ar.top,w:r.width,h:r.height};
+  function aim(){
+    return QuestArt.arenaAim(arenaEl.dataset.sky,fxW,fxH);
   }
 
   function spawnImpact(x,y,ammo,label,big=false){
@@ -1018,11 +984,9 @@ function heroEquip(inBattle=false) {
     rings.push({x,y,r:4,maxR:big?58:28,life:0,max:big?.46:.28,color:ammo.c1});
     if(big) rings.push({x,y,r:2,maxR:38,life:0,max:.32,color:ammo.c2});
     if(label){
-      const e=getBoxRel(enemyEl);
-      const f=getBoxRel(fighterEl);
-      const gapCenter=Math.max(54,Math.min(e.x-28,(f.x+f.w+e.x)*0.5));
-      const px=Math.max(46,Math.min(Math.max(46,Math.min(fxW-46,e.x-22)),gapCenter+(Math.random()*26-13)));
-      const py=fxW<520?Math.max(118,Math.min(e.y+18,fxH-64)):Math.max(36,Math.min(e.y+12,fxH-72));
+      const {sx,sy,tx,ty}=aim();
+      const px=(sx+tx)/2;
+      const py=Math.max(36,Math.min(sy,ty)-12);
       while(popups.length>=2) popups.shift();
       popups.push({
         x:px,
@@ -1034,9 +998,10 @@ function heroEquip(inBattle=false) {
         life:0,max:big?.95:.62,big
       });
     }
-    pulseClass(enemyEl,'hit',150,'enemy');
-    if(big||funCombo===10||funCombo===25||funCombo%50===0){
-      pulseClass(arenaEl,'shake',big?260:160,'arena');
+    if(!reduce.matches&&(big||funCombo===10||funCombo===25||funCombo%50===0)){
+      clearTimeout(arenaShakeTimer);
+      arenaEl.classList.add('shake');
+      arenaShakeTimer=setTimeout(()=>arenaEl.classList.remove('shake'),200);
     }
     ensureLoop();
   }
@@ -1065,18 +1030,15 @@ function heroEquip(inBattle=false) {
   function fireShot(clientX,clientY,overrideAmmo,forcedLabel){
     if(!resizeFx()) return;
     const ammo=overrideAmmo||activeAmmo();
-    const f=getBoxRel(fighterEl);
-    const e=getBoxRel(enemyEl);
-    const sx=f.x+f.w*.68;
-    const sy=f.y+f.h*.44;
+    const {sx,sy,tx:targetX,ty:targetY}=aim();
     let tx,ty;
     if(typeof clientX==='number'&&typeof clientY==='number'){
       const ar=arenaEl.getBoundingClientRect();
       tx=Math.max(20,Math.min(fxW-20,clientX-ar.left));
       ty=Math.max(20,Math.min(fxH-20,clientY-ar.top));
     } else {
-      tx=e.x+e.w*(.25+Math.random()*.5);
-      ty=e.y+e.h*(.2+Math.random()*.52);
+      tx=targetX+(Math.random()-.5)*fxH*.14;
+      ty=targetY+(Math.random()-.5)*fxH*.14;
     }
 
     funTotal++;
@@ -1089,7 +1051,6 @@ function heroEquip(inBattle=false) {
     saveFun();
     updateFunUI();
 
-    pulseClass(fighterEl,'firing',130,'fighter');
     if(!forcedLabel) playShotSfx(ammo.sfx);
 
     const word=forcedLabel||ZERO_WORDS[Math.floor(Math.random()*ZERO_WORDS.length)];
@@ -1158,13 +1119,13 @@ function heroEquip(inBattle=false) {
     for(const t of superTimers) clearTimeout(t);
     superTimers=[];
     const open=unlockedArsenal();
-    const e=getBoxRel(enemyEl);
     for(let i=0;i<10;i++){
       superTimers.push(setTimeout(()=>{
         const a=open[i%open.length];
         const ar=arenaEl.getBoundingClientRect();
-        const cx=ar.left+e.x+e.w*(.15+Math.random()*.7);
-        const cy=ar.top+e.y+e.h*(.12+Math.random()*.68);
+        const {tx,ty}=aim();
+        const cx=ar.left+tx+(Math.random()-.5)*fxH*.24;
+        const cy=ar.top+ty+(Math.random()-.5)*fxH*.24;
         fireShot(cx,cy,a,i===9?'0 HP · GÖSTERİ ATIŞI!':'0 HP');
         if(i%3===0) spawnImpact(cx-ar.left,cy-ar.top,a,'',true);
       },i*65));
@@ -1358,7 +1319,6 @@ function heroEquip(inBattle=false) {
 
   arenaEl.addEventListener('pointerdown',e=>{
     if(e.button!==0&&e.pointerType==='mouse') return;
-    if(e.target.closest('.enemyStats,button,a')) return;
     e.preventDefault();
     const cx=e.clientX, cy=e.clientY;
     startRapid(()=>fireShot(cx,cy));

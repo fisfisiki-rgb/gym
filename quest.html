@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
   <link rel="preload" href="assets/dm.woff2?v=49" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=49">
-  <link rel="stylesheet" href="quest.css?v=50">
+  <link rel="stylesheet" href="quest.css?v=51">
   <link rel="stylesheet" href="study.css?v=48">
   <link rel="stylesheet" href="journey.css?v=46">
   <link rel="stylesheet" href="analytics.css?v=46">
@@ -116,20 +116,20 @@
         <h1>Haftalık savaş</h1>
         <div class="bossMeta"><span id="bossDate"></span><span id="bossCountdown" class="bossCountdown"></span></div>
       </div>
-      <div class="arena" id="arena">
-        <canvas id="arenaSky" width="1120" height="630" aria-hidden="true"></canvas>
-        <div id="arenaAura" aria-hidden="true"></div>
-        <canvas id="enemy" width="520" height="520" aria-hidden="true"></canvas>
-        <canvas id="fighter" aria-hidden="true"></canvas>
-        <canvas id="arenaFx" aria-hidden="true"></canvas>
-        <div id="arenaVictory" class="arenaVictory" hidden>
-          <span>ZAFER</span>
-          <strong></strong>
-          <small></small>
+      <div class="battleScene">
+        <div class="arena" id="arena">
+          <canvas id="arenaSky" role="img"></canvas>
+          <canvas id="arenaFx" aria-hidden="true"></canvas>
+          <div id="arenaVictory" class="arenaVictory" hidden>
+            <span>ZAFER</span>
+            <strong></strong>
+            <small></small>
+          </div>
         </div>
         <div class="enemyStats">
           <div class="bossTop">
             <div class="bossIdentity"><b id="bossName"></b><small id="bossTitle"></small></div>
+            <span class="arenaHint">Sahneye dokunarak hasarsız atış yap</span>
             <span id="bossPhase" class="phaseBadge"></span>
           </div>
           <div class="hpWrap">
@@ -142,7 +142,6 @@
             <span id="bossWeakBadge" class="weakBadge"></span>
           </div>
         </div>
-        <span class="arenaHint" aria-hidden="true">Bossa dokun: 0 HP zevk atışı</span>
       </div>
       <button type="button" id="battleTarget" class="pathAction" hidden></button>
       <div id="bossBubble" class="bossBubble" role="status" aria-live="polite"></div>
@@ -950,11 +949,11 @@
       };
     })();
   </script>
-  <script src="art.js?v=50"></script>
+  <script src="art.js?v=51"></script>
   <script src="character.js?v=46"></script>
   <script src="napoleon.js?v=46"></script>
   <script src="library.js?v=46"></script>
-  <script src="adventure.js?v=50"></script>
+  <script src="adventure.js?v=51"></script>
   <script src="insights.js?v=46"></script>
   <script src="tale.js?v=42"></script>
   <script src="ritual.js?v=46"></script>

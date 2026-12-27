@@ -144,7 +144,6 @@ const QuestArt = (() => {
     });
   }
   const skies=['spring','dusk','night','snow','ember','aurora','sakura','paris'];
-  const arenaSkies=['ember','night','spring','snow'];
   // Per-biome optical lighting model:
   // grade: multiplies bright studio highlights into scene exposure/temperature
   // lift: raises pure studio blacks to match atmospheric shadow floor (kills cutout look)
@@ -187,13 +186,29 @@ const QuestArt = (() => {
       drawKnight(ctx,knights,w*hero.x-size*.48,h*.07,size,hero.tier,{...(hero.equip||{}),sky:scene,heroCrop:true});
     });
   }
+  // The knight and opponent share one painting. Coordinates are in source pixels,
+  // relative to each panel (excluding the seams between adjacent paintings).
+  const duels={
+    ember: {file:'kul-daglari', y:0,   w:1942,h:809, sword:[776,330], target:[1302,309]},
+    night: {file:'duellolar',   y:0,   w:1122,h:464, sword:[448,178], target:[791,94]},
+    spring:{file:'duellolar',   y:470, w:1122,h:461, sword:[445,146], target:[745,113]},
+    snow:  {file:'duellolar',   y:937, w:1122,h:465, sword:[445,148], target:[744,149]}
+  };
   function arena(canvas,scene) {
-    const index=Math.max(0,arenaSkies.indexOf(scene));
-    prepare(canvas,1120,630,['arenalar'],(ctx,sheetImg)=>{
-      if (!sheetImg) return;
-      const sh=sheetImg.height/4;
-      ctx.drawImage(sheetImg,0,sh*index,sheetImg.width,sh,0,0,1120,630);
+    const {file,y,w,h}=duels[scene];
+    prepare(canvas,w,h,[file],(ctx,image)=>{
+      if (image) ctx.drawImage(image,0,y,w,h,0,0,w,h);
     });
+  }
+  function arenaAim(scene,width,height) {
+    // Match the centered object-fit:cover crop of #arenaSky, including on phones.
+    const {w,h,sword,target}=duels[scene];
+    const scale=Math.max(width/w,height/h);
+    const left=(width-w*scale)/2, top=(height-h*scale)/2;
+    return {
+      sx:left+sword[0]*scale, sy:top+sword[1]*scale,
+      tx:left+target[0]*scale, ty:top+target[1]*scale
+    };
   }
   const preview=(canvas,scene)=>landscape(canvas,scene,null,true);
 
@@ -295,7 +310,7 @@ const QuestArt = (() => {
 
     const light=equip.sky && biomeLights[equip.sky];
 
-    // True ground-plane shadows ONLY for full-body standing knights (Battle Arena & Showcase),
+    // True ground-plane shadows ONLY for full-body standing knights,
     // aligned precisely to measured boot soles: front boot (41, 93.2), back boot (68.5, 89.2).
     if (!equip.heroCrop) {
       const [sdx, sdy] = light ? light.shadowDir : [-6, 2];
@@ -338,42 +353,17 @@ const QuestArt = (() => {
     ctx.restore();
   }
   function portrait(canvas,tier,equip) {
-    const size=['fighter','portrait'].includes(canvas.id)?400:240;
+    const size=canvas.id==='portrait'?400:240;
     prepare(canvas,size,size,['muhafizlar'],(ctx,image)=>drawKnight(ctx,image,2,2,size*.96,tier,equip));
   }
-  function enemy(canvas,index,sky=null) {
-    const isArena=canvas.id==='enemy';
-    const size=isArena?520:164;
+  function enemy(canvas,index) {
+    const size=164;
     prepare(canvas,size,size,['efsaneler'],(ctx,sheetImg)=>{
       if (!sheetImg) return;
       const half=sheetImg.width/2;
-      if (isArena && sky && biomeLights[sky]) {
-        const light=biomeLights[sky];
-        // Ground-plane floor shadow: tight under Forest Golem (index 2), softer wider drop below flying/floating bosses
-        const grounded=index===2;
-        ctx.save();
-        const sy=grounded?size*.955:size*.96;
-        const rx=grounded?size*.34:size*.28;
-        const sg=ctx.createRadialGradient(size*.5,sy,size*.03,size*.5,sy,rx);
-        sg.addColorStop(0,grounded?'rgba(10,7,4,0.58)':'rgba(10,7,4,0.34)');
-        sg.addColorStop(.6,grounded?'rgba(10,7,4,0.24)':'rgba(10,7,4,0.12)');
-        sg.addColorStop(1,'rgba(10,7,4,0)');
-        ctx.translate(size*.5,sy);ctx.scale(1,.16);
-        ctx.fillStyle=sg;
-        ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();
-        ctx.restore();
-
-        // Subtle biome harmonization on the boss (flip rimDir X since boss faces left)
-        const bossLight={...light, rimDir:[-light.rimDir[0], light.rimDir[1]]};
-        const lit=compositeLitSprite((bctx,s)=>{
-          bctx.drawImage(sheetImg,index%2*half,index<2?0:half,half,half,0,0,s,s);
-        }, bossLight, 384, grounded);
-        ctx.drawImage(lit,0,0,lit.width,lit.height,0,0,size,size);
-      } else {
-        ctx.drawImage(sheetImg,index%2*half,index<2?0:half,half,half,0,0,size,size);
-      }
+      ctx.drawImage(sheetImg,index%2*half,index<2?0:half,half,half,0,0,size,size);
     });
   }
   document.querySelectorAll('canvas[data-art]').forEach(c=>icon(c,c.dataset.art));
-  return {icon,landscape,arena,portrait,preview,enemy};
+  return {icon,landscape,arena,arenaAim,portrait,preview,enemy};
 })();

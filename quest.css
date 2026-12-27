@@ -608,18 +608,14 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #hp::-webkit-progress-value,#miniHP::-webkit-progress-value {background:linear-gradient(#e97866,#e97866)}
 #hp::-moz-progress-bar,#miniHP::-moz-progress-bar {background:#e97866}
 #battle .heading {flex-wrap:wrap;gap:6px}
-.arena {isolation:isolate;position:relative;overflow:hidden;height:clamp(312px,40vw,396px);border:1px solid #cdb992;border-radius:22px}
-.arena::after {content:"";position:absolute;inset:auto 0 0;height:28%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(14,10,6,.36),rgba(14,10,6,.08) 58%,transparent)}
-#arenaSky,#enemy,#fighter,.enemyStats {position:absolute}
-#arenaSky {height:100%;width:100%;inset:0;z-index:-1;object-fit:cover;object-position:center bottom}
-#enemy {right:6%;bottom:10%;width:clamp(150px,24.5%,220px)}
-.arena[data-boss-idx="2"] #enemy {bottom:6%}
-.arena[data-boss-idx="1"] #enemy {bottom:8.5%}
-#fighter {width:clamp(94px,15.5%,142px);bottom:6.5%;left:9%}
-.enemyStats {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;top:14px;right:4%;width:min(414px,92%);background:#faf8f2eb;padding:11px 15px;border:1px solid #d9ae4b;border-radius:14px}
+.battleScene {overflow:hidden;border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 32px #62451b18}
+.arena {isolation:isolate;position:relative;overflow:hidden;aspect-ratio:12/5;background:#302321;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#arenaSky,#arenaFx {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+#arenaSky {object-fit:cover;object-position:50% 50%}
+.arena[data-phase=fallen] #arenaSky {filter:saturate(.55) brightness(.75)}
+.enemyStats {display:grid;gap:7px;background:var(--card);padding:14px 20px 15px}
 #hpText {font-size:13px;color:var(--danger);font-weight:700}
 #hp {height:10px}
-#enemy.fallen {opacity:.22;filter:grayscale(.95) brightness(.45) blur(1px);transform:translateY(8px) scale(.92)}
 .arenaVictory {position:absolute;right:6%;bottom:16%;z-index:3;display:grid;gap:2px;text-align:center;padding:12px 18px;border-radius:15px;background:rgba(22,18,12,.78);border:1px solid rgba(236,197,94,.65);box-shadow:0 12px 30px rgba(0,0,0,.42);backdrop-filter:blur(8px);pointer-events:none}
 .arenaVictory span {font:800 10.5px var(--sans);letter-spacing:.18em;color:#f4d06b}
 .arenaVictory strong {font:700 17px/1.2 var(--serif);color:#fff8e6}
@@ -682,10 +678,8 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .coinFx,.levelFlash {position:fixed;z-index:18;pointer-events:none}
 .coinFx {left:0;top:0;width:22px}
 .levelFlash {top:32%;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--gold);padding:18px 28px;background:#f7f3e9;border:2px solid #d9ae4b;font-size:24px;border-radius:20px;font-weight:800}
-@keyframes rise {from {translate:0 1px} to {translate:0 -5px}}
 @keyframes revealLevel {from {scale:.7;opacity:0} 70% {scale:1.06} to {scale:1;opacity:1}}
 @media(prefers-reduced-motion:no-preference) {
-  .arena:not([data-boss-idx="2"]) #enemy:not(.fallen) {animation:rise 2.6s ease-in-out infinite alternate}
   #unlock[open],.levelFlash {animation:revealLevel .45s ease-out}
 }
 @media(max-width:730px){
@@ -705,8 +699,6 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   #miniText {font-size:11px}
   #miniName {font-size:13px}
   #miniBoss svg {width:15px}
-  #enemy {right:4%}
-  #fighter {left:3%}
 }
 @media(max-width:365px) {
   #miniBoss svg {display:none}
@@ -729,23 +721,9 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .bossMeta {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .bossCountdown {font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f7f3e9;border:1px solid #baab8d;color:var(--gold);white-space:nowrap}
 
-.arena {cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:inset 0 0 0 1px #62451b1c,0 14px 40px #62451b24}
-#arenaAura {position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 76% 62%,color-mix(in srgb,var(--boss-accent,#e97866) 24%,transparent),transparent 52%);transition:opacity .35s}
-.arena[data-phase=p2] #arenaAura {background:radial-gradient(circle at 76% 60%,color-mix(in srgb,var(--boss-accent,#e97866) 36%,transparent),transparent 56%)}
-.arena[data-phase=p3] #arenaAura {background:radial-gradient(circle at 76% 58%,color-mix(in srgb,var(--boss-accent,#e97866) 48%,transparent),transparent 60%)}
-.arena[data-phase=fallen] #arenaAura {opacity:.18}
-#arenaFx {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;image-rendering:auto}
-#enemy {z-index:2;transition:transform .14s ease,filter .16s ease,opacity .3s ease}
-#fighter {z-index:2;transition:transform .14s ease}
-#fighter.firing {transform:translate(16px,-4px) scale(1.06)}
-#fighter.equipSwap {animation:equipSwap .18s ease-out}
-@keyframes equipSwap {0%{transform:scale(1)}45%{transform:translateY(-4px) scale(1.09)}100%{transform:scale(1)}}
-#enemy.hit {filter:brightness(1.45) contrast(1.1) drop-shadow(0 0 16px var(--boss-accent,#e97866));transform:translate(5px,-3px) scale(1.03)}
-#enemy.fallen.hit {opacity:.34;filter:grayscale(.65) brightness(.75);transform:translateY(6px) scale(.94)}
 .arena.shake {animation:arenaShake .2s ease-out}
 @keyframes arenaShake {0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
 
-.enemyStats {z-index:5;display:grid;justify-content:stretch;gap:7px;top:14px;right:4%;width:min(420px,92%);padding:12px 15px;backdrop-filter:blur(8px)}
 .bossTop,.bossBottom {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .bossIdentity {display:grid;gap:1px;min-width:0}
 .bossIdentity b {font-size:17px;line-height:1.15}
@@ -757,7 +735,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .hpWrap {position:relative;width:100%}
 .hpTick {position:absolute;top:0;bottom:0;width:2px;background:#faf8f2;pointer-events:none}
 .weakBadge {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff6da;border:1px solid #baab8d;color:#4b4436;white-space:nowrap}
-.arenaHint {position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:999px;background:#faf8f2eb;border:1px solid #d9ae4b;color:#4b4436;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
+.arenaHint {font-size:12px;color:var(--dim);font-weight:500}
 
 .bossBubble {position:relative;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#ffffff;border:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));color:var(--ink);font-size:13px;font-weight:600;line-height:1.4;min-height:42px;display:flex;align-items:center}
 .bossBubble::before {content:"";position:absolute;top:-7px;right:18%;width:12px;height:12px;background:#ffffff;border-left:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));border-top:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));transform:rotate(45deg)}
@@ -884,16 +862,12 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
   .soundToggle:hover {border-color:var(--accent);color:var(--ink)}
 }
 @media(prefers-reduced-motion:reduce){
-  .arena.shake,.bossBubble.pop,.superFireBtn.ready,#fighter.equipSwap {animation:none}
-  #fighter.firing,#enemy.hit {transform:none}
+  .arena.shake,.bossBubble.pop,.superFireBtn.ready {animation:none}
 }
 @media(max-width:730px){
-  .arena {height:316px}
-  .enemyStats {top:10px;left:10px;right:10px;width:auto;padding:8px 12px;gap:5px}
-  #fighter {left:5%;bottom:6%;width:90px}
-  #enemy {right:4%;bottom:9.5%;width:148px}
-  .arena[data-boss-idx="2"] #enemy {bottom:5.5%}
-  .arena[data-boss-idx="1"] #enemy {bottom:8%}
+  .arena {aspect-ratio:15/7}
+  .enemyStats {padding:11px 13px;gap:6px}
+  .bossBottom {flex-wrap:wrap;gap:4px}
   .arenaVictory {right:12px;bottom:14%;padding:10px 14px}
   .arenaVictory strong {font-size:15px}
   .arenaHint {display:none}
@@ -1269,7 +1243,6 @@ body {padding-bottom:44px}
 .armor,.napoleonCard {background:linear-gradient(130deg,#fffdf8,#fff6dd);border-color:#e6d6b3}
 #miniHP,#hp {background:#f6e5e0}
 #miniHP::-webkit-progress-value,#hp::-webkit-progress-value {background:linear-gradient(90deg,#cf6452,#eb9980)}
-.arena .arenaHint {background:#fffaf1ea;color:var(--ink)}
 .tale i {background:var(--butter)}
 @media(max-width:1240px) {
   .toolbar>a span:not(#cloudDot) {display:none}
