@@ -1,0 +1,666 @@
+/* Warm-obsidian / midnight-parchment dark theme for LifeQuest & Napolyon.
+   Loaded after component stylesheets so every light surface, gradient, chart,
+   and interactive control remains legible and cohesive without harsh #000 contrast. */
+
+:root[data-theme="dark"] {
+  --bg: #141310;
+  --card: #1d1b17;
+  --card-2: #24211c;
+  --line: #36322a;
+  --line-gold: #6c5729;
+  --ink: #efe9dc;
+  --dim: #b3a995;
+  --accent: #e5bb5c;
+  --gold: #ecc974;
+  --gold-deep: #d9aa3e;
+  --butter: #2d2618;
+  --honey: #e5b74a;
+  --crimson: #e06b62;
+  --royal: #6d9ed8;
+  --emerald: #52bd89;
+  --violet: #a789cc;
+  --soft-shadow: 0 12px 32px #00000055, 0 2px 6px #00000040, inset 0 1px 0 #ffffff0d;
+  --hover-shadow: 0 16px 38px #00000066, 0 3px 10px #00000048;
+  --success: #5cc48e;
+  --danger: #e47d72;
+  color-scheme: dark;
+}
+
+/* Shared theme toggle button */
+.themeToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--dim);
+  flex: none;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.themeToggle:hover {
+  border-color: var(--accent);
+  color: var(--gold);
+  background: var(--butter);
+}
+.themeToggle svg { width: 18px; height: 18px; }
+
+/* Base background, headers & navigation */
+:root[data-theme="dark"] body {
+  background: radial-gradient(1100px 460px at 50% -80px, #d9ae4b18, transparent 70%), var(--bg);
+  color: var(--ink);
+}
+:root[data-theme="dark"] header {
+  background: #1a1814ec;
+  border-bottom-color: var(--line);
+}
+:root[data-theme="dark"] header .gold {
+  background: var(--butter);
+  border-color: #5c4a24;
+  color: var(--gold);
+}
+:root[data-theme="dark"] .pages {
+  background: #1a1814f7;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .pages a[aria-current="page"] {
+  background: var(--butter);
+  color: var(--gold);
+}
+:root[data-theme="dark"] .simHeader {
+  background: #1a1814f2;
+  border-bottom-color: #5c4a24;
+}
+:root[data-theme="dark"] .hdrBtn {
+  background: #23201b;
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .hdrBtn:hover {
+  border-color: var(--accent);
+  color: var(--gold);
+}
+
+/* Progress bars & inputs */
+:root[data-theme="dark"] progress,
+:root[data-theme="dark"] progress::-webkit-progress-bar,
+:root[data-theme="dark"] .hero #bar::-webkit-progress-bar,
+:root[data-theme="dark"] #campProgress::-webkit-progress-bar {
+  background: #2c2821;
+}
+:root[data-theme="dark"] input[type=checkbox] {
+  background: #25221c;
+  border-color: #4a4437;
+}
+:root[data-theme="dark"] input[type=checkbox]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+:root[data-theme="dark"] dialog {
+  background: var(--card);
+  border-color: #474136;
+  box-shadow: 0 24px 80px #000000aa;
+}
+:root[data-theme="dark"] dialog::backdrop {
+  background: #090806b8;
+}
+:root[data-theme="dark"] dialog input:not([type=radio],[type=checkbox]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .box input,
+:root[data-theme="dark"] code,
+:root[data-theme="dark"] #jsonIn,
+:root[data-theme="dark"] .prizeFields input,
+:root[data-theme="dark"] #subInput,
+:root[data-theme="dark"] #saveFor,
+:root[data-theme="dark"] #librarySearch,
+:root[data-theme="dark"] #camp select,
+:root[data-theme="dark"] #camp textarea,
+:root[data-theme="dark"] #camp input:not([type=checkbox]),
+:root[data-theme="dark"] #recallAttempt,
+:root[data-theme="dark"] .euControls select,
+:root[data-theme="dark"] .chapterNav select {
+  background: #24211c;
+  border-color: #3f3a30;
+  color: var(--ink);
+}
+:root[data-theme="dark"] #camp select {
+  background-color: #24211c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b3a995' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] ::placeholder {
+  color: #847b6a;
+}
+
+/* Hero & Panoramas */
+:root[data-theme="dark"] .hero {
+  background: var(--butter);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .hero::before {
+  background: linear-gradient(94deg, #1b1813 3%, #1b1813eb 36%, #1b1813bb 52%, transparent 78%);
+}
+:root[data-theme="dark"] .xp,
+:root[data-theme="dark"] #next {
+  color: #d6cbb4;
+}
+:root[data-theme="dark"] .summary i {
+  border-left-color: #6b614e;
+}
+:root[data-theme="dark"] .hero .heroRank {
+  background: #241f16e8;
+  border-color: #5c4a24;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .hero .heroRank:hover {
+  background: #2e271a;
+}
+:root[data-theme="dark"] .heroNapoleonImg,
+:root[data-theme="dark"] .rankThumb {
+  background: #25221c;
+}
+:root[data-theme="dark"] .panorama::before {
+  background: linear-gradient(94deg, #1d1a15 1%, #1d1a15f0 33%, #1d1a15be 50%, transparent 78%);
+}
+
+/* Primary cards, surfaces & rows */
+:root[data-theme="dark"] .row,
+:root[data-theme="dark"] .taskGroupCard,
+:root[data-theme="dark"] .extraDrawer,
+:root[data-theme="dark"] .box,
+:root[data-theme="dark"] .savings,
+:root[data-theme="dark"] .recentWeek,
+:root[data-theme="dark"] .saveOverview,
+:root[data-theme="dark"] #recallPanel,
+:root[data-theme="dark"] #skillPath,
+:root[data-theme="dark"] .campPanel,
+:root[data-theme="dark"] #campTale,
+:root[data-theme="dark"] .tale,
+:root[data-theme="dark"] .chartCard,
+:root[data-theme="dark"] .habitRowCard,
+:root[data-theme="dark"] .reviewStat,
+:root[data-theme="dark"] .detailRow,
+:root[data-theme="dark"] .browse,
+:root[data-theme="dark"] #daily #browse.browse,
+:root[data-theme="dark"] .packs button,
+:root[data-theme="dark"] #libraryList label,
+:root[data-theme="dark"] .shopNav button,
+:root[data-theme="dark"] #quickPlan,
+:root[data-theme="dark"] .soundToggle,
+:root[data-theme="dark"] #filters .mobileFilters,
+:root[data-theme="dark"] .rankStep,
+:root[data-theme="dark"] .bossBubble,
+:root[data-theme="dark"] .bossBubble::before {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .done,
+:root[data-theme="dark"] .row.side.done,
+:root[data-theme="dark"] .taskGroupCard > .row.done,
+:root[data-theme="dark"] .taskGroupCard > .row.side.done,
+:root[data-theme="dark"] .taskGroupCard > .row.done:hover {
+  background: #1a1916;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] #daily .taskGroupCard > .row.done {
+  background: #18211b;
+}
+:root[data-theme="dark"] .row:hover,
+:root[data-theme="dark"] .shop:hover,
+:root[data-theme="dark"] .edit:hover,
+:root[data-theme="dark"] .taskGroupCard > .row:hover,
+:root[data-theme="dark"] #daily .taskGroupCard > .row:not(.done):hover,
+:root[data-theme="dark"] .extraDrawer > summary:hover,
+:root[data-theme="dark"] .browse:hover,
+:root[data-theme="dark"] .rankStep:hover,
+:root[data-theme="dark"] .filterEmpty button {
+  background: #25221c;
+  border-color: #4f483a;
+}
+:root[data-theme="dark"] .row.nextUp,
+:root[data-theme="dark"] .taskGroupCard > .row.nextUp,
+:root[data-theme="dark"] #daily .taskGroupCard > .row.nextUp,
+:root[data-theme="dark"] #daily .singleTask .taskGroupCard > .row.nextUp {
+  background: linear-gradient(95deg, #2d2618, var(--card) 60%);
+}
+:root[data-theme="dark"] #daily .dailyDash #miniBoss,
+:root[data-theme="dark"] #daily .dailyDash #goal,
+:root[data-theme="dark"] #goal,
+:root[data-theme="dark"] #miniBoss {
+  background: var(--card);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] #goal.met,
+:root[data-theme="dark"] #daily .dailyDash #goal.met {
+  background: linear-gradient(120deg, #272318, var(--card));
+}
+:root[data-theme="dark"] .singleTask {
+  background: linear-gradient(110deg, #2f2718, #201d18);
+  border-color: #6b5526;
+}
+:root[data-theme="dark"] .pathAction {
+  background: linear-gradient(108deg, #2f2718, #1f1d18);
+  border-color: #5c4a24;
+}
+:root[data-theme="dark"] #daily .taskGroupHead small,
+:root[data-theme="dark"] .taskGroupHead small,
+:root[data-theme="dark"] .doneGroup > summary.doneGroupHead {
+  background: #25221c;
+  border-color: var(--line);
+  color: var(--dim);
+}
+:root[data-theme="dark"] .filterEmpty,
+:root[data-theme="dark"] .levelFlash {
+  background: #23201b;
+  border-color: var(--line);
+}
+
+/* Accent washes, chips, badges & buttons */
+:root[data-theme="dark"] .item button,
+:root[data-theme="dark"] #buyFreeze,
+:root[data-theme="dark"] .looks [aria-pressed=true],
+:root[data-theme="dark"] .titles [aria-pressed=true],
+:root[data-theme="dark"] .filters button[aria-pressed=true],
+:root[data-theme="dark"] #libraryList label.on,
+:root[data-theme="dark"] .swap:hover:not(:disabled),
+:root[data-theme="dark"] .ideas button,
+:root[data-theme="dark"] #copingIdea,
+:root[data-theme="dark"] .extraBadge,
+:root[data-theme="dark"] .extraBadge.gold,
+:root[data-theme="dark"] .taskStreak,
+:root[data-theme="dark"] .phaseBadge,
+:root[data-theme="dark"] .weakBadge,
+:root[data-theme="dark"] .funCombo,
+:root[data-theme="dark"] .weakTag,
+:root[data-theme="dark"] .redlineTag.studyWarn,
+:root[data-theme="dark"] .rankStep.current .rankTag,
+:root[data-theme="dark"] .napModalStatus.current,
+:root[data-theme="dark"] .campChoices button[aria-pressed=true],
+:root[data-theme="dark"] .ifChips button,
+:root[data-theme="dark"] .memoryChip.due,
+:root[data-theme="dark"] .recallHard,
+:root[data-theme="dark"] .habitStrengthPill.mid,
+:root[data-theme="dark"] .obsTip,
+:root[data-theme="dark"] .modalClose:hover,
+:root[data-theme="dark"] .euShortcut,
+:root[data-theme="dark"] .simToast {
+  background: #332a17;
+  border-color: #6b5526;
+  color: #f3d485;
+}
+:root[data-theme="dark"] .primary {
+  background: linear-gradient(105deg, #ecc55e, #d79f28);
+  color: #1f1708;
+  box-shadow: inset 0 0 0 1px #ffdf8944, 0 4px 12px #00000045;
+}
+:root[data-theme="dark"] .primary:hover {
+  background: linear-gradient(105deg, #f3d274, #e3ac35);
+}
+:root[data-theme="dark"] #toast {
+  background: #352c18;
+  border-color: #8f6f2c;
+  color: #f7e6b5;
+  box-shadow: 0 12px 32px #00000080;
+}
+:root[data-theme="dark"] #bell,
+:root[data-theme="dark"] .clearBtn,
+:root[data-theme="dark"] .presets button,
+:root[data-theme="dark"] .detailTag,
+:root[data-theme="dark"] .detailTag.free,
+:root[data-theme="dark"] .stepper,
+:root[data-theme="dark"] .stepper button,
+:root[data-theme="dark"] .stepBar,
+:root[data-theme="dark"] .unskipBtn,
+:root[data-theme="dark"] #taskTemplates button,
+:root[data-theme="dark"] .skipAction,
+:root[data-theme="dark"] #advanced,
+:root[data-theme="dark"] .bossCountdown,
+:root[data-theme="dark"] .zeroBadge,
+:root[data-theme="dark"] .superFireBtn,
+:root[data-theme="dark"] .echo,
+:root[data-theme="dark"] .napModalStatus.locked,
+:root[data-theme="dark"] .taskGroupCard > .row .schedule time,
+:root[data-theme="dark"] .damageChip,
+:root[data-theme="dark"] .damageChip.weak,
+:root[data-theme="dark"] .arsenalLv,
+:root[data-theme="dark"] .arsenalCard,
+:root[data-theme="dark"] .arsenalCard.locked .arsenalLv,
+:root[data-theme="dark"] .ammoBtn,
+:root[data-theme="dark"] .ammoBtn.locked,
+:root[data-theme="dark"] .enemyStats,
+:root[data-theme="dark"] .arenaHint,
+:root[data-theme="dark"] .arena .arenaHint,
+:root[data-theme="dark"] .hpTick,
+:root[data-theme="dark"] .weekBarTrack,
+:root[data-theme="dark"] #shop button:disabled,
+:root[data-theme="dark"] .chartEmptyNote,
+:root[data-theme="dark"] .deltaPill.flat,
+:root[data-theme="dark"] .habitStrengthPill.low,
+:root[data-theme="dark"] .miniTrendBox {
+  background: #25221c;
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .stepper button:hover:not(:disabled) {
+  background: #3a301b;
+  color: var(--gold);
+}
+
+/* Warning / Danger / Recovery tints */
+:root[data-theme="dark"] .phaseBadge[data-phase=p2],
+:root[data-theme="dark"] .phaseBadge[data-phase=p3],
+:root[data-theme="dark"] .napChip.down,
+:root[data-theme="dark"] .napoleonAlert,
+:root[data-theme="dark"] .redlineItem.warn,
+:root[data-theme="dark"] .taskGroupCard > .row.overdue .schedule time,
+:root[data-theme="dark"] .redlineTag,
+:root[data-theme="dark"] .rankFlash.down,
+:root[data-theme="dark"] .btnDanger,
+:root[data-theme="dark"] .stageType.battle,
+:root[data-theme="dark"] .effTag.neg,
+:root[data-theme="dark"] .winTrack,
+:root[data-theme="dark"] .watchRow .lost,
+:root[data-theme="dark"] .euPanel .euAlert,
+:root[data-theme="dark"] .puzzleChoices button.wrong {
+  background: #321d1b;
+  border-color: #6b3530;
+  color: #f2a298;
+}
+:root[data-theme="dark"] #character .redlineItem.warn {
+  background: #2c2419;
+  border-color: #644b24;
+  color: #f0d08a;
+}
+:root[data-theme="dark"] .recoveryBanner,
+:root[data-theme="dark"] .breathCard,
+:root[data-theme="dark"] .recallYours {
+  background: linear-gradient(110deg, #1b2821, #1d1b17);
+  border-color: #2f5440;
+}
+:root[data-theme="dark"] .breathBtn {
+  background: #24332a;
+  border-color: #3c6950;
+  color: #b7ebd0;
+}
+
+/* Gradient cards & special sections */
+:root[data-theme="dark"] .armor,
+:root[data-theme="dark"] .napoleonCard,
+:root[data-theme="dark"] #character .napoleonCard,
+:root[data-theme="dark"] #chestCard,
+:root[data-theme="dark"] .gearItem.worn,
+:root[data-theme="dark"] #shop .gearItem.worn,
+:root[data-theme="dark"] .badgeItem.earned,
+:root[data-theme="dark"] .fireRange,
+:root[data-theme="dark"] .specialCard,
+:root[data-theme="dark"] #ritual,
+:root[data-theme="dark"] #daily #ritual,
+:root[data-theme="dark"] #recallPanel,
+:root[data-theme="dark"] .studyPortrait,
+:root[data-theme="dark"] .heroRank,
+:root[data-theme="dark"] .rankStep.current,
+:root[data-theme="dark"] .reviewInsight {
+  background: linear-gradient(145deg, #2a2417, #1d1b17 65%);
+  border-color: #4f4124;
+}
+:root[data-theme="dark"] #ritualSteps > *,
+:root[data-theme="dark"] #ritualSteps .done,
+:root[data-theme="dark"] #recallPanel #recallNote {
+  background: #23201b;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] #ritualSteps .now,
+:root[data-theme="dark"] #ritualSteps .running {
+  background: #342b17;
+  border-color: #7c6128;
+}
+:root[data-theme="dark"] .napChip,
+:root[data-theme="dark"] #character .napChip,
+:root[data-theme="dark"] .redlineItem {
+  background: #25221c;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .ammoBtn[aria-checked=true],
+:root[data-theme="dark"] .arsenalCard[aria-pressed=true],
+:root[data-theme="dark"] .orderCard[aria-pressed=true] {
+  background: color-mix(in srgb, var(--ammo-c, var(--suit, var(--accent))) 24%, #1d1b17);
+  border-color: var(--ammo-c, var(--suit, var(--accent)));
+}
+:root[data-theme="dark"] .dossierTag {
+  background: color-mix(in srgb, var(--tag, #e5bb5c) 22%, #1d1b17);
+}
+:root[data-theme="dark"] .bestiaryCard.active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--boss-accent, var(--accent)) 22%, #1d1b17), #1d1b17);
+}
+:root[data-theme="dark"] .activePill {
+  background: color-mix(in srgb, var(--boss-accent, var(--accent)) 28%, #1d1b17);
+}
+
+/* History calendar & segmented tabs */
+:root[data-theme="dark"] .dayCell,
+:root[data-theme="dark"] .dayCell.missed {
+  background: #24211c;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .dayCell.free,
+:root[data-theme="dark"] .swatch.free {
+  background: #25221c;
+  border-color: #4a4437;
+}
+:root[data-theme="dark"] .dayCell.partial,
+:root[data-theme="dark"] .swatch.partial {
+  background: #3b3016;
+  border-color: #7c6128;
+}
+:root[data-theme="dark"] #yearGrid button,
+:root[data-theme="dark"] .yearLegend i {
+  background: #2a261f;
+}
+:root[data-theme="dark"] .weekModes,
+:root[data-theme="dark"] .segTabs,
+:root[data-theme="dark"] .ambientPills,
+:root[data-theme="dark"] .napSegTabs {
+  background: #27231d;
+}
+:root[data-theme="dark"] .weekModes [aria-pressed=true],
+:root[data-theme="dark"] .segTabs button[aria-pressed=true],
+:root[data-theme="dark"] .ambientPills button[aria-pressed=true],
+:root[data-theme="dark"] .napSegTabs button[aria-selected=true] {
+  background: #3a3327;
+  color: var(--gold);
+  box-shadow: 0 2px 6px #00000045;
+}
+:root[data-theme="dark"] #weekPlot span,
+:root[data-theme="dark"] .wdTrack,
+:root[data-theme="dark"] .bwTrack,
+:root[data-theme="dark"] .obsTrack,
+:root[data-theme="dark"] .napTacTrack,
+:root[data-theme="dark"] .bpTrack {
+  background: #2b2720;
+}
+:root[data-theme="dark"] #weekPlot button:is(:hover,[aria-pressed=true]) {
+  background: #2d2618;
+  border-color: #6b5526;
+}
+:root[data-theme="dark"] .metricTabs button {
+  background: #23201b;
+  border-color: var(--line);
+  color: var(--dim);
+}
+:root[data-theme="dark"] .metricTabs button[aria-selected=true] {
+  background: #332a17;
+  border-color: #8f6f2c;
+  color: #f3d485;
+}
+:root[data-theme="dark"] #campSound::after {
+  background: #efe9dc;
+}
+
+/* SVG Chart dark palettes */
+:root[data-theme="dark"] .gridLine,
+:root[data-theme="dark"] .napGridLine {
+  stroke: #322e26;
+}
+:root[data-theme="dark"] .refLine,
+:root[data-theme="dark"] .napRefLine {
+  stroke: #c89d3e;
+}
+:root[data-theme="dark"] .refText,
+:root[data-theme="dark"] .napRefTxt,
+:root[data-theme="dark"] .avgLegend {
+  fill: #e8c36c;
+  color: #e8c36c;
+}
+:root[data-theme="dark"] .axisText,
+:root[data-theme="dark"] .napAxis,
+:root[data-theme="dark"] .radarVal {
+  fill: #a89f8d;
+}
+:root[data-theme="dark"] .napBarVal {
+  fill: #efe9dc;
+}
+:root[data-theme="dark"] .crosshair {
+  stroke: #e5bb5c66;
+}
+:root[data-theme="dark"] .chartReadout {
+  border-top-color: var(--line);
+}
+:root[data-theme="dark"] .spark14 i {
+  background: #2f2b24;
+}
+:root[data-theme="dark"] .radarSvg polygon[fill="#fffdf7"] {
+  fill: #23201b;
+  stroke: #4c4539;
+}
+:root[data-theme="dark"] .radarSvg polygon {
+  stroke: #3c372e;
+}
+:root[data-theme="dark"] .radarSvg line {
+  stroke: #36322a;
+}
+:root[data-theme="dark"] .radarLbl {
+  filter: brightness(1.38) saturate(1.08);
+}
+:root[data-theme="dark"] .introBody p,
+:root[data-theme="dark"] .introBody #levelNote {
+  color: #dfd6c3;
+  text-shadow: 0 1px 4px #00000090;
+}
+:root[data-theme="dark"] #introGalleryBtn {
+  background: #24211c;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .introCard {
+  color: var(--ink);
+}
+
+/* Napolyon: İmparatorluk Yolu surfaces */
+:root[data-theme="dark"] .introCard,
+:root[data-theme="dark"] .stageCard,
+:root[data-theme="dark"] .mapCard,
+:root[data-theme="dark"] .portraitCard,
+:root[data-theme="dark"] .promoBanner,
+:root[data-theme="dark"] #drillScreen,
+:root[data-theme="dark"] #fieldScreen,
+:root[data-theme="dark"] .modeScreen,
+:root[data-theme="dark"] .commandCharts,
+:root[data-theme="dark"] .euPanel {
+  background: linear-gradient(155deg, #242018, #1c1a16 62%);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .introArt,
+:root[data-theme="dark"] .introArt span,
+:root[data-theme="dark"] .introKicker,
+:root[data-theme="dark"] .miniStat,
+:root[data-theme="dark"] .endingItem,
+:root[data-theme="dark"] .rankImgWrap,
+:root[data-theme="dark"] .pillarTrack,
+:root[data-theme="dark"] .unitChip,
+:root[data-theme="dark"] .stageType,
+:root[data-theme="dark"] .stageNote,
+:root[data-theme="dark"] .choiceBtn,
+:root[data-theme="dark"] .effTag,
+:root[data-theme="dark"] .campBtn,
+:root[data-theme="dark"] .campBtn:hover:not(:disabled),
+:root[data-theme="dark"] .vsBadge,
+:root[data-theme="dark"] .galItem,
+:root[data-theme="dark"] .drillModes button,
+:root[data-theme="dark"] .fieldTrack i,
+:root[data-theme="dark"] .roundHistory div,
+:root[data-theme="dark"] .watchRow div,
+:root[data-theme="dark"] .staffBtn,
+:root[data-theme="dark"] .cardFace,
+:root[data-theme="dark"] .orderCard,
+:root[data-theme="dark"] .cardFace.shut,
+:root[data-theme="dark"] .euStats,
+:root[data-theme="dark"] .euControls select,
+:root[data-theme="dark"] .euLast,
+:root[data-theme="dark"] .puzzleMap div > b,
+:root[data-theme="dark"] .puzzleMap div > span:not(.counter),
+:root[data-theme="dark"] .puzzleChoices button,
+:root[data-theme="dark"] .btnSecondary {
+  background: #24211c;
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .battleVersus {
+  background: linear-gradient(120deg, #24211c, #1d1b17 50%, #301c1a);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .stageType.result,
+:root[data-theme="dark"] .stageType.event,
+:root[data-theme="dark"] .effTag.warn,
+:root[data-theme="dark"] .galItem.current,
+:root[data-theme="dark"] .drillModes button[aria-pressed=true],
+:root[data-theme="dark"] .roundHistory .current,
+:root[data-theme="dark"] .staffBtn[aria-pressed=true],
+:root[data-theme="dark"] .verdict.open {
+  background: #332a17;
+  border-color: #7c6128;
+  color: #f3d485;
+}
+:root[data-theme="dark"] .fieldTrack i.maybe {
+  background: repeating-linear-gradient(120deg, #332a17 0 4px, #252014 4px 8px);
+}
+:root[data-theme="dark"] .mapTile::before {
+  background: linear-gradient(115deg, #1d1b17f2 10%, #242018e6 58%, #1d1b1770 100%);
+}
+:root[data-theme="dark"] .modeLinks a,
+:root[data-theme="dark"] #dailyBtn,
+:root[data-theme="dark"] #marchBtn,
+:root[data-theme="dark"] #europeBtn,
+:root[data-theme="dark"] #openTactics {
+  background: linear-gradient(104deg, #2c2517, #201d18);
+  border-color: #544525;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .modeLinks a:hover,
+:root[data-theme="dark"] #openTactics:hover {
+  border-color: var(--accent);
+}
+:root[data-theme="dark"] .napKpi {
+  background: #23201b;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .choiceBtn:hover:not(:disabled),
+:root[data-theme="dark"] .campBtn:hover:not(:disabled),
+:root[data-theme="dark"] .staffBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #2c261b;
+}
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .logDrawer {
+  background: var(--card);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .rankRow,
+:root[data-theme="dark"] .cardShelf > div {
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .btnPrimary {
+  background: linear-gradient(105deg, #ecc55e, #d79f28);
+  color: #1f1708;
+}
