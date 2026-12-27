@@ -1303,6 +1303,14 @@ header {background:#ffffffeb}
 #arenaFx {z-index:2}
 #arenaSolid {z-index:1}
 #arenaView {transform-origin:center}
+.arena[data-sky=ember] #arenaSky {transform:scaleX(-1)}
+.arena[data-sky=ember] #arenaView::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 10% 3% at 54% var(--far-paw),#160904dc,transparent),
+    radial-gradient(ellipse 12% 4% at 79% var(--near-paw),#180706ed,transparent),
+    radial-gradient(ellipse 34% 9% at 82% var(--far-paw),#230c06a8,transparent);
+}
 .rangeEntry {display:flex;gap:14px;align-items:center;background:linear-gradient(105deg,#241b14,#37291f);padding:10px 16px;color:#efe6d8}
 .rangeEntry span {font:500 13px/1.35 var(--sans);color:#f0dfc2}
 #enterRange {border-radius:10px;background:linear-gradient(#ffe5a0,#efbe56);border:1px solid #ffdc8c;color:#3b2409;min-height:40px;padding:0 15px;font-size:14px;white-space:nowrap}

@@ -3,28 +3,35 @@
 // Local training simulation. No access to task completion, saves, XP or weekly HP.
 const BattlePhysics=(()=>{
   const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
-  // Points in the four paintings, expressed as fractions of their uncut width/height.
+  // Points in the remaining paintings, expressed as fractions of their uncut width/height.
   const marks={
-    ember:[[.672,.369],[.725,.575],[.72,.244],[.808,.618]],
     night:[[.70,.178],[.674,.292],[.77,.28],[.804,.52]],
     spring:[[.663,.217],[.73,.405],[.636,.405],[.775,.265]],
     snow:[[.66,.312],[.699,.38],[.648,.235],[.753,.508]]
   };
   const bodies={
-    ember:[[.69,.365,.078,.16],[.83,.24,.149,.18],[.868,.462,.075,.189],[.788,.59,.118,.094]],
     night:[[.71,.217,.055,.164],[.798,.32,.134,.247],[.615,.34,.116,.086],[.83,.51,.063,.115]],
     spring:[[.666,.258,.081,.19],[.8,.38,.154,.28],[.771,.71,.108,.17],[.49,.63,.097,.17],[.595,.426,.087,.13]],
     snow:[[.665,.334,.065,.149],[.73,.236,.09,.165],[.75,.53,.054,.16],[.598,.435,.056,.13],[.493,.105,.17,.125],[.86,.16,.12,.17]]
   };
   function target(sky,frame,cam,sequence){
     const r=clamp(cam.f*.048,16,42);
+    if(sky==='ember'){
+      const dragon=frame.dragon ||= BattleDragon.rig(cam);
+      const [x,y]=cam.project(dragon.spots[sequence%dragon.spots.length]);
+      return {x,y,r,sequence};
+    }
     const spots=marks[sky].map(([x,y])=>[frame.left+frame.sw*x,frame.top+frame.sh*y])
       .filter(([x,y])=>x>=r && x<=cam.w-r && y>=Math.max(r,cam.h*.14) && y<=cam.h*.78 && y<=cam.h-r);
     const [x,y]=spots[sequence%spots.length] || [frame.tx,frame.ty];
-    return {x,y,r};
+    return {x,y,r,sequence};
   }
-  function grade(sky,frame,mark,x,y,ms){
+  function grade(sky,frame,mark,x,y,ms,contact){
     if(Math.hypot(x-mark.x,y-mark.y)<=mark.r) return golden(ms)?'perfect':'critical';
+    if(sky==='ember'){
+      if(contact===undefined)contact=BattleDragon.trace(frame.dragon,x,y);
+      return contact?'hit':'miss';
+    }
     const u=(x-frame.left)/frame.sw,v=(y-frame.top)/frame.sh;
     return bodies[sky].some(([cx,cy,w,h])=>((u-cx)/w)**2+((v-cy)/h)**2<=1)?'hit':'miss';
   }
@@ -52,6 +59,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
   let engine,cam,frame,scene,immersive=false,seq=0,raf=0,hold=null,aim=null;
   let shots=[],bursts=[],sparks=[],feedback=null,shake=0,shotTime=-1000,pauseUntil=0;
   let last=0,goldCue=false,releasePower=0,flash=null,tracking=null;
+  let reaction=null,knight=null;
   let idleTimer=0,visible=true,releaseDraw=0,shotAim=null;
   if(window.IntersectionObserver){
     new IntersectionObserver(([entry])=>{
@@ -76,6 +84,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
   function clear(){
     cancelAnimationFrame(raf);raf=0;
     if(idleTimer)window.clearTimeout(idleTimer);
+    reaction=knight=null;
     idleTimer=0;shotAim=null;releaseDraw=0;
     shots=[];sparks=[];bursts=[];hold=aim=feedback=flash=null;
     pauseUntil=last=shake=seq=0;shotTime=-1000;tracking=null;chargeCue('');
@@ -91,6 +100,12 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     scene=name;immersive=expanded;
     cam=BattleModel.camera(w,h);
     frame=QuestArt.arenaAim(scene,w,h);
+    if(scene==='ember'){
+      frame.dragon=BattleDragon.rig(cam);
+      const {feet,span}=frame.dragon;
+      view.style.setProperty('--far-paw',feet[0][1]+span*.093+'px');
+      view.style.setProperty('--near-paw',feet[1][1]+span*.12+'px');
+    }
     const dpr=Math.min(2,window.devicePixelRatio||1,1900/Math.max(w,h));
     for(const canvas of [fx,solid]){
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
@@ -110,14 +125,14 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
   function move(point){
     if(!resize())return;
     aim=point;
-    if(hold)hold.point=point;
+    if(hold && point){hold.point=point;hold.auto=false;}
     wake();
   }
   function begin(point){
     if(!resize() || hold)return;
     startEngine();
     const spot=point||mark();
-    hold={point:spot,start:spot,time:performance.now()};
+    hold={point:spot,auto:!point,start:spot,time:performance.now()};
     chargeCue('Geriliyor');
     aim=point;goldCue=false;
     sound('draw',ammo(),0);
@@ -129,10 +144,10 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
   }
   function release(){
     if(!hold)return false;
-    const {point,time}=hold;
+    const {point,time,auto}=hold;
     hold=null;
     chargeCue('');
-    shoot(point,performance.now()-time);
+    shoot(auto?null:point,performance.now()-time);
     return true;
   }
   function pose(point,charge,now){
@@ -149,11 +164,13 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     startEngine();
     const now=performance.now(),spot=mark(),p=point||spot;
     const a=ammo(),power=special?1.45:golden(ms)?1.16:clamp(ms/650)*.83;
-    const result=special?'special':grade(scene,frame,spot,p.x,p.y,ms);
+    const contact=frame.dragon?BattleDragon.trace(frame.dragon,p.x,p.y):null;
+    const result=special?'special':grade(scene,frame,spot,p.x,p.y,ms,contact);
     const tension=clamp(ms/560);
     const origin=pose(tracking||p,tension,now).nock;
     shotAim=p;releaseDraw=tension;
-    const depth=7.4;
+    const anchor=contact?BattleDragon.follow(frame.dragon,contact):null;
+    const depth=anchor?anchor[2]:7.4;
     const volley={result,power,ammo:a,done:false,spot};
     const count=special?7:a.pattern==='cataclysm'?2:a.count||1;
     shotTime=now;releasePower=power;
@@ -173,7 +190,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
       const radius=(style==='meteor'?.26:style==='slash'?.17:.12)*(1+power*.56);
       const arc=style==='arc'?.58:style==='spread'?.22:style==='spiral'?.28:0;
       const delay=special && i===count-1?480:i*62;
-      shots.push({from,to,style,volley,start:now+delay,duration:reduce.matches?100:travel,
+      shots.push({from,to,style,volley,contact,offset:anchor?sub(to,anchor):null,start:now+delay,duration:reduce.matches?100:travel,
         arc,bend:lane*(special?.62:.35),radius,beam,index:i,
         bolt:style==='bolt'?Array.from({length:15},()=>rand(-.03,.03)*cam.f):null});
     }
@@ -188,13 +205,14 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const [x,y]=cam.project(s.to);
     if(first){
       v.done=true;
-      if(!miss && immersive && v.spot.x===mark().x && v.spot.y===mark().y)seq++;
+      if(!miss && immersive && v.spot.sequence===seq)seq++;
       hit(result,v.power);
       feedback={time:now,x,y,result,color};
     }
     if(first||big){
       sound(miss?'miss':'impact',a,power);
       if(!miss && !reduce.matches){
+        if(frame.dragon)reaction={time:now,strength:clamp(.47+power*.53,0,1.53)};
         shake=Math.max(shake,power);
         pauseUntil=now+Math.min(78,26+power*29);
       }
@@ -352,7 +370,11 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
     const ms=hold ? Math.max(0,now-hold.time) : 0;
     const power=clamp(ms/560),age=now-shotTime;
-    const point=hold?.point||aim||(age<160 && shotAim)||mark();
+    if(frame.dragon){
+      if(reaction && (reduce.matches || now-reaction.time>=540))reaction=null;
+      frame.dragon=BattleDragon.rig(cam,reduce.matches?0:now,reaction,knight);
+    }
+    const point=hold?.auto?mark():hold?.point||aim||(age<160 && shotAim)||mark();
     if(hold && golden(ms) && !goldCue){
       goldCue=true;chargeCue('Şimdi bırak');sound('ready',ammo(),1);
     } else if(hold && ms>900 && !hold.late){
@@ -374,8 +396,38 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const following=Math.hypot(point.x-tracking.x,point.y-tracking.y)>.4;
     const model=pose(tracking,power,now);
     const loaded=reduce.matches?1:clamp((age-155)/(140+70*releaseDraw));
+    knight=model.head;
+    if(frame.dragon)engine.dragon(frame.dragon);
     engine.weapon(model,ammo(),power,loaded);
     ctx.globalCompositeOperation='lighter';
+    if(frame.dragon){
+      const {heat,span,mouth,spots}=frame.dragon;
+      const [x,y]=cam.project(mouth);
+      glow(x,y,span*(.073+.092*heat),'#ff590c',heat*.78);
+      glow(...cam.project(spots[0]),span*.04,'#ff9b0a',.38);
+      if(!reduce.matches){
+        // A brief exhale follows the open jaw, with no damage to the player.
+        const flame=clamp((heat-.41)*2.35);
+        if(flame>0){
+          let a=x,b=y;
+          for(let i=1;i<=14;i++){
+            const u=i/14,fade=1-u;
+            const px=x-span*u*.234*flame;
+            const py=y+span*u*flame*(.115-.09*u+.015*Math.sin(u*9-now*.021));
+            const width=span*flame*(.01+.026*fade+.009*Math.sin(u*10+now*.017));
+            glow(px,py,width*1.62,'#ff4b09',fade*.42);
+            line(a,b,px,py,'#ff570c',width,fade*.87);
+            line(a,b,px,py,'#ffdb69',width*.5,fade*.97);
+            a=px;b=py;
+          }
+        }
+        for(let i=0;i<10;i++){
+          const u=(now*.00172+i*.31)%1;
+          glow(x-span*heat*u*.214,y+span*u*(.027*Math.sin(4*i)-.026*u),
+            span*.012*(1-u),'#ff9618',heat*(1-u));
+        }
+      }
+    }
     if(hold){
       const start=cam.project(model.nock);
       const r=clamp(cam.f*.095,22,80)*(.45+power);
@@ -404,6 +456,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     shots=shots.filter(s=>{
       const t=(now-s.start)/s.duration;
       if(t<0)return true;
+      if(s.contact)s.to=add(BattleDragon.follow(frame.dragon,s.contact),s.offset);
       if(t>=1){impact(s,now);return false;}
       if(!reduce.matches)projectile(s,t);
       return true;
@@ -413,7 +466,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     sparks=sparks.filter(p=>{p.age+=dt*scale;particle(p);return p.age<p.life;});
     engine?.finish?.();
     reticle(now,point,ms);
-    if(shots.length||bursts.length||sparks.length||feedback||flash||hold||shake||following||age<540)wake();
+    if(shots.length||bursts.length||sparks.length||feedback||flash||hold||shake||reaction||(following && (!frame.dragon||aim))||age<540)wake();
     else if(visible && !reduce.matches && window.setTimeout){
       // Lower idle cadence. Input cancels this delay and requests the next frame.
       idleTimer=window.setTimeout(wake,engine.software?76:32);

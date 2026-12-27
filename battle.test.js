@@ -4,16 +4,16 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8');
-const {camera,pose,arenaAim,grade,target,path}=vm.runInNewContext(
-  ['art','battle-model','battle-fx'].map(source).join('\n')+
-  '\n({...BattlePhysics,...BattleModel,...QuestArt})',
+const {camera,pose,arenaAim,grade,target,path,dragon}=vm.runInNewContext(
+  ['art','battle-model','battle-dragon','battle-fx'].map(source).join('\n')+
+  '\n({...BattlePhysics,...BattleModel,...QuestArt,dragon:BattleDragon})',
   {document:{querySelectorAll:()=>[]}}
 );
 test('Dört rakipte hedefler büyütülmüş ve normal kadraja sığar, şarj penceresi sınırlıdır',()=>{
   for(const scene of ['ember','snow','spring','night']){
     for(const [w,h,expanded] of [[292,136,false],[1018,424,false],[320,650,true],[390,844,true],[844,390,true],[1440,800,true]]){
       const cam=camera(w,h),frame=arenaAim(scene,w,h);
-      assert.ok(-frame.left/frame.sw>=.4099);
+      if(scene!=='ember')assert.ok(-frame.left/frame.sw>=.4099);
       assert.ok(frame.left<=.01 && frame.top<=.01 && frame.sw+frame.left>=w-.01 && frame.sh+frame.top>=h-.01);
       const positions=new Set();
       for(let n=0;n<4;n++){
@@ -29,6 +29,29 @@ test('Dört rakipte hedefler büyütülmüş ve normal kadraja sığar, şarj pe
       }
       if(expanded)assert.ok(positions.size>=2,scene+' '+w);
       else assert.equal(grade(scene,frame,target(scene,frame,cam,0),w*.1,h*.23,680),'miss');
+    }
+  }
+});
+test('Ejderhanın hedefleri gövdeyi takip eder, darbe anında çene ve kanatlar hareket eder',()=>{
+  for(const [w,h] of [[292,136],[390,844],[1018,424],[760,760]]){
+    const cam=camera(w,h),rest=dragon.rig(cam,900);
+    const hit=dragon.rig(cam,900,{time:800,strength:1});
+    const part=(m,k)=>m.parts.find(([name])=>name===k);
+    const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+    assert.deepEqual(rest.feet,hit.feet);
+    assert.ok(distance(rest.spots[0],hit.spots[0])>.1);
+    for(const key of ['drakeWing','drakeJaw']){
+      assert.ok(distance(part(rest,key)[2].flat(),part(hit,key)[2].flat())>.05);
+      assert.ok(distance(part(rest,key)[2].flat(),part(dragon.rig(cam,2300),key)[2].flat())>.05);
+    }
+    assert.ok(hit.flash>0 && rest.flash===0);
+    assert.equal(dragon.trace(rest,w*.08,h*.86),null);
+    for(const spot of rest.spots){
+      const [x,y]=cam.project(spot),anchor=dragon.trace(rest,x,y);
+      assert.ok(anchor);
+      const pos=dragon.follow(rest,anchor);
+      assert.ok(distance(cam.project(pos),[x,y])<.001);
+      assert.ok(distance(pos,dragon.follow(hit,anchor))>.001);
     }
   }
 });
@@ -69,19 +92,19 @@ test('Nişan, gerili kiriş ve mermilerin 3B yolları aynı kamera izdüşümün
   }
 });
 test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır. Görev verisi değişmez',()=>{
-  let now=0, frame, impacts=[],sounds=[],model;
+  let now=0, frame, impacts=[],sounds=[],model,dragonFlash;
   const ctx=new Proxy({},{get:()=>()=>ctx});
-  const canvas={style:{},getContext:k=>k==='2d'?ctx:null,removeAttribute(){},addEventListener(){}};
+  const canvas={style:{setProperty(){}},getContext:k=>k==='2d'?ctx:null,removeAttribute(){},addEventListener(){}};
   const arena={clientWidth:390,clientHeight:844,dataset:{sky:'ember'},querySelector:()=>canvas};
   const state=Object.freeze({hits:Object.freeze({}),chests:Object.freeze({})});
-  const {weapons,fx,select}=vm.runInNewContext(['art','battle-model','battle-fx'].map(source).join('\n')+
+  const {weapons,fx,select}=vm.runInNewContext(['art','battle-model','battle-dragon','battle-fx'].map(source).join('\n')+
     source('adventure').match(/const arsenal=\[[\s\S]*?\n\];/)[0]+
     `\nlet weapon=arsenal[0];
-    BattleModel.renderer=()=>({start(){},weapon(p){record(p);},shot(){}});
+    BattleModel.renderer=()=>({start(){},dragon(d){flash(d.flash);},weapon(p){record(p);},shot(){}});
     ({weapons:arsenal,select:a=>weapon=a,fx:createBattleFx({arena,ammo:()=>weapon,hit,sound,reduce:{matches:false},chargeCue(){}})})`,
     {document:{querySelectorAll:()=>[]},arena,state,window:{devicePixelRatio:1},performance:{now:()=>now},
       requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame:()=>{frame=null;},
-      record:p=>model=p,hit:(grade)=>impacts.push(grade),sound:e=>sounds.push(e)});
+      flash:value=>dragonFlash=value,record:p=>model=p,hit:(grade)=>impacts.push(grade),sound:e=>sounds.push(e)});
   const run=t=>{for(let n=0;n<t;n+=20){now+=20;if(frame){const f=frame;frame=null;f(now);}}};
   for(const expanded of [false,true]){
     model=null;
@@ -89,8 +112,11 @@ test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır.
     const chest=()=>model.parts.find(([key])=>key==='knightChest')[1];
     const z=chest()[2];
     fx.shoot();run(60);
+    assert.equal(dragonFlash,0);
     assert.ok(chest()[2]<z-.04);
-    run(600);
+    run(340);
+    assert.ok(dragonFlash>0);
+    run(260);
     assert.ok(Math.abs(chest()[2]-z)<.03);
   }
   for(const w of weapons){

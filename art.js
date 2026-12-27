@@ -186,10 +186,10 @@ const QuestArt = (() => {
       drawKnight(ctx,knights,w*hero.x-size*.48,h*.07,size,hero.tier,{...(hero.equip||{}),sky:scene,heroCrop:true});
     });
   }
-  // The knight and opponent share one painting. Coordinates are in source pixels,
+  // The volcano is a clean environment. Other opponents use painted duels,
   // relative to each panel (excluding the seams between adjacent paintings).
   const duels={
-    ember: {file:'kul-daglari', y:0,   w:1942,h:809, target:[1302,309]},
+    ember: {file:'arenalar', y:0, w:1120,h:629},
     night: {file:'duellolar',   y:0,   w:1122,h:464, target:[791,94]},
     spring:{file:'duellolar',   y:470, w:1122,h:461, target:[745,113]},
     snow:  {file:'duellolar',   y:937, w:1122,h:465, target:[744,149]}
@@ -204,6 +204,13 @@ const QuestArt = (() => {
   // and hit zones share this crop while the player moves in the foreground.
   function arenaAim(scene,width,height) {
     const {w,h,target}=duels[scene];
+    if(scene==='ember'){
+      // Keep the lava behind the claws, including on tall phones.
+      const ground=BattleDragon.ground(width,height);
+      const scale=Math.max(width/w,height/h,(height-ground)/(h*.245));
+      const sw=w*scale,sh=h*scale;
+      return {sw,sh,left:(width-sw)*.5,top:Math.max(height-sh,Math.min(0,ground-sh*.79))};
+    }
     const scale=Math.max(width/(w*.46),height/h);
     const sw=w*scale,sh=h*scale;
     const left=Math.max(width-sw,Math.min(-sw*.41,width*.595-target[0]*scale));
