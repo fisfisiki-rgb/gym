@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="type.css?v=42">
   <link rel="stylesheet" href="quest.css?v=42">
   <link rel="stylesheet" href="study.css?v=42">
+  <link rel="stylesheet" href="journey.css?v=44">
 </head>
 <body>
   <header>
@@ -56,8 +57,19 @@
     </section>
 
   <section hidden id="shop" aria-labelledby="shopTitle">
-    <h1 id="shopTitle">Market</h1>
-    <p id="balance"></p>
+    <div class="panorama">
+      <canvas id="marketScene" aria-hidden="true"></canvas>
+      <h1 id="shopTitle">Market</h1><p id="balance"></p>
+    </div>
+    <div class="savings">
+      <div class="between"><label for="saveFor">Birikim hedefim</label><b id="savingsLeft"></b></div>
+      <select id="saveFor"></select>
+      <progress id="savingProgress" max="1" value="0" aria-label="Birikim ilerlemesi"></progress>
+    </div>
+    <div class="shopNav" aria-label="Market bölümleri">
+      <button data-jump="storeGear">Ekipman</button><button data-jump="shopCosmeticsSection">Koleksiyon</button>
+      <button data-jump="items">Ödüller</button><button data-jump="bagSection">Çantam</button>
+    </div>
     <h3>Ekipmanlar</h3>
     <div class="gearGrid" id="storeGear"></div>
     <h3>Güçlendirmeler</h3>
@@ -118,6 +130,7 @@
         </div>
         <span class="arenaHint" aria-hidden="true">Bossa dokun: 0 HP zevk atışı</span>
       </div>
+      <button type="button" id="battleTarget" class="pathAction" hidden></button>
       <div id="bossBubble" class="bossBubble" role="status" aria-live="polite"></div>
       <div class="fireRange" aria-label="Zevk için atış poligonu">
         <div class="fireHead">
@@ -248,6 +261,7 @@
             <p id="campResult"></p>
             <label for="campNextAction">Sonraki adım <small>· İsteğe bağlı</small></label>
             <input id="campNextAction" maxlength="160" placeholder="Yemekten sonra 5 soru çözeceğim.">
+            <label class="check" id="reviewChoice" hidden><input id="reviewLater" type="checkbox"> Yarın bu notu tekrar et</label>
             <button class="primary" id="campSave">Seansı kaydet</button>
             <button class="secondary" id="campBreak">Kaydet ve 3 dk mola ver</button>
             <button id="campDiscard">Kaydetmeden çık</button>
@@ -264,6 +278,17 @@
           <div id="campSteps"><button id="campBack" class="secondary">Geri</button><button id="campNext" class="secondary">Sonraki soru</button></div>
         </details>
       </div>
+      <div id="recallPanel" class="campPanel" hidden>
+        <div class="between"><h2>Hatırlama turu</h2><small id="recallDue"></small></div>
+        <b id="recallName"></b>
+        <p>Notu açmadan önce aklında kalanları kendi sözlerinle anlat.</p>
+        <button id="recallShow" class="secondary">Notla karşılaştır</button>
+        <div id="recallCheck" hidden>
+          <p id="recallNote"></p>
+          <div class="between"><button class="secondary" id="recallAgain">Yarın tekrarla</button><button class="primary" id="recallGood">Hatırladım</button></div>
+          <button id="stopRecall">Tekrarı sonlandır</button>
+        </div>
+      </div>
       <div id="studyFact">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5q6-2 10 1 4-3 10-1v14q-6-2-10 1-4-3-10-1Zm10 1v14"/></svg>
         <p><strong>Napolyon’un çalışma disiplini</strong> <span id="studyHabit"></span></p>
@@ -278,7 +303,8 @@
           <button id="campLater" aria-label="Sonraki 7 gün">›</button>
         </div>
         <div id="campEntries"></div>
-        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Notların yalnızca bu tarayıcıda saklanır. Sürenin dolması görevi tamamlamaz.</p>
+        <button class="secondary" id="notesExport">Notlarımı indir</button>
+        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Notların yalnızca bu tarayıcıda saklanır. Not yazdığın seansın sonunda ertesi gün tekrar etmeyi seçebilirsin. Sürenin dolması görevi tamamlamaz.</p>
       </details>
     </section>
     <dialog id="lengthDialog" aria-labelledby="lengthTitle">
@@ -317,11 +343,14 @@
             <small id="goalMeta"></small>
             <button type="button" id="goalEdit" title="Seri hedefini değiştir" aria-label="Seri hedefini değiştir" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
           </div>
-          <progress id="goalBar" max="100" value="0" aria-label="Günlük hedef ilerlemesi"></progress>
+          <progress id="goalBar" max="100" value="0" aria-label="Seri hedefine ilerleme"></progress>
         </div>
         <a href="#savas" id="miniBoss"><canvas width="64" height="50" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       </div>
-      <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
+      <div class="taskTools">
+        <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
+        <button type="button" id="quickPlan" aria-haspopup="dialog">Planla</button>
+      </div>
       <div id="tasks"></div>
       <p id="note"></p>
       <div class="dailyExtras">
@@ -382,9 +411,11 @@
           <progress id="napoleonBar" max="100" value="0" aria-label="Sonraki rütbe ilerlemesi"></progress>
         </div>
         <div id="napoleonMeta" class="napoleonMeta"></div>
+        <button type="button" id="skillPath" class="pathAction" hidden></button>
         <div id="napoleonAlert" class="napoleonAlert" role="status" hidden></div>
         <div id="napoleonRedlines" class="napoleonRedlines"></div>
-        <p class="napoleonRules">Disiplinli gün +10..+16 · Tam gün +5 · Kaçırılan gün −35..−95 · Kreatin/diş kaçarsa −1 rütbe · Ders: 1 saat +22 (ceza yok) · 20 dk +8 / −12 (çift sayılmaz)</p>
+        <details class="rankHelp"><summary>Puanlar nasıl hesaplanır?</summary><p class="napoleonRules">Disiplinli gün +10..+16 · Tam gün +5 · Kaçırılan gün −35..−95 · Kreatin/diş kaçarsa −1 rütbe · Ders: 1 saat +22 (ceza yok) · 20 dk +8 / −12 (çift sayılmaz)</p>
+        </details>
         <details id="rankDrawer" class="rankDrawer">
           <summary id="rankSummary">Rütbe merdiveni (1 / 13 · Teğmen → İmparator)</summary>
           <div id="rankLadder" class="rankLadder"></div>
@@ -414,7 +445,18 @@
       <div id="abilities"></div>
     </section>
     <section id="historyPage" aria-labelledby="historyTitle" hidden>
-      <h1 id="historyTitle">Geçmiş ve istatistikler</h1>
+      <div class="panorama">
+        <canvas id="historyScene" aria-hidden="true"></canvas>
+        <h1 id="historyTitle">Geçmiş</h1><p id="weekSummary"></p>
+      </div>
+      <div class="recentWeek">
+        <div class="between"><h2>Son 7 gün</h2><div class="weekModes">
+          <button type="button" class="plotMode" data-mode="tasks" aria-pressed="true">Görev</button><button type="button" class="plotMode" data-mode="focus" aria-pressed="false">Odak</button>
+        </div></div>
+        <div id="weekPlot"></div>
+        <button type="button" id="weekReadout"></button>
+        <small id="weekHint" hidden>Odak süresi, kaydedilen en az 5 dakikalık seansların tam dakikalarını gösterir.</small>
+      </div>
       <div id="periodStats"></div>
       <div class="statStrip">
         <div class="statCard">
@@ -434,7 +476,7 @@
         </div>
       </div>
       <div class="box historyBox" id="compare">
-        <h2>Uygulama gerçekten işe yarıyor mu?</h2>
+        <h2>Alışkanlıkların ve görevlerin</h2>
         <p id="compareSum"></p>
         <div id="compareRows"></div>
         <p>Yüzdeler, o günlerde planladığın görevlerin ne kadarını bitirdiğini gösterir. Fark tek başına sebep kanıtlamaz: iyi günlerde uygulamayı zaten daha çok açıyor olabilirsin. Ekran süresi yalnızca bu cihazda ölçülür.</p>
@@ -458,15 +500,20 @@
         </div>
         <div id="dayDetail"></div>
       </div>
-      <div class="box historyBox">
-        <h2>Görev başarı oranları (30 gün)</h2>
+      <details class="box historyBox"><summary>Görev başarı oranları · Son 30 gün</summary>
         <div id="taskStats"></div>
-      </div><div class="box historyBox"><h2>Yetenek dağılımı</h2><canvas id="radar" width="720" height="510" role="img" aria-label="Yetenek XP dağılımı"></canvas>
+      </details><div class="box historyBox"><h2>Yetenek dağılımı</h2><canvas id="radar" width="720" height="510" role="img" aria-label="Yetenek XP dağılımı"></canvas>
       </div>
     </section>
     <section id="cloudPage" hidden aria-labelledby="cloudTitle">
-      <h1 id="cloudTitle">Bulut kaydı</h1>
-      <p id="cloudMessage" role="status"></p>
+      <div class="panorama">
+        <canvas id="cloudScene" aria-hidden="true"></canvas>
+        <h1 id="cloudTitle">Bulut kaydı</h1>
+        <p id="cloudMessage" role="status"></p>
+      </div>
+      <div class="saveOverview"><div><b>Bu cihazdaki kayıt</b><p id="saveSummary"></p></div>
+        <button id="saveShortcut" class="secondary">Yedek al</button>
+      </div>
       <div id="offlineProfile" class="cloudGrid">
         <div class="box">
           <h2>Bu cihazı yedekle</h2>
@@ -503,7 +550,7 @@
       </div>
       <div class="box localBackup">
         <h2>Yerel yedek (JSON)</h2>
-        <p>Bulut kullanmadan ilerlemeni, Napolyon oyunu dahil, dosya olarak sakla veya eski bir JSON yedeğini bu cihaza geri yükle. Kurtarma kodu dosyaya dahil edilmez.</p>
+        <p>Bulut kullanmadan ilerlemeni, Napolyon oyunu dahil, dosya olarak sakla veya eski bir JSON yedeğini bu cihaza geri yükle. Kurtarma kodu ve özel odak notları bu dosyaya girmez. Notlarını Odak odasından ayrıca indirebilirsin.</p>
         <div class="codeButtons">
           <button type="button" class="secondary" id="exportJson">Yedeği indir</button>
           <button type="button" class="secondary" id="importJson">Dosyadan yükle</button>
@@ -576,6 +623,7 @@
     <details id="calendarOption">
     <summary>Alternatif olarak takvime aktar</summary>
     <p>Sayfa kapalıyken de uyarı almak için seçtiğin saatli görevleri tekrarlayan etkinlik olarak takvimine ekle.</p>
+    <button type="button" id="calendarSelect">Tümünü seç</button>
     <div id="alertList"></div>
     <button class="primary" id="calendar">Takvim dosyasını indir</button>
     <p id="exportStatus" role="status"></p>
@@ -676,6 +724,7 @@
   <dialog id="taleDialog" aria-labelledby="taleTitle">
     <div class="modalHead"><h2 id="taleTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
     <canvas id="taleArt" width="384" height="96" aria-hidden="true"></canvas>
+    <div class="chapterNav"><label for="chapterIndex" id="chapterCount"></label><select id="chapterIndex" aria-label="Okuduğun bölüme dön"></select></div>
     <div id="taleBody"></div>
     <p id="taleHint"></p>
     <button type="button" class="primary wide" id="taleFocus">Seans başlat</button>
@@ -700,6 +749,7 @@
   <dialog id="library" aria-labelledby="libraryTitle">
     <form id="libraryForm">
       <div class="modalHead"><h2 id="libraryTitle">Hazır görevler</h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+      <input id="librarySearch" type="search" aria-label="Hazır görevlerde ara" placeholder="Görev veya anahtar kelime ara" autocomplete="off">
       <div id="libraryPacks" class="packs" aria-label="Paketler"></div>
       <div id="libraryShelves" class="filters" aria-label="Yetenekler"></div>
       <div id="libraryList"></div>
@@ -778,17 +828,18 @@
   </script>
   <script src="art.js?v=42"></script>
   <script src="character.js?v=42"></script>
-  <script src="napoleon.js?v=42"></script>
-  <script src="library.js?v=43"></script>
-  <script src="adventure.js?v=42"></script>
-  <script src="insights.js?v=42"></script>
+  <script src="napoleon.js?v=44"></script>
+  <script src="library.js?v=44"></script>
+  <script src="adventure.js?v=44"></script>
+  <script src="insights.js?v=44"></script>
   <script src="tale.js?v=42"></script>
-  <script src="ritual.js?v=42"></script>
-  <script src="quest.js?v=43"></script>
+  <script src="ritual.js?v=44"></script>
+  <script src="quest.js?v=44"></script>
   <script src="study.js?v=42"></script>
-  <script src="camp.js?v=42"></script>
+  <script src="camp.js?v=44"></script>
   <script src="napoleon-save.js?v=42"></script>
-  <script src="cloud.js?v=43"></script>
-  <script src="alerts.js?v=43"></script>
+  <script src="cloud.js?v=44"></script>
+  <script src="alerts.js?v=44"></script>
+  <script src="journey.js?v=44"></script>
 </body>
 </html>

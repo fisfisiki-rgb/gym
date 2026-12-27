@@ -397,6 +397,7 @@ function libraryPreview() {
       'Seri için en az ' + streakTarget(total,key) + ' tanesi gerekecek.') +
     (added < items.length ? ' Antrenman cumartesi başlar.' : '');
 }
+const searchKey = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
 function renderLibrary() {
   const options = [['all','Tümü'],...Object.entries(skills).map(([key,[name]])=>[key,name])];
   $('libraryShelves').replaceChildren(...options.map(([key,name])=>{
@@ -431,7 +432,10 @@ function renderLibrary() {
     };
     return button;
   }));
-  const items = library.filter(i=>shelf==='all' || i.skill===shelf);
+  const words=searchKey($('librarySearch').value.trim()).split(/\s+/);
+  const items=library.filter(i=>(shelf==='all'||i.skill===shelf) &&
+    words.every(word=>searchKey([i.name,i.note,skills[i.skill][0],...(i.steps||[])].join(' ')).includes(word)));
+  $('libraryPacks').hidden=!!words[0];
   // After a pack is tapped, show its tasks first.
   if (shelf==='all') items.sort((a,b)=>picked.has(b.id)-picked.has(a.id));
   $('libraryList').replaceChildren(...items.map(item=>{
@@ -473,9 +477,11 @@ function renderLibrary() {
     label.append(box,icon,text,gain);
     return label;
   }));
+  if (!items.length) $('libraryList').append(node('p','emptySearch','Bu bölümde eşleşme yok. Tümünde aramayı veya daha kısa bir kelimeyi dene.'));
   libraryPreview();
 }
 function openLibrary() {
+  $('librarySearch').value='';
   picked.clear();
   shelf = 'all';
   $('libraryForm').elements.start.value = 'today';
@@ -510,6 +516,13 @@ document.getElementById('libraryForm').onsubmit = event => {
 for (const radio of document.querySelectorAll('#libraryForm input[name=start]')) radio.onchange = libraryPreview;
 document.getElementById('packCount').textContent = packs.length;
 for (const count of document.querySelectorAll('.libraryCount')) count.textContent = library.length;
+document.getElementById('librarySearch').onkeydown = event => {
+  if (event.key==='Enter') event.preventDefault();
+};
+document.getElementById('librarySearch').oninput = () => {
+  renderLibrary();
+  $('libraryList').scrollTop=0;
+};
 document.getElementById('browse').onclick = openLibrary;
 document.getElementById('allTemplates').onclick = () => {
   $('editor').close();

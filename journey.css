@@ -1,0 +1,159 @@
+/* Shared painted headings, progress controls and task shortcuts. */
+.panorama {position:relative;isolation:isolate;overflow:hidden;border-radius:22px;border:1px solid var(--line);padding:30px 28px;min-height:146px;display:grid;align-content:center;gap:6px;background:var(--butter);box-shadow:var(--soft-shadow)}
+.panorama canvas,.panorama::before {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:86% 48%;z-index:-2}
+.panorama::before {content:"";background:linear-gradient(96deg,#fffdf8 0%,#fffaf0f5 22%,#fffaf0cf 39%,transparent 76%);z-index:-1}
+.panorama h1,.panorama p,#cloudPage .panorama p,#shop .panorama p {margin:0;max-width:49%}
+.panorama p,#cloudPage .panorama p,#shop .panorama p {font:650 14px/1.45 var(--sans);color:#56421f;overflow-wrap:anywhere;text-wrap:balance}
+.between,.singleHead,.saveOverview {display:flex;gap:10px;align-items:center;justify-content:space-between}
+.savings,.recentWeek,.saveOverview,#recallPanel {background:#fff;border:1px solid var(--line);box-shadow:var(--soft-shadow);padding:20px;border-radius:19px;margin:14px 0}
+.savings,.recentWeek,#recallPanel {display:grid;gap:12px}
+.savings label,.singleHead,.saveOverview {font:700 15px var(--sans);margin:0}
+#savingsLeft,#recallDue {font-size:13px;color:var(--accent)}
+#saveFor,#librarySearch {box-sizing:border-box;display:block;width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid #dcd1ba;background:#fffdf7;font:500 16px var(--sans);color:var(--ink);text-overflow:ellipsis}
+#savingProgress {height:8px}
+#librarySearch {margin:0 0 12px;flex:none}
+.emptySearch {color:var(--dim);padding:12px;font-size:14px}
+#libraryPacks {flex-shrink:0}
+.shopNav,.weekModes {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.shopNav button,.weekModes button,#quickPlan,.singleHead button,#calendarSelect {border-radius:10px;color:var(--accent);font:700 13px var(--sans);min-height:36px;padding:6px 12px}
+.shopNav button,#quickPlan {border:1px solid #e5d9bf;background:#fff}
+.shopNav button:hover,#quickPlan:hover,.singleHead button:hover,#calendarSelect:hover {background:var(--butter)}
+#shop button:disabled {opacity:1;color:#79674b;background:#f9f6f0;border-color:#ede6da}
+#shop .cosmeticItem button {font:700 14px var(--sans);border:1px solid var(--line);padding:8px 12px;border-radius:11px}
+#shop .cosmeticItem {min-height:68px}
+#shopCosmetics .armor {width:62px}
+#shopCosmetics .scene {width:84px;border-radius:9px}
+#shop .gearItem {min-height:85px}
+#shop .gearItem canvas {width:42px}
+#shop .gearItem.worn {background:#fff9e6}
+.saveOverview p {margin:5px 0 0;font:500 14px/1.45 var(--sans);color:var(--dim)}
+.saveOverview button {flex:none}
+.saveOverview+div .box,.cloudGrid .box {padding:22px}
+#calendarSelect {background:var(--butter)}
+#alertList {margin-top:4px}
+#alertList time {font-size:13px;font-weight:600;text-align:right}
+.taskTools {display:flex;align-items:center;gap:10px;min-width:0}
+#daily .taskTools #filters {min-width:0;flex:1}
+#quickPlan {white-space:nowrap;gap:5px}
+#quickPlan::before {content:"";width:13px;height:14px;display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2384590b' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 16V2c5-3 7 3 13 0v9c-6 3-8-3-13 0'/%3E%3C/svg%3E")}
+.singleTask {border:1px solid #e8d7a6;box-shadow:var(--soft-shadow);border-radius:18px;padding:0 12px 12px;background:linear-gradient(110deg,#fff4cf,#fffaf2)}
+.singleHead {padding:6px 3px;flex-wrap:wrap}
+.singleHead button {padding-inline:4px}
+#daily .singleTask .taskGroupCard {border-color:#ede3ce;box-shadow:none}
+#daily .singleTask .taskGroupCard>.row {min-height:84px}
+#daily .singleTask .taskGroupCard>.row.nextUp {background:#fff;box-shadow:none}
+.pathAction {width:100%;min-height:74px;padding:12px 16px;border:1px solid #e6d4a3;background:linear-gradient(108deg,#fff7d9,#fffefa);border-radius:16px;display:flex;gap:14px;text-align:left;justify-content:flex-start;box-shadow:var(--soft-shadow)}
+.pathAction:hover {border-color:#cdaa58}
+.pathAction canvas {width:34px}
+.pathAction span {display:grid;gap:3px;overflow-wrap:anywhere}
+.pathAction small {font:650 13px var(--sans);color:#815908}
+.pathAction b {font:700 16px/1.3 var(--sans)}
+.pathAction i {margin-left:auto;font:600 22px var(--sans);color:var(--accent)}
+#battleTarget {margin:12px 0}
+#battleTarget:not([hidden])+#bossBubble::before,#battleTarget:not([hidden])+#bossBubble::after {display:none}
+#skillPath {background:#fffefa}
+#character .napoleonCard {background:linear-gradient(145deg,#fff8dd,#fff 58%);border-radius:22px}
+#character .napoleonLook {display:none}
+#character .napoleonMotto {font:italic 550 18px/1.35 var(--serif);color:#5f471a}
+#character .napoleonMeta {grid-template-columns:repeat(3,minmax(0,1fr))}
+#character .napChip {display:grid;align-content:center;gap:4px;background:#fffefb}
+#character .napChip.up strong {color:#266745}
+#character .napChip.down strong {color:#963134}
+#character .redlineItem.warn {background:#fffaf1;border-color:#ecdbb9}
+#character .redlineItem.warn small,#character .redlineItem.warn .redlineStatus {color:#88440d}
+.rankHelp {font-size:14px;color:var(--accent)}
+.rankHelp summary,.historyBox summary {padding-block:6px;font-weight:700;cursor:pointer}
+.recentWeek h2,#recallPanel h2 {font:650 22px/1.2 var(--serif);margin:0;letter-spacing:-.03em}
+.weekModes {background:#f5f2e9;border-radius:12px;padding:3px;gap:0}
+.weekModes button {color:var(--dim);min-height:34px}
+.weekModes [aria-pressed=true] {background:white;box-shadow:0 1px 5px #3c290f15;color:var(--gold)}
+#weekPlot {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#weekPlot button {display:grid;justify-items:center;padding:9px 0;border-radius:12px;gap:7px;color:var(--dim);font-size:14px;border:1px solid transparent}
+#weekPlot small,#weekPlot b {font-size:13px}
+#weekPlot span {height:92px;display:flex;align-items:flex-end;background:#f2eee4;width:clamp(15px,4.5vw,42px);border-radius:8px;overflow:hidden}
+#weekPlot i {background:linear-gradient(#ffcf4e,#e3a72f);width:100%;border-radius:8px}
+#weekPlot button:is(:hover,[aria-pressed=true]) {background:#fff9e6;border-color:#f0db99;color:#6d4807}
+#weekPlot [aria-pressed=true] span {background:#f1e4c3}
+#weekReadout {display:flex;min-height:40px;width:100%;border-top:1px solid #eee9df;padding-top:10px;color:var(--accent);font-size:14px}
+#recallPanel {background:linear-gradient(145deg,#fff7d9,#fff 75%)}
+#recallPanel p {margin:0;color:var(--dim);font-size:15px}
+#recallName {margin-top:6px;overflow-wrap:anywhere}
+#recallPanel #recallNote {white-space:pre-line;overflow-wrap:anywhere;background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;color:var(--ink)}
+#recallShow,#notesExport {justify-self:start}
+#stopRecall {font-size:13px;min-height:40px;color:var(--dim)}
+#camp #reviewChoice {display:flex;align-items:center;gap:8px;cursor:pointer}
+#camp #reviewChoice input {width:20px;height:20px}
+.includedStudy {color:var(--success);font-size:13px}
+#camp #notesExport {margin-block:10px;min-height:40px}
+#historyPage .historyBox summary {font:650 19px var(--serif)}
+#taskStats {margin-top:14px}
+#historyPage .statCard strong {line-height:1.2}
+@media (min-width:820px) {
+ #shopCosmetics,#taskStats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px}
+ #character .napoleonHero {gap:24px}
+ #character .napoleonPortraitBtn {width:150px}
+ .savings {grid-template-columns:1fr 1fr;align-items:center;column-gap:26px}
+ .savings select {grid-column:2;grid-row:1/3}
+ .savings progress {grid-column:1}
+ #shopCosmetics .item {margin:0}
+}
+@media (max-width:680px) {
+ .panorama {padding:19px 16px;border-radius:18px;min-height:126px}
+ .panorama::before {background:linear-gradient(94deg,#fffdf7 1%,#fffcf2f5 33%,#fffaf1c7 56%,transparent 92%)}
+ .panorama h1,.panorama p,#cloudPage .panorama p,#shop .panorama p {max-width:62%}
+ .panorama h1 {font-size:25px}
+ .panorama p,#cloudPage .panorama p,#shop .panorama p {font-size:13px}
+ .recentWeek,.saveOverview,.savings,#recallPanel {padding:15px;margin:10px 0;border-radius:16px}
+ #weekPlot small,#weekPlot b {font-size:11px;white-space:nowrap}
+ #weekPlot {gap:0}
+ #weekPlot span {height:71px}
+ #weekReadout,.saveOverview p {font-size:13px}
+ .shopNav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .shopNav button {font-size:12px;padding:5px 2px}
+ #quickPlan {font-size:12px;padding:6px 9px}
+ .taskTools {gap:5px}
+ #character .napoleonMotto {font-size:16px}
+ #character .napChip {padding:9px 7px}
+ #character .napChip strong {font-size:13px}
+ #character .napChip small {font-size:10px}
+ .pathAction {gap:10px;padding:10px 12px;min-height:64px}
+ .pathAction canvas {width:30px}
+ .pathAction b {font-size:15px}
+ .pathAction small,.singleHead {font-size:12px}
+ #shop .gearItem {min-height:72px}
+ #shop .gearItem canvas {width:34px}
+ #shopCosmetics .scene {width:58px}
+ #shopCosmetics .armor {width:46px}
+ #shop .cosmeticItem button {font-size:12px;padding:7px;white-space:nowrap}
+ #recallCheck .between {flex-wrap:wrap}
+ #recallCheck button {font-size:13px;padding-inline:10px}
+}
+@media(max-width:365px){
+ .recentWeek,.savings {padding:11px}
+ #weekPlot b,#weekPlot small {font-size:10px}
+ .shopNav button {font-size:11px}
+ #quickPlan::before {display:none}
+ #character .napoleonMeta {gap:4px}
+}
+
+.mobileFilters {display:none}
+#weekHint {color:var(--dim)}
+#daily .dailyDash {margin-bottom:0}
+@media(max-width:1080px) {
+ #daily .taskTools #filters {mask-image:none;padding-right:0}
+ #filters button:nth-child(n+3),#filters .filterSep {display:none}
+ #filters .mobileFilters {display:block;flex:1;min-width:0;max-width:145px;min-height:36px;color:var(--accent);border-radius:12px;border:1px solid var(--line);padding:4px 6px;background:white;font:650 13px var(--sans);text-overflow:ellipsis}
+ #daily #filters button {height:36px;min-height:36px;padding-inline:10px}
+ #daily .taskTools #filters {align-items:center}
+ #quickPlan {margin-left:auto}
+ #filters .mobileFilters:has(option:checked:not(:disabled)) {background:var(--butter);border-color:#d0a24a}
+}
+@media(max-width:378px) {
+ #daily #filters button,#quickPlan {font-size:12px;padding-inline:8px}
+ #quickPlan::before {display:none}
+ #filters .mobileFilters {padding-inline:3px;font-size:12px}
+}
+.chapterNav {display:flex;align-items:center;gap:10px;margin-bottom:15px;justify-content:space-between;flex-wrap:wrap}
+.chapterNav label {color:var(--accent);font:650 13px var(--sans);margin:0}
+.chapterNav select {max-width:100%;min-width:0;font:600 14px var(--sans);border-radius:10px;background:#fff9e9;padding:8px 10px;border:1px solid var(--line);color:var(--gold)}
+#taleBody p {font:500 18px/1.59 var(--serif)}

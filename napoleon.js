@@ -100,16 +100,18 @@ function napoleonStatus() {
   const redlines = {
     creatine: {
       exists: creatineTasks.length > 0,
+      scheduled: creatineTasks.some(t=>taskDueOn(t,day)),
       doneToday: creatineTasks.some(t => Boolean(state.days?.[day]?.[t.id]))
     },
     teeth: {
       exists: teethTasks.length > 0,
+      scheduled: teethTasks.some(t=>taskDueOn(t,day)),
       doneToday: teethTasks.some(t => Boolean(state.days?.[day]?.[t.id]))
     }
   };
   const study = {
-    exists60: study60Tasks.length > 0,
-    exists20: study20Tasks.length > 0,
+    exists60: study60Tasks.some(t=>taskDueOn(t,day)),
+    exists20: study20Tasks.some(t=>taskDueOn(t,day)),
     done60Today: study60Tasks.some(t => Boolean(state.days?.[day]?.[t.id])),
     done20Today: study20Tasks.some(t => Boolean(state.days?.[day]?.[t.id]))
   };
@@ -350,7 +352,7 @@ function renderNapoleon() {
       deltaText = 'Korundu';
     }
     metaEl.replaceChildren(
-      makeChip('Disiplin puanı', String(st.score)),
+      makeChip('Bugünkü katkı', '+' + st.todayGain),
       makeChip('En yüksek rütbe', st.bestRank.name),
       makeChip('Son etki', deltaText, deltaCls)
     );
@@ -378,6 +380,7 @@ function renderNapoleon() {
     ];
     const items = defs.map(d => {
       const info = st.redlines[d.key];
+      if (info.exists && !info.scheduled) return null;
       const item = document.createElement('div');
       item.className = 'redlineItem ' + (info.exists ? (info.doneToday ? 'ok' : 'warn') : 'missing');
       const head = document.createElement('div');
@@ -440,7 +443,7 @@ function renderNapoleon() {
           'Bugün yapılmadı · −' + STUDY20_PENALTY + ' puan riski'
       ));
     }
-    redlinesEl.replaceChildren(...items);
+    redlinesEl.replaceChildren(...items.filter(Boolean));
   }
 
   const summaryEl = document.getElementById('rankSummary');

@@ -994,3 +994,34 @@ dialog::backdrop { background: #34261161; backdrop-filter:blur(4px); }
   .euCity span,.euStats small,.euKey {font-size:10px}
   #europeScreen h1 {font-size:21px}
 }
+
+/* Short practice rounds share the campaign's counters and map art. */
+#openTactics {display:flex;align-items:center;gap:12px;text-align:left;padding:14px 18px;border:1px solid #d9ae4b;border-radius:16px;background:linear-gradient(106deg,#fff0b7,#fffbec);color:var(--gold)}
+#openTactics:hover {border-color:var(--gold)}
+#tacticsCount {margin:0 auto 0 14px;color:var(--gold);font-weight:700}
+#tacticsBody {display:grid;gap:12px}
+#tacticsBody h3,#tacticsBody p {margin:0}
+#tacticsBody h3 {font:650 18px var(--serif);color:var(--gold)}
+.puzzleMap {display:flex;align-items:center;justify-content:space-evenly;gap:3px;position:relative;isolation:isolate;overflow:hidden;border-radius:16px;padding:16px 4px;background:#f6eccc}
+.puzzleMap .atlas {object-fit:cover}
+.puzzleMap div {display:flex;flex-direction:column;gap:6px;align-items:center}
+.puzzleMap div>b,.puzzleMap div>span:not(.counter) {font:700 13px var(--sans);color:#352512;background:#fff9e7;padding:3px 6px;border-radius:7px}
+.puzzleMap div>span:not(.counter) {font-size:12px}
+.puzzleMap .counter {width:clamp(68px,21vw,100px)}
+.puzzleHelp,.puzzleResult p {font-size:14px;color:var(--dim)}
+.puzzleChoices,.puzzleResult {display:grid;gap:7px}
+.puzzleChoices button {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;text-align:left;background:#fffcf3;border:1px solid var(--line);font-size:15px;font-weight:700;min-height:46px;padding:10px 14px;border-radius:12px}
+.puzzleChoices button:hover:not(:disabled) {border-color:var(--gold)}
+.puzzleChoices button:disabled {opacity:1;color:var(--dim)}
+.puzzleChoices button.right {background:#eaf6ed;color:#205838;border-color:#85ba98}
+.puzzleChoices button.wrong {background:#fff1ec;color:#963721;border-color:#e9bba8}
+.puzzleResult:empty {display:none}
+.puzzleResult strong {color:var(--gold)}
+@media(max-width:640px) {
+  .introArt {width:100%;aspect-ratio:2.05;border:0}
+  .introArt img {object-position:50% 22%}
+  .introArt span {left:auto;bottom:10px;padding-inline:12px}
+  #tactics {padding:14px}
+  .puzzleMap div>b,.puzzleMap div>span:not(.counter) {font-size:11px;padding:4px}
+  .puzzleChoices button {font-size:13px;padding:8px 10px}
+}

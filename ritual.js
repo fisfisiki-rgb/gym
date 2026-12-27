@@ -59,6 +59,13 @@ function markPick(row, task, earned) {
 }
 
 /* Focus Camp owns the timer. A saved session is credited here, inside the game save. */
+function focusReward(list,minutes) {
+  // Use the day's running total. Previous awards stay fixed after edits or imports.
+  const eligible=Math.min(FOCUS_CAP,minutes+list.reduce((n,f)=>n+f.m,0));
+  const due=(field,target,max)=>Math.max(0,Math.min(max,target-list.reduce((n,f)=>n+f[field],0)));
+  return {g:due('g',Math.floor(eligible/5),Math.ceil(minutes/5)),
+    x:due('x',Math.round(eligible*.4),Math.ceil(minutes*.4))};
+}
 function creditFocus({id,date,task:taskId},seconds) {
   const minutes = Math.floor(seconds/60), list = state.focus[date] ??= [];
   if (minutes<FOCUS_MIN || list.some(f=>f.id===id)) {
@@ -67,8 +74,7 @@ function creditFocus({id,date,task:taskId},seconds) {
   }
   const before = totals().level, known = openChapters();
   const task = state.tasks.find(t=>t.id===taskId);
-  const paid = Math.min(minutes,Math.max(0,FOCUS_CAP-focusMinutes(date)));
-  const entry = {id, m:minutes, s:task?.skill || 'focus', g:Math.round(paid/5), x:Math.round(paid*.4)};
+  const entry = {id, m:minutes, s:task?.skill || 'focus', ...focusReward(list,minutes)};
   if (task) entry.t = task.id;
   list.push(entry);
   const level = totals().level, items = unlock(level);
@@ -83,10 +89,11 @@ function dropFocus(id) {
   for (const [date,list] of Object.entries(state.focus)) {
     const rest = list.filter(f=>f.id!==id);
     if (rest.length===list.length) continue;
-    if (totals().gold<list.find(f=>f.id===id).g) return toast('Kayıt silindi. Altını harcadığın için ödülü kaldı.');
+    if (totals().gold<list.find(f=>f.id===id).g) return false;
     if (rest.length) state.focus[date] = rest; else delete state.focus[date];
     save();
   }
+  return true;
 }
 
 /* Morning: pick up to three tasks and tie each to a moment. */
@@ -98,7 +105,7 @@ function openPlan() {
   const missed = plannedIds(shifted(day,-1)).length && !state.kept[shifted(day,-1)] && state.plans[shifted(day,-1)];
   $('planNote').textContent = [
     last.coping ? 'Dünkü engelin: '+blocked[0]+'. Bugün için yanıtın: “'+last.coping+'”' : '',
-    missed ? 'Dün hedef tutmadı. Tek gün kaçırmak alışkanlığı pek etkilemiyor, üst üste kaçırmak etkiliyor. Bugün en kolayını öne al.' : ''
+    missed ? 'Dün hedef tutmadı. Bugün kolay bir görev seçip ne zaman başlayacağını yazabilirsin.' : ''
   ].filter(Boolean).join(' ');
   $('planNote').hidden = !$('planNote').textContent;
   renderPlan();
@@ -106,7 +113,7 @@ function openPlan() {
   $('planDialog').scrollTop = 0;
 }
 function renderPlan() {
-  const open = picksFirst(todayTasks()).filter(t=>!state.days[day]?.[t.id] || draft.some(p=>p.id===t.id));
+  const open = picksFirst(todayTasks()).filter(t=>!isTaskSatisfied(t) || draft.some(p=>p.id===t.id));
   $('planCount').textContent = open.length ? draft.length+' / '+PICKS+' seçildi' : 'Bugün açık görevin kalmadı.';
   $('planSave').disabled = open.length>0 && !draft.length;
   $('planList').replaceChildren(...open.map(task=>{
@@ -161,7 +168,7 @@ function openClose() {
   if (day!==dayKey()) refreshDay();
   if (!canClose()) return toast('Günü '+CLOSE_HOUR+'.00’den sonra kapatabilirsin.');
   const r = ritualOf(), goal = dayGoal(), tasks = todayTasks(), focus = focusMinutes(day);
-  $('closeSum').textContent = tasks.filter(t=>state.days[day]?.[t.id]).length+' / '+tasks.length+' görev · '+focus+' dk odak · '+
+  $('closeSum').textContent = tasks.filter(isTaskSatisfied).length+' / '+tasks.length+' görev · '+focus+' dk odak · '+
     (goal.met ? 'Seri hedefi tuttu' : goal.free || goal.skippedAll ? 'Boş gün' : 'Seri için '+goal.left+' görev kaldı');
   const form = $('closeForm').elements;
   form.mood.value = r.mood ? String(r.mood) : '';
@@ -203,7 +210,7 @@ function renderRitual() {
   const steps = ritualSteps(), r = ritualOf(), done = steps.filter(Boolean).length, picks = todayPicks();
   // The camp writes the status of the middle step, since only it knows the timer.
   const status = [
-    r.planned ? picks.filter(p=>state.days[day]?.[p.id]).length+' / '+picks.length+' öncelik' : 'İlk 3 işini seç',
+    r.planned ? picks.filter(p=>satisfiedOn(day,p.id)).length+' / '+picks.length+' öncelik' : 'İlk 3 işini seç',
     r.closed ? moods[r.mood-1]+' bir gün' : canClose() ? '2 dakika' : CLOSE_HOUR+'.00’den sonra'
   ];
   const ready = [true,steps[0],steps[1]&&canClose()];
@@ -227,7 +234,7 @@ function renderRitual() {
   if (ritualEl && chestReady) ritualEl.open = true;
   for (const row of document.querySelectorAll('.tale')) {
     row.querySelector('i').hidden = !unread;
-    row.querySelector('small').textContent = unread ? open+'. bölüm okunmadı: '+chapters[open-1][2] :
+    row.querySelector('small').textContent = unread ? ((state.read||0)+1)+'. bölüm · '+chapters[state.read||0][2] :
       next ? (open+1)+'. bölüme '+(next[0]-total)+' dk odak kaldı' : 'Hikâye tamamlandı';
     const bar = row.querySelector('progress');
     bar.max = next ? next[0]-chapters[open-1][0] : 1;
@@ -247,6 +254,12 @@ function renderTale() {
   const [,sky,title,text] = chapters[page], next = chapters[page+1], total = totalFocus();
   if ((state.read||0)<=page) {state.read = page+1;save();}
   $('taleTitle').textContent = (page+1)+'. '+title;
+  const read=Math.min(openChapters(),state.read);
+  $('chapterCount').textContent=read+' / '+chapters.length+' bölüm okundu';
+  $('chapterIndex').hidden=read<2;
+  $('chapterIndex').replaceChildren(...chapters.slice(0,read).map((entry,i)=>new Option((i+1)+'. '+entry[2],i)));
+  $('chapterIndex').value=String(page);
+  $('chapterIndex').onchange=()=>{page=Number($('chapterIndex').value);renderTale();};
   QuestArt.landscape($('taleArt'),sky,{tier:tierOf(wearing('armor',totals().level)),equip:heroEquip(false),x:.1+page*.04});
   $('taleBody').replaceChildren(...text.split('\n').map(line=>node('p','',line)));
   $('talePrev').disabled = !page;
@@ -282,7 +295,7 @@ function comparisons() {
   const usage = readUsage();
   const first = [...Object.keys(usage),...Object.keys(state.focus),...Object.keys(state.rituals)].sort()[0];
   const days = first ? Object.keys(state.plans).filter(k=>k>=first && k<day && state.plans[k].length) : [];
-  const rate = k => state.plans[k].filter(id=>state.days[k]?.[id]).length/state.plans[k].length;
+  const rate = k => state.plans[k].filter(id=>satisfiedOn(k,id)).length/state.plans[k].length;
   const split = (title,on,off,test,pool) => {
     const groups = [pool.filter(test),pool.filter(k=>!test(k))];
     return {title, rows:groups.map((g,i)=>({label:i?off:on, n:g.length, pct:g.length ? Math.round(g.reduce((s,k)=>s+rate(k),0)/g.length*100) : 0}))};

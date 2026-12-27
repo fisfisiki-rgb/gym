@@ -422,5 +422,5 @@ const Table = (() => {
     if (over) board.classList.add('settled');
     if (animate) board.classList.add('clash');
   }
-  return { render:show, lobby, cartography, node, button };
+  return { render:show, lobby, cartography, counter, node, button };
 })();

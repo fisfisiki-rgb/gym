@@ -35,10 +35,14 @@
       const start = new Date(now);
       start.setHours(hour,minute,0,0);
       if (task.once) {
-        if (state.days[dayKey(now)]?.[task.id]) continue;
-        if (start <= now) start.setDate(start.getDate()+1);
+        if (satisfiedOn(dayKey(now),task.id)) continue;
+        if (dayKey(start)<task.once) {
+          const due=new Date(task.once+'T12:00');
+          start.setFullYear(due.getFullYear(),due.getMonth(),due.getDate()+Number(isLate(task.time)));
+        }
+        if (start<=now || isSkipped(task,dayKey(start))) start.setDate(start.getDate()+1);
       } else {
-        while (start <= now || !runsOn(task,dayKey(start)) || state.days[dayKey(start)]?.[task.id])
+        while (start <= now || !runsOn(task,dayKey(start)) || isSkipped(task,dayKey(start)) || satisfiedOn(dayKey(start),task.id))
           start.setDate(start.getDate()+1);
       }
       // Floating times keep recurring habits on the phone's local clock.
@@ -64,7 +68,15 @@
     const ids = [...$('alertList').querySelectorAll(':checked')].map(input=>input.value);
     return state.tasks.filter(task=>canRemind(task) && ids.includes(task.id));
   }
+  $('calendarSelect').onclick = () => {
+    const all=[...$('alertList').querySelectorAll('input')];
+    const check=all.some(box=>!box.checked);
+    for(const box of all) box.checked=check;
+    $('alertList').onchange();
+  };
   $('alertList').onchange = () => {
+    $('calendarSelect').hidden=!$('alertList').querySelector('input');
+    $('calendarSelect').textContent=$('alertList').querySelector('input:not(:checked)') ? 'Tümünü seç' : 'Seçimi temizle';
     $('calendar').disabled = !selected().length;
     $('exportStatus').textContent = '';
   };
@@ -236,10 +248,10 @@
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
       const tasks = state.tasks
-        .filter(t=>canRemind(t) && t.notify!==false && !(t.once && state.days[date]?.[t.id]))
+        .filter(t=>canRemind(t) && t.notify!==false && !(t.once && satisfiedOn(date,t.id)))
         .map(({id,name,time,gold,days,once,extra})=>({
           extra,
-          id,name,time,gold,days,once,done:(state.days[date]?.[id] || state.skipped[date]?.[id])?date:null
+          id,name,time,gold,days,once,done:(satisfiedOn(date,id) || state.skipped[date]?.[id])?date:null
         })).concat(nudgeList());
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');

@@ -8,7 +8,7 @@
   <link rel="icon" href="quest192.png">
   <link rel="apple-touch-icon" href="quest192.png">
   <link rel="stylesheet" href="type.css?v=42">
-  <link rel="stylesheet" href="napoleon-sim.css?v=42">
+  <link rel="stylesheet" href="napoleon-sim.css?v=44">
 </head>
 <body>
   <header class="simHeader">
@@ -65,6 +65,7 @@
       </div>
 
       <div class="modeLinks">
+        <button type="button" id="openTactics" aria-haspopup="dialog"><span><b>Taktik masası</b><small>Üç soruyla komuta pratiği</small></span><i>Başla →</i></button>
         <a href="#avrupa" id="europeBtn"><span><b>Avrupa Harekâtı</b><small>12 şehirde kendi rotanı çiz</small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="#gunluk" id="dailyBtn"><span><b>Günün Muharebesi</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="#yuruyus" id="marchBtn"><span><b>Uzun Yürüyüş</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
@@ -164,15 +165,20 @@
     <div id="galleryGrid" class="galleryGrid"></div>
   </dialog>
 
+  <dialog id="tactics" aria-labelledby="tacticsTitle">
+    <div class="modalHead"><h2 id="tacticsTitle">Taktik masası</h2><span id="tacticsCount"></span><button type="button" class="modalClose" id="closeTactics" aria-label="Kapat">×</button></div>
+    <div id="tacticsBody"></div>
+  </dialog>
   <div id="simToast" class="simToast" role="status"></div>
   <script src="napoleon-field.js?v=42"></script>
   <script src="napoleon-events.js?v=42"></script>
-  <script src="napoleon-table.js?v=42"></script>
+  <script src="napoleon-table.js?v=44"></script>
   <script src="napoleon-daily.js?v=42"></script>
   <script src="napoleon-march.js?v=42"></script>
   <script src="napoleon-save.js?v=42"></script>
   <script src="napoleon-europe.js?v=42"></script>
   <script src="napoleon-atlas.js?v=42"></script>
   <script src="napoleon-sim.js?v=42"></script>
+  <script src="napoleon-tactics.js?v=44"></script>
 </body>
 </html>

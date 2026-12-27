@@ -101,7 +101,7 @@ const shortDate = key=>new Date(key+'T12:00').toLocaleDateString('tr-TR',{day:'n
 function weeklyCount(task,key=day) {
   const start=monday(key);
   let n=0;
-  for(let i=0;i<7;i++) if(state.days[shifted(start,i)]?.[task.id]) n++;
+  for(let i=0;i<7;i++) if(satisfiedOn(shifted(start,i),task.id)) n++;
   return n;
 }
 function enemyIndex(start) {
@@ -239,7 +239,7 @@ function bossIdleLine(boss,hp) {
 function renderBattle(level,wins) {
   const w=monday(day), index=enemyIndex(w), boss=enemies[index];
   const log=weekHits(w), dealt=damageSum(log), hp=Math.max(0,MAX_HP-dealt), chest=state.chests[w];
-  const pct=Math.round(Math.min(MAX_HP,dealt)/MAX_HP*100);
+  const pct=Math.floor(Math.min(MAX_HP,dealt)/MAX_HP*100);
   const phase=bossPhase(hp);
   const weakSkill=skills[boss.weak];
   const arena=$('arena');
@@ -267,7 +267,7 @@ function renderBattle(level,wins) {
 
   $('miniName').textContent=hp?boss.name:chest?'Haftanın zaferi':'Sandığın hazır!';
   $('miniText').textContent=hp+' / '+MAX_HP+' HP';
-  $('hpText').textContent=hp+' / '+MAX_HP+' HP · %'+pct;
+  $('hpText').textContent=hp+' / '+MAX_HP+' HP · %'+Math.ceil(100*hp/MAX_HP);
   $('miniHP').value=$('hp').value=hp;
   $('lootDot').hidden=!wins.some(k=>!state.chests[k]);
   $('enemy').classList.toggle('fallen',hp===0);

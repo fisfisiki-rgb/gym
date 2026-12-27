@@ -433,6 +433,7 @@
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (raw.gymScheduleUpdated===true) data.gymScheduleUpdated = true;
+    if (typeof raw.savingFor==='string' && raw.savingFor.length<=160) data.savingFor=raw.savingFor;
     if (validDate(raw.mainPlan?.start)) {
       data.mainPlan = {start:raw.mainPlan.start};
       const {need, wave} = raw.mainPlan;

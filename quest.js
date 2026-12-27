@@ -99,13 +99,22 @@ function streakTarget(total,key) {
   const target = ruleTarget(total,streakRule());
   return state.mainPlan?.start===key && state.mainPlan.need ? Math.min(state.mainPlan.need,target) : target;
 }
+// A covered short study counts toward the plan but never creates a second award.
 function study60DoneToday() {
-  const awards = state.days[day] || {};
-  return typeof isStudy60Task === 'function' && state.tasks.some(t => isStudy60Task(t) && awards[t.id]);
+  return state.tasks.some(t=>state.days[day]?.[t.id] && typeof isStudy60Task==='function' && isStudy60Task(t));
 }
 function isStudyCovered(task) {
-  const awards = state.days[day] || {};
-  return Boolean(task && !awards[task.id] && typeof isStudy20Task === 'function' && isStudy20Task(task) && study60DoneToday());
+  return Boolean(task && !state.days[day]?.[task.id] && typeof isStudy20Task==='function' && isStudy20Task(task) && study60DoneToday());
+}
+function satisfiedOn(key,id) {
+  const awards=state.days[key];
+  if (awards?.[id]) return true;
+  if (!awards || typeof isStudy20Task!=='function') return false;
+  const info = keyId => state.tasks.find(t=>t.id===keyId) || {id:keyId,...state.archive[keyId]};
+  const task = info(id);
+  if (!isStudy20Task(task)) return false;
+  if (state.plans[key] ? !state.plans[key].includes(id) : task.created>key || !runsOn(task,key)) return false;
+  return Object.keys(awards).some(other=>isStudy60Task(info(other)));
 }
 const isTaskSatisfied = task => Boolean(state.days[day]?.[task.id]) || isStudyCovered(task);
 // Required tasks decide the day on their own. Without any, a share of the list does.
@@ -231,7 +240,7 @@ function taskStreak(task) {
     const k = calendarKey(date);
     if (k < floor) break;
     if (state.plans[k] ? !state.plans[k].includes(task.id) : !runsOn(task,k)) continue;
-    if (state.days[k]?.[task.id]) count++;
+    if (satisfiedOn(k,task.id)) count++;
     else if (state.kept[k] === 'frozen') continue;
     else break;
   }
@@ -347,6 +356,22 @@ function takeBack(id, keepCount = 0) {
     if (!Object.keys(state.counts[day]).length) delete state.counts[day];
   }
 }
+// A longer study session can upgrade today's short one. Use the same difference
+// for the displayed reward, the battle shortcut and the actual award.
+const shortStudyAward = task=>isStudy60Task(task) && state.tasks.find(t=>isStudy20Task(t) && state.days[day]?.[t.id]);
+function rewardFor(task) {
+  const first=shortStudyAward(task);
+  const {gold,xp}=payoff(task);
+  return {
+    gold:first ? Math.max(1,gold-state.days[day][first.id]) : gold,
+    xp:first ? Math.max(0,xp-xpOf(day,first.id)) : xp,
+    upgradedFrom20:Boolean(first)
+  };
+}
+function damageFor(task) {
+  const first=shortStudyAward(task);
+  return Math.max(1,calcDamage(task)-(first ? hitValue(day,first.id) : 0));
+}
 function taskCount(task) {
   const target = task.target || 1;
   if (state.days[day]?.[task.id]) return target;
@@ -399,18 +424,8 @@ function toggle(task, keepCount = 0) {
       render();
       return false;
     }
-    let {xp,gold}=payoff(task);
-    let hit=calcDamage(task);
-    let upgradedFrom20 = false;
-    if (typeof isStudy60Task === 'function' && isStudy60Task(task) && typeof isStudy20Task === 'function') {
-      const prev20 = state.tasks.find(t => isStudy20Task(t) && awards[t.id]);
-      if (prev20) {
-        upgradedFrom20 = true;
-        gold = Math.max(1, gold - awards[prev20.id]);
-        xp = Math.max(0, xp - xpOf(day, prev20.id));
-        hit = Math.max(1, hit - (state.hits[day]?.[prev20.id] || 0));
-      }
-    }
+    const {xp,gold,upgradedFrom20}=rewardFor(task);
+    const hit=damageFor(task);
     (state.hits[day]??={})[task.id]=hit;
     awards[task.id] = gold;
     (state.earnedSkills[day] ??= {})[task.id] = task.skill;
@@ -604,15 +619,8 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
     if (coinCanvas) coinCanvas.hidden = true;
   } else {
     if (coinCanvas) coinCanvas.hidden = false;
-    let showGold = earned || payoff(task).gold;
-    let showXp = earned ? xpOf(day,task.id) : payoff(task).xp;
-    if (!earned && !off && typeof isStudy60Task === 'function' && isStudy60Task(task) && typeof isStudy20Task === 'function') {
-      const prev20 = state.tasks.find(t => isStudy20Task(t) && state.days[day]?.[t.id]);
-      if (prev20) {
-        showGold = Math.max(1, showGold - state.days[day][prev20.id]);
-        showXp = Math.max(0, showXp - xpOf(day, prev20.id));
-      }
-    }
+    const {gold:showGold,xp:showXp} = earned ? {gold:earned,xp:xpOf(day,task.id)} :
+      off ? payoff(task) : rewardFor(task);
     row.querySelector('b').textContent = '+' + showGold;
     row.querySelector('.xpTag').textContent = showXp + ' XP';
   }
@@ -633,10 +641,28 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
   edit.onclick = () => openEditor(task);
   return row;
 }
+// Keep the chosen row in view until it is finished or skipped.
+let singleId = null;
+function singleQueue(tasks) {
+  const now=currentClockKey(), picks=todayPicks().map(p=>p.id);
+  const rank=t=>picks.includes(t.id) ? picks.indexOf(t.id) : t.required ? 3 :
+    t.time && clockOrder(t.time)<=now ? 4 : !t.time ? 5 : 6;
+  return tasks.filter(t=>!isTaskSatisfied(t)).sort((a,b)=>rank(a)-rank(b));
+}
+function showSingle(id) {
+  activeFilter='single';
+  singleId=id;
+  if ($('daily').hidden) location.hash='#gorevler';
+  render();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $('tasks').scrollIntoView({block:'center'});
+    $('singleTask')?.focus({preventScroll:true});
+  }));
+}
 function renderFilters(tasks, awards) {
   const bar = $('filters');
   if (!bar) return;
-  if (tasks.length < 2) {
+  if (tasks.length < 2 && activeFilter!=='single') {
     activeFilter = 'all';
     bar.hidden = true;
     bar.replaceChildren();
@@ -648,6 +674,7 @@ function renderFilters(tasks, awards) {
   const presentSkills = [...new Set(tasks.map(t=>t.skill))];
   const options = [
     {id:'all', label:'Tümü (' + tasks.length + ')'},
+    {id:'single', label:'Tek tek'},
     {id:'todo', label:'Kalan (' + remaining + ')'},
     {id:'done', label:'Biten (' + done + ')'}
   ];
@@ -673,7 +700,9 @@ function renderFilters(tasks, awards) {
     btn.append(opt.label);
     btn.onclick = () => {
       activeFilter = opt.id;
+      singleId=null;
       render();
+      bar.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
     };
     return btn;
   };
@@ -684,7 +713,19 @@ function renderFilters(tasks, awards) {
     sep.setAttribute('aria-hidden', 'true');
     items.push(sep, ...skillOptions.map(makeBtn));
   }
-  bar.replaceChildren(...items);
+  const more=node('select','mobileFilters');
+  more.setAttribute('aria-label','Görev listesini filtrele');
+  more.add(new Option('Filtre',''));
+  more.options[0].disabled=true;
+  for (const opt of allOptions.slice(2)) more.add(new Option(opt.label,opt.id));
+  more.value=['all','single'].includes(activeFilter) ? '' : activeFilter;
+  more.onchange=()=>{
+    activeFilter=more.value;
+    singleId=null;
+    render();
+    bar.querySelector('select')?.focus({preventScroll:true});
+  };
+  bar.replaceChildren(...items,more);
 }
 function filterTasks(tasks, awards) {
   if (activeFilter === 'todo') return tasks.filter(t=>!isTaskSatisfied(t));
@@ -705,7 +746,7 @@ function renderDayDetail(key) {
   const badge = bonus ? 'Tam gün · +' + bonus.gold + ' altın +' + bonus.xp + ' XP bonus' :
     verdict === true ? 'Seriye sayıldı' :
     verdict === 'frozen' ? 'Seri koruma kullanıldı' :
-    verdict === 'free' ? 'Boş gün (seri korundu)' : 'Seriye sayılmadı';
+    verdict === 'free' ? 'Boş gün (seri korundu)' : key===day ? 'Gün devam ediyor' : 'Seriye sayılmadı';
   const head = document.createElement('div');
   head.className = 'detailHead';
   const title = document.createElement('strong');
@@ -743,7 +784,10 @@ function renderDayDetail(key) {
       list.append(line);
     }
   }
-  const misses=plannedIds(key).filter(id=>!awards[id]);
+  const planned = plannedIds(key);
+  const covered = planned.filter(id=>!awards[id] && satisfiedOn(key,id));
+  if (covered.length) list.append(node('p','includedStudy',covered.map(taskNameOf).join(', ')+' · 1 saatlik derse dahil'));
+  const misses=planned.filter(id=>!satisfiedOn(key,id));
   if(misses.length) list.append(node('p','missedList',(key===day?'Kalanlar':'Yapılmayanlar')+' · '+misses.map(id=>taskNameOf(id)).join(', ')));
   box.replaceChildren(head,list,...ritualDetail(key));
 }
@@ -757,7 +801,7 @@ function renderHistory(totalXP) {
   for (let i=0;i<30;i++) {
     const k = calendarKey(probe);
     const v = k === day ? (dayGoal().met ? true : dayGoal().free ? 'free' : state.kept[k]) : state.kept[k];
-    if (v !== 'free' && (v || plannedIds(k).length)) planned30++;
+    if (v !== 'free' && (k!==day || v===true) && (v || plannedIds(k).length)) planned30++;
     if (v === true) kept30++;
     probe.setDate(probe.getDate()-1);
   }
@@ -809,6 +853,7 @@ function renderHistory(totalXP) {
   $('heatmap').replaceChildren(...cells);
   renderDayDetail(selectedDay);
   renderInsights();
+  window.dispatchEvent(new Event('historyrender'));
 
   // Per-task completion rate over the last 30 days (since task creation).
   const start30 = new Date(day+'T12:00');
@@ -821,7 +866,7 @@ function renderHistory(totalXP) {
     const d = new Date(from+'T12:00');
     while (calendarKey(d) <= day) {
       const k = calendarKey(d);
-      const completed = Boolean(state.days[k]?.[task.id]);
+      const completed = satisfiedOn(k,task.id);
       if(!planCache.has(k)) planCache.set(k,new Set(plannedIds(k)));
       if (planCache.get(k).has(task.id) || completed) {
         scheduled++;
@@ -891,21 +936,21 @@ function render() {
   $('goal').classList.toggle('met', goal.met);
   $('goal').classList.toggle('full', Boolean(bonus));
   const freezeNote = state.freezes ? ' · ' + state.freezes + ' koruma' : '';
-  $('goalText').textContent = (bonus ? 'Tam gün bonusu kazanıldı! (+' + bonus.gold + ' altın · +' + bonus.xp + ' XP)' :
+  $('goalText').textContent = (bonus && goal.met ? 'Tam gün bonusu kazanıldı! (+' + bonus.gold + ' altın · +' + bonus.xp + ' XP)' :
     goal.met ? 'Bugün seriye sayıldı' :
     goal.free ? 'Bugün boş gün, serin bozulmaz' :
     goal.skippedAll ? 'Bugünkü tüm görevleri atladın' :
     'Seri için bugün ' + goal.left + (goal.required ? ' zorunlu' : '') + ' görev daha') + freezeNote;
   const goalBar = $('goalBar');
   if (goalBar) {
-    const pct = goal.free ? 100 : total ? Math.round(count / total * 100) : 0;
+    const pct = goal.free ? 100 : goal.need ? Math.min(100,Math.round(100 * goal.doneInPool / goal.need)) : 0;
     goalBar.value = pct;
     const goalMeta = $('goalMeta');
     if (goalMeta) {
       goalMeta.textContent = goal.free ? 'Boş gün' :
-        bonus ? 'Tam gün bonusu ✓' :
+        bonus && goal.met ? '' :
         goal.met && total >= 2 ? 'Tam gün için ' + (total - count) + ' daha' :
-        total ? count + '/' + total : '';
+        goal.need ? goal.doneInPool + '/' + goal.need : '';
     }
   }
   $('today').dateTime = day;
@@ -928,7 +973,29 @@ function render() {
     card.replaceChildren(...list.map(task=>taskRow(task, awards[task.id], {nextUpId:nextTask?.id, nowOrder})));
     return card;
   };
-  if (tasks.length && !visible.length) {
+  $('quickPlan').hidden = !tasks.length;
+  $('quickPlan').textContent = todayPicks().length ? 'Planım · '+todayPicks().length : 'Planla';
+  if (activeFilter==='single') {
+    const queue=singleQueue(tasks);
+    const chosen=queue.find(t=>t.id===singleId) || queue[0];
+    singleId=chosen?.id;
+    const group=node('div','singleTask');
+    group.id='singleTask';
+    group.tabIndex=-1;
+    const bar=node('div','singleHead');
+    bar.append(node('strong','',chosen ? skills[chosen.skill][0]+' · '+queue.length+' görev kaldı' : 'Bugünün listesi tamamlandı'));
+    const next=node('button','',queue.length>1 ? 'Başka görev →' : 'Tümünü gör');
+    next.onclick=()=>{
+      if (queue.length>1) singleId=queue[(queue.indexOf(chosen)+1)%queue.length].id;
+      else activeFilter='all';
+      render();
+      $('singleTask')?.focus({preventScroll:true});
+    };
+    bar.append(next);
+    group.append(bar);
+    if (chosen) group.append(makeGroupCard([chosen]));
+    $('tasks').replaceChildren(group);
+  } else if (tasks.length && !visible.length) {
     const empty = document.createElement('div');
     empty.className = 'filterEmpty';
     const text = document.createElement('span');
@@ -1218,7 +1285,7 @@ function openEditor(task,skill='focus') {
   setTaskMode(task?.once ? 'once' : 'repeat');
   syncTimeFields();
   $('remove').hidden = !task;
-  const canSkip = Boolean(task && todayTasks().includes(task) && !state.days[day]?.[task.id]);
+  const canSkip = Boolean(task && todayTasks().includes(task) && !isTaskSatisfied(task));
   $('skipToday').hidden = !canSkip;
   $('defer').hidden = !canSkip || gymRestDay(task,tomorrowKey());
   $('repeat').textContent = task && state.days[day]?.[task.id]
@@ -1230,6 +1297,7 @@ function openEditor(task,skill='focus') {
   $('editor').showModal();
   $('editor').scrollTop = 0;
 }
+$('quickPlan').onclick = openPlan;
 $('add').onclick = () => openEditor();
 $('defer').onclick=()=>{
   if(!editing || day!==dayKey() || state.days[day]?.[editing.id])return;
@@ -1290,6 +1358,10 @@ $('taskForm').onsubmit = event => {
 // Deleting a task also returns today's award. Otherwise adding it again would pay twice.
 $('remove').onclick = () => {
   const {id,name,icon,skill,created} = editing;
+  if (day!==dayKey()) { $('editor').close(); return refreshDay(); }
+  if (state.days[day]?.[id] && isStudy20Task(editing) && study60DoneToday()) {
+    return ask('Önce 1 saatlik dersi geri al','Bu görevlerin ödülü birlikte hesaplandı. İki dersi de korumak için silme işlemini yarına bırakabilirsin.','Tamam',()=>{});
+  }
   if(lockedHit(id))return ask('Bugün silinemez','Bu görevin hasarıyla bir sandık açtın. Yarın silebilirsin.','Tamam',()=>{});
   const gold = state.days[day]?.[id] || 0;
   const bonus = gold ? bonusForTask(id) : null;

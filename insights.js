@@ -79,7 +79,7 @@ function showStats(){
     const k=shifted(day,-i),ids=plannedIds(k);
     if(i&&ids.length&&!state.plans[k]) estimate=true;
     for(const id of ids){
-      const done=!!state.days[k]?.[id];
+      const done=satisfiedOn(k,id);
       if(i>0&&!done&&state.tasks.some(t=>t.id===id&&!t.once)) missed.set(id,(missed.get(id)||0)+1);
       for(const p of periods) if(k>=p[0]){p[1]+=Number(done);p[2]++;}
     }

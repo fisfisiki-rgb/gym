@@ -287,6 +287,8 @@
       notes.dataset.for=s.id;
       notes.open=!!s.guide || s.answers.some(a=>a.trim());
     }
+    $('reviewChoice').hidden=!s.finished || !s.answers.some(a=>a.trim());
+    $('reviewLater').checked=!!s.review;
     if (s.finished) {
       const seconds=Math.floor(s.spent/1000);
       $('campResult').textContent=s.name+' · '+(seconds>=FOCUS_MIN*60?'Seansın kayda hazır.':'5 dakikadan kısa seanslar ödülsüz kaydedilir.');
@@ -320,9 +322,15 @@
     $('campNext').hidden=s.step===2 && s.finished;
     $('campNext').textContent=s.step===2?'Seansı bitir':'Sonraki soru';
   }
+  $('reviewLater').onchange=e=>{
+    if (!data.active?.finished) return;
+    data.active.review=e.target.checked;
+    persist();
+  };
   $('campAnswer').oninput=e=>{
     const s=data.active;
     s.answers[s.step]=e.target.value;
+    $('reviewChoice').hidden=!s.finished || !s.answers.some(a=>a.trim());
     persist();
   };
   $('campNextAction').oninput=e=>{
@@ -344,6 +352,9 @@
     if (!s?.finished || s.rest) return;
     const seconds=Math.floor(s.spent/1000);
     data.entries.unshift({id:s.id,date:s.date,seconds,name:s.name,guide:s.guide,plan:s.plan,answers:s.answers,next:s.next});
+    if (s.review && s.answers.some(a=>a.trim())) {
+      data.entries[0].review={due:shifted(day,1),stage:0};
+    }
     rangeEnd=day;
     selectedDate=s.date;
     data.active=rest?{...session(3*minute),quoteEpoch:epoch,rest:true}:null;
@@ -372,7 +383,54 @@
     commit();
   };
 
+  // Review is opt-in and device-only. A rating changes the next date, never XP.
+  function renderRecall() {
+    const due=data.entries.filter(e=>e.review?.due<=day).sort((a,b)=>a.review.due.localeCompare(b.review.due));
+    const current=due[0];
+    $('recallPanel').hidden=!!data.active || !current;
+    if (!current) return;
+    $('recallDue').textContent=due.length+' not';
+    $('recallName').textContent=shortDate(current.date)+' · '+current.name;
+    $('recallCheck').hidden=true;
+    $('recallShow').hidden=false;
+    $('recallNote').textContent='';
+    $('recallShow').onclick=()=>{
+      $('recallNote').textContent=current.answers.filter(a=>a.trim()).join('\n\n');
+      $('recallShow').hidden=true;
+      $('recallCheck').hidden=false;
+      $('recallAgain').focus({preventScroll:true});
+    };
+    function rate(action) {
+      if (!current.review || !data.entries.includes(current) || current.review.due>day) return;
+      const stage=action==='again'?0:current.review.stage+1;
+      if (action==='stop' || stage>=3) delete current.review;
+      else current.review={stage,due:shifted(day,[1,3,7][stage])};
+      persist();
+      renderRecall();
+      toast(current.review?'Sonraki tekrar · '+shortDate(current.review.due):'Tekrar tamamlandı. Notun geçmişte duruyor.');
+    }
+    $('recallAgain').onclick=()=>rate('again');
+    $('recallGood').onclick=()=>rate('good');
+    $('stopRecall').onclick=()=>rate('stop');
+  }
+  $('notesExport').onclick=()=>{
+    const notes=data.entries.map(e=>[
+      e.date+' · '+e.name+' · '+duration(e.seconds),
+      e.plan && 'Dikkatim dağılırsa… '+e.plan,
+      ...e.answers.map((a,i)=>a.trim() && [guides[e.guide]?.questions[i],a].filter(Boolean).join('\n')),
+      e.next && 'Sonraki adım · '+e.next
+    ].filter(Boolean).join('\n')).join('\n\n');
+    const link=node('a');
+    link.download='odak-notlari-'+day+'.txt';
+    link.href=URL.createObjectURL(new Blob([notes],{type:'text/plain;charset=utf-8'}));
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  };
   function renderHistoryPanel() {
+    $('notesExport').hidden=!data.entries.length;
+    renderRecall();
     const dates=Array.from({length:7},(_,i)=>shifted(rangeEnd,i-6));
     if (!dates.includes(selectedDate)) selectedDate=rangeEnd;
     $('campRange').textContent=rangeEnd===day?'Son 7 gün':shortDate(dates[0])+' – '+shortDate(rangeEnd);
@@ -393,7 +451,7 @@
     }));
     const entries=data.entries.filter(e=>e.date===selectedDate);
     const ids=plannedIds(selectedDate);
-    const done=ids.filter(id=>state.days[selectedDate]?.[id]).length;
+    const done=ids.filter(id=>satisfiedOn(selectedDate,id)).length;
     $('campDay').textContent=shortDate(selectedDate)+' · '+entries.length+' seans · '+duration(total(selectedDate))+
       ' · '+done+'/'+ids.length+' ana görev';
     $('campEntries').replaceChildren(...entries.map(e=>{
@@ -404,12 +462,25 @@
         if (answer.trim()) item.append(node('b','',guide?.questions[i] || 'Odak notları'),node('p','',answer));
       });
       if (e.next) item.append(node('b','','Sonraki adım'),node('p','',e.next));
+      if (e.review) item.append(node('p','',e.review.due<=day?'Tekrar zamanı geldi':'Sonraki tekrar · '+shortDate(e.review.due)));
       const remove=node('button','', 'Kaydı sil');
-      remove.onclick=()=>ask('Bu kayıt silinsin mi?',e.name+' seansının süresi, notları ve ödülü silinir.','Sil',()=>{
-        data.entries=data.entries.filter(entry=>entry.id!==e.id);
-        commit();
-        dropFocus(e.id);
-      });
+      remove.onclick=()=>{
+        const reward=state.focus[e.date]?.find(f=>f.id===e.id);
+        const spent=reward && reward.g>totals().gold;
+        const message=spent?'Altını harcadığın için süre ve ödül kalır. Yalnızca bu cihazdaki özel notlar ve tekrar planı silinir.':
+          e.name+' seansının süresi, notları ve ödülü silinir.';
+        ask(spent?'Özel notlar silinsin mi?':'Bu kayıt silinsin mi?',message,'Sil',()=>{
+          if (!data.entries.includes(e)) return;
+          if (spent) {
+            Object.assign(e,{name:'Odak seansı',answers:[],plan:'',next:''});
+            delete e.review;
+          } else {
+            if (!dropFocus(e.id)) return toast('Bakiye değişti. Tekrar dene.');
+            data.entries=data.entries.filter(entry=>entry.id!==e.id);
+          }
+          commit();
+        });
+      };
       item.append(remove);
       return item;
     }));
