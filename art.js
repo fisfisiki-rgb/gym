@@ -127,7 +127,7 @@ const QuestArt = (() => {
       const image=new Image();
       image.onload=()=>resolve(image);
       image.onerror=()=>{sheets.delete(id);resolve(null);};
-      image.src='assets/'+id+'.webp?v=48';
+      image.src='assets/'+id+'.webp?v=49';
     }));
     return sheets.get(id);
   }
@@ -144,6 +144,16 @@ const QuestArt = (() => {
     });
   }
   const skies=['spring','dusk','night','snow','ember','aurora','sakura','paris'];
+  const arenaSkies=['ember','night','spring','snow'];
+  const biomeLights={
+    ember:{dir:[100,45,0,45],a:'rgba(255,112,42,0.34)',b:'rgba(52,18,10,0.16)'},
+    dusk:{dir:[0,20,100,80],a:'rgba(255,168,86,0.24)',b:'rgba(46,28,36,0.12)'},
+    night:{dir:[15,0,90,100],a:'rgba(146,184,238,0.22)',b:'rgba(12,18,38,0.28)'},
+    aurora:{dir:[50,0,50,100],a:'rgba(92,228,176,0.20)',b:'rgba(12,24,42,0.22)'},
+    snow:{dir:[80,0,20,100],a:'rgba(220,240,255,0.20)',b:'rgba(46,68,96,0.12)'},
+    spring:{dir:[0,10,100,90],a:'rgba(255,232,168,0.18)',b:'rgba(36,56,28,0.10)'},
+    sakura:{dir:[75,10,15,90],a:'rgba(244,186,214,0.18)',b:'rgba(42,28,62,0.14)'}
+  };
   function landscape(canvas,scene,hero=null,preview=false) {
     const index=Math.max(0,skies.indexOf(scene)), w=preview?400:1240,h=preview?208:310;
     const files=[index<4?'vadiler':'ufuklar'];
@@ -156,98 +166,67 @@ const QuestArt = (() => {
       if (!hero) return;
       const ground=ctx.createLinearGradient(0,h*.74,0,h);
       ground.addColorStop(0,'rgba(22,16,10,0)');
-      ground.addColorStop(1,'rgba(22,16,10,0.28)');
+      ground.addColorStop(1,'rgba(22,16,10,0.30)');
       ctx.fillStyle=ground;
       ctx.fillRect(0,h*.74,w,h*.26);
       const size=h*.72;
-      drawKnight(ctx,knights,w*hero.x-size*.5,h-size-h*.02,size,hero.tier,hero.equip);
+      drawKnight(ctx,knights,w*hero.x-size*.5,h-size-h*.02,size,hero.tier,{...(hero.equip||{}),sky:scene});
+    });
+  }
+  function arena(canvas,scene) {
+    const index=Math.max(0,arenaSkies.indexOf(scene));
+    prepare(canvas,1120,630,['arenalar'],(ctx,sheetImg)=>{
+      if (!sheetImg) return;
+      const sh=sheetImg.height/4;
+      ctx.drawImage(sheetImg,0,sh*index,sheetImg.width,sh,0,0,1120,630);
     });
   }
   const preview=(canvas,scene)=>landscape(canvas,scene,null,true);
 
+  let knightBuf=null;
   function drawKnight(ctx,image,x,y,size,tier,equip={}) {
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(size/100,size/100);
 
-    // Imperial golden radiance behind the helmet when crowned or Emperor rank.
-    if (equip.head || equip.rank>=12) {
-      const halo=ctx.createRadialGradient(51,22,4,51,22,30);
-      halo.addColorStop(0,'rgba(255,226,130,0.55)');
-      halo.addColorStop(.55,'rgba(232,175,46,0.20)');
-      halo.addColorStop(1,'rgba(232,175,46,0)');
-      ctx.fillStyle=halo;
-      ctx.beginPath();ctx.arc(51,22,30,0,Math.PI*2);ctx.fill();
-    }
-
-    // Soft grounded contact shadow beneath both boots.
-    const shadow=ctx.createRadialGradient(51,95,4,51,95,33);
-    shadow.addColorStop(0,'rgba(20,14,8,0.44)');
-    shadow.addColorStop(.65,'rgba(20,14,8,0.18)');
-    shadow.addColorStop(1,'rgba(20,14,8,0)');
+    // Grounded elliptical contact shadow directly beneath both boots.
+    const shadow=ctx.createRadialGradient(50,95.5,3,50,95.5,31);
+    shadow.addColorStop(0,'rgba(12,8,4,0.62)');
+    shadow.addColorStop(.52,'rgba(12,8,4,0.28)');
+    shadow.addColorStop(1,'rgba(12,8,4,0)');
     ctx.save();
-    ctx.translate(51,95);ctx.scale(1,.18);
+    ctx.translate(50,95.5);ctx.scale(1,.18);
     ctx.fillStyle=shadow;
-    ctx.beginPath();ctx.arc(0,0,33,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,31,0,Math.PI*2);ctx.fill();
     ctx.restore();
 
     if (image) {
-      const w=image.width/4,h=image.height/2;
-      ctx.drawImage(image,w*(tier%4)+1,tier<4?1:h+1,w-2,h-2,2,2,94,94);
-    }
-
-    // Painterly translucent frost-ward shimmer when Frost Shield is equipped.
-    if (equip.shield) {
-      ctx.save();
-      const ward=ctx.createLinearGradient(14,28,36,80);
-      ward.addColorStop(0,'rgba(176,232,255,0.68)');
-      ward.addColorStop(.55,'rgba(98,186,236,0.34)');
-      ward.addColorStop(1,'rgba(176,232,255,0)');
-      ctx.strokeStyle=ward;
-      ctx.lineWidth=2.6;
-      ctx.lineCap='round';
-      ctx.beginPath();
-      ctx.moveTo(26,28);
-      ctx.quadraticCurveTo(10,54,26,80);
-      ctx.stroke();
-      ctx.strokeStyle='rgba(235,249,255,0.52)';
-      ctx.lineWidth=1;
-      ctx.beginPath();
-      ctx.moveTo(29,34);
-      ctx.quadraticCurveTo(17,54,29,74);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Subtle forged-blade or battle-weapon casting radiance at the knight's gauntlet.
-    const castColor = equip.inBattle && equip.hand
-      ? (equip.hand.c1 || equip.hand.glow || '#f5c84e')
-      : equip.blade === 'dragon' ? '#ff7a3d'
-      : equip.blade === 'iron' ? '#c8daf0'
-      : null;
-    if (castColor) {
-      ctx.save();
-      ctx.globalCompositeOperation='screen';
-      ctx.globalAlpha=.68;
-      const glow=ctx.createRadialGradient(74,56,1,74,56,11.5);
-      glow.addColorStop(0,'rgba(255,248,224,0.82)');
-      glow.addColorStop(.4,castColor);
-      glow.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=glow;
-      ctx.beginPath();ctx.arc(74,56,11.5,0,Math.PI*2);ctx.fill();
-      ctx.restore();
-    }
-
-    // Refined imperial star-glint above helmet crest (stays cleanly inside canvas).
-    if (equip.head || equip.rank>=12) {
-      ctx.save();
-      ctx.translate(51,7.5);
-      ctx.fillStyle='#ffe89c';
-      ctx.beginPath();
-      ctx.moveTo(0,-4.5);ctx.lineTo(1.1,-1.1);ctx.lineTo(4.5,0);ctx.lineTo(1.1,1.1);
-      ctx.lineTo(0,4.5);ctx.lineTo(-1.1,1.1);ctx.lineTo(-4.5,0);ctx.lineTo(-1.1,-1.1);
-      ctx.closePath();ctx.fill();
-      ctx.restore();
+      const sw=image.width/4, sh=image.height/2;
+      const light=equip.sky && biomeLights[equip.sky];
+      if (light) {
+        if (!knightBuf) {
+          knightBuf=document.createElement('canvas');
+          knightBuf.width=knightBuf.height=256;
+        }
+        const bctx=knightBuf.getContext('2d');
+        bctx.clearRect(0,0,256,256);
+        bctx.globalCompositeOperation='source-over';
+        bctx.imageSmoothingQuality='high';
+        bctx.drawImage(image,sw*(tier%4)+1,tier<4?1:sh+1,sw-2,sh-2,0,0,256,256);
+        // Apply directional biome bounce light strictly to opaque knight armor pixels.
+        bctx.globalCompositeOperation='source-atop';
+        const [x1,y1,x2,y2]=light.dir;
+        const grad=bctx.createLinearGradient(x1*2.56,y1*2.56,x2*2.56,y2*2.56);
+        grad.addColorStop(0,light.a);
+        grad.addColorStop(.52,'rgba(0,0,0,0)');
+        grad.addColorStop(1,light.b);
+        bctx.fillStyle=grad;
+        bctx.fillRect(0,0,256,256);
+        bctx.globalCompositeOperation='source-over';
+        ctx.drawImage(knightBuf,0,0,256,256,2,2,94,94);
+      } else {
+        ctx.drawImage(image,sw*(tier%4)+1,tier<4?1:sh+1,sw-2,sh-2,2,2,94,94);
+      }
     }
     ctx.restore();
   }
@@ -264,5 +243,5 @@ const QuestArt = (() => {
     });
   }
   document.querySelectorAll('canvas[data-art]').forEach(c=>icon(c,c.dataset.art));
-  return {icon,landscape,portrait,preview,enemy};
+  return {icon,landscape,arena,portrait,preview,enemy};
 })();

@@ -11,9 +11,9 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="preload" href="assets/dm.woff2?v=48" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="type.css?v=48">
-  <link rel="stylesheet" href="quest.css?v=48">
+  <link rel="preload" href="assets/dm.woff2?v=49" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="type.css?v=49">
+  <link rel="stylesheet" href="quest.css?v=49">
   <link rel="stylesheet" href="study.css?v=48">
   <link rel="stylesheet" href="journey.css?v=46">
   <link rel="stylesheet" href="analytics.css?v=46">
@@ -23,7 +23,7 @@
 <body>
   <header>
     <div class="wrap toolbar">
-      <div class="brand"><img src="assets/emblem.svg?v=48" alt="" width="42" height="42">Life<span>Quest</span></div>
+      <div class="brand"><img src="assets/emblem.svg?v=49" alt="" width="42" height="42">Life<span>Quest</span></div>
     <nav class="pages" aria-label="LifeQuest">
       <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Bugün</a>
       <a href="#odak" id="campNav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m6 6 2-2m-8 8 3-4"/></svg>Odak</a>
@@ -117,11 +117,16 @@
         <div class="bossMeta"><span id="bossDate"></span><span id="bossCountdown" class="bossCountdown"></span></div>
       </div>
       <div class="arena" id="arena">
-        <canvas id="arenaSky" width="384" height="96" aria-hidden="true"></canvas>
+        <canvas id="arenaSky" width="1120" height="630" aria-hidden="true"></canvas>
         <div id="arenaAura" aria-hidden="true"></div>
         <canvas id="enemy" width="520" height="520" aria-hidden="true"></canvas>
         <canvas id="fighter" aria-hidden="true"></canvas>
         <canvas id="arenaFx" aria-hidden="true"></canvas>
+        <div id="arenaVictory" class="arenaVictory" hidden>
+          <span>ZAFER</span>
+          <strong></strong>
+          <small></small>
+        </div>
         <div class="enemyStats">
           <div class="bossTop">
             <div class="bossIdentity"><b id="bossName"></b><small id="bossTitle"></small></div>
@@ -209,7 +214,7 @@
       <div class="campGrid">
         <figure class="studyPortrait">
           <div class="painting">
-            <img id="studyArt" src="assets/napolyon-okuyor.webp?v=48" alt="Napolyon çalışma odasında açık bir kitabı incelerken not alıyor." width="1536" height="1024">
+            <img id="studyArt" src="assets/napolyon-okuyor.webp?v=49" alt="Napolyon çalışma odasında açık bir kitabı incelerken not alıyor." width="1536" height="1024">
           </div>
           <figcaption>
             <div class="quillRule" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M3 21 15 9M6 18c-1-5 0-9 4-12 4-3 9-3 11-3 0 5-1 9-4 12l-5 1 2 1c-3 2-5 2-8 1Z"/></svg><span></span></div>
@@ -945,16 +950,16 @@
       };
     })();
   </script>
-  <script src="art.js?v=48"></script>
+  <script src="art.js?v=49"></script>
   <script src="character.js?v=46"></script>
   <script src="napoleon.js?v=46"></script>
   <script src="library.js?v=46"></script>
-  <script src="adventure.js?v=48"></script>
+  <script src="adventure.js?v=49"></script>
   <script src="insights.js?v=46"></script>
   <script src="tale.js?v=42"></script>
   <script src="ritual.js?v=46"></script>
   <script src="quest.js?v=46"></script>
-  <script src="study.js?v=48"></script>
+  <script src="study.js?v=49"></script>
   <script src="camp.js?v=45"></script>
   <script src="napoleon-save.js?v=42"></script>
   <script src="cloud.js?v=46"></script>

@@ -271,8 +271,19 @@ function renderBattle(level,wins) {
   const weakSkill=skills[boss.weak];
   const arena=$('arena');
   arena.dataset.phase=phase.id;
+  arena.dataset.sky=boss.sky;
+  arena.dataset.bossIdx=String(index);
   arena.style.setProperty('--boss-accent',boss.light);
   arena.style.setProperty('--boss-dark',boss.dark);
+
+  const vic=$('arenaVictory');
+  if(vic) {
+    vic.hidden=hp>0;
+    if(hp===0) {
+      vic.querySelector('strong').textContent=boss.name+' yenildi';
+      vic.querySelector('small').textContent=chest?'Haftanın zaferi kazanıldı':'Zafer sandığı hazır';
+    }
+  }
 
   const bubble=$('bossBubble');
   if(bubble) {
@@ -300,7 +311,7 @@ function renderBattle(level,wins) {
   $('lootDot').hidden=!wins.some(k=>!state.chests[k]);
   $('enemy').classList.toggle('fallen',hp===0);
   if ($('enemy').dataset.boss!==boss.name) {
-    QuestArt.landscape($('arenaSky'),boss.sky);
+    QuestArt.arena($('arenaSky'),boss.sky);
     QuestArt.enemy($('enemy'),index);
     QuestArt.enemy($('miniArt'),index);
     $('enemy').dataset.boss=boss.name;
@@ -616,8 +627,9 @@ let getPreferBlade=()=>false;
 let setPreferBlade=()=>{};
 function heroEquip(inBattle=false) {
   const rank=typeof napoleonStatus==='function'?napoleonStatus().index:0;
+  const sky=inBattle && typeof currentEnemy==='function' ? currentEnemy().sky : null;
   return inBattle
-    ? {...state.equip,hand:getActiveHand(),inBattle:true,rank}
+    ? {...state.equip,hand:getActiveHand(),inBattle:true,sky,rank}
     : {...state.equip,inBattle:false,rank};
 }
 
