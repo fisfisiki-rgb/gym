@@ -4,13 +4,13 @@
 // high resolution once per canvas so a 16 px reward and a 42 px badge stay sharp.
 const QuestArt = (() => {
   const pigments = {
-    brass:['#fff19e','#ffc743','#cd8312','#895105'],
-    red:['#ffb19b','#f06d56','#b53638','#892c30'],
-    jade:['#abe9d0','#54b796','#23846e','#175d53'],
-    steel:['#eef6ff','#bbcee2','#788fac','#3f5675'],
-    blue:['#c4ebff','#67bde5','#367dbb','#245180'],
-    iris:['#ecd5ff','#bd95dd','#8460b4','#553980'],
-    navy:['#abc0dc','#547296','#324f74','#253c5d']
+    brass:['#fff0a8','#f2be44','#be7910','#784505'],
+    red:['#ffbaa3','#e35f4b','#a82f33','#732227'],
+    jade:['#b4edd6','#49ac89','#1f7660','#144f46'],
+    steel:['#eef4fb','#b5c7dc','#6f86a3','#3a4e6b'],
+    blue:['#c6e8ff','#5bb0dc','#2f6fa8','#1f4670'],
+    iris:['#ebd8f7','#b086cc','#77549f','#4e3370'],
+    navy:['#a9bdd6','#4e6a8d','#2e496b','#203552']
   };
   const styles = {
     book:'jade',water:'blue',shoes:'red',heart:'red',fire:'red',flag:'red',potion:'iris',jewel:'iris',
@@ -127,7 +127,7 @@ const QuestArt = (() => {
       const image=new Image();
       image.onload=()=>resolve(image);
       image.onerror=()=>{sheets.delete(id);resolve(null);};
-      image.src='assets/'+id+'.webp?v=42';
+      image.src='assets/'+id+'.webp?v=48';
     }));
     return sheets.get(id);
   }
@@ -154,8 +154,13 @@ const QuestArt = (() => {
         ctx.drawImage(sky,(sky.width-sw)*.82,sh*(index%4)+2.5,sw,sh-5,0,0,w,h);
       }
       if (!hero) return;
-      const size=h*.68;
-      drawKnight(ctx,knights,w*hero.x-size*.5,h-size-h*.025,size,hero.tier,hero.equip);
+      const ground=ctx.createLinearGradient(0,h*.74,0,h);
+      ground.addColorStop(0,'rgba(22,16,10,0)');
+      ground.addColorStop(1,'rgba(22,16,10,0.28)');
+      ctx.fillStyle=ground;
+      ctx.fillRect(0,h*.74,w,h*.26);
+      const size=h*.72;
+      drawKnight(ctx,knights,w*hero.x-size*.5,h-size-h*.02,size,hero.tier,hero.equip);
     });
   }
   const preview=(canvas,scene)=>landscape(canvas,scene,null,true);
@@ -164,26 +169,91 @@ const QuestArt = (() => {
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(size/100,size/100);
-    ctx.fillStyle='#271c2840';
-    ctx.beginPath();ctx.ellipse(51,95,34,4,0,0,Math.PI*2);ctx.fill();
+
+    // Imperial golden radiance behind the helmet when crowned or Emperor rank.
+    if (equip.head || equip.rank>=12) {
+      const halo=ctx.createRadialGradient(51,22,4,51,22,30);
+      halo.addColorStop(0,'rgba(255,226,130,0.55)');
+      halo.addColorStop(.55,'rgba(232,175,46,0.20)');
+      halo.addColorStop(1,'rgba(232,175,46,0)');
+      ctx.fillStyle=halo;
+      ctx.beginPath();ctx.arc(51,22,30,0,Math.PI*2);ctx.fill();
+    }
+
+    // Soft grounded contact shadow beneath both boots.
+    const shadow=ctx.createRadialGradient(51,95,4,51,95,33);
+    shadow.addColorStop(0,'rgba(20,14,8,0.44)');
+    shadow.addColorStop(.65,'rgba(20,14,8,0.18)');
+    shadow.addColorStop(1,'rgba(20,14,8,0)');
+    ctx.save();
+    ctx.translate(51,95);ctx.scale(1,.18);
+    ctx.fillStyle=shadow;
+    ctx.beginPath();ctx.arc(0,0,33,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+
     if (image) {
       const w=image.width/4,h=image.height/2;
-      ctx.drawImage(image,w*(tier%4)+1,tier<4?1:h+1,w-2,h-2,0,0,96,96);
+      ctx.drawImage(image,w*(tier%4)+1,tier<4?1:h+1,w-2,h-2,2,2,94,94);
     }
-    function gear(name,dx,dy,scale,swap) {
-      ctx.save();ctx.translate(dx,dy);ctx.scale(scale,scale);
-      ctx.shadowColor='#2b1e15a6';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
-      mark(ctx,name,swap);ctx.restore();
+
+    // Painterly translucent frost-ward shimmer when Frost Shield is equipped.
+    if (equip.shield) {
+      ctx.save();
+      const ward=ctx.createLinearGradient(14,28,36,80);
+      ward.addColorStop(0,'rgba(176,232,255,0.68)');
+      ward.addColorStop(.55,'rgba(98,186,236,0.34)');
+      ward.addColorStop(1,'rgba(176,232,255,0)');
+      ctx.strokeStyle=ward;
+      ctx.lineWidth=2.6;
+      ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(26,28);
+      ctx.quadraticCurveTo(10,54,26,80);
+      ctx.stroke();
+      ctx.strokeStyle='rgba(235,249,255,0.52)';
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(29,34);
+      ctx.quadraticCurveTo(17,54,29,74);
+      ctx.stroke();
+      ctx.restore();
     }
-    if (equip.hand) gear(equip.hand.icon,58,28,1.35,equip.hand.swap);
-    else if (equip.blade) gear(equip.blade==='dragon'?'inferno':'sword',63,24,1.5);
-    if (equip.shield) gear('shield',15,36,1.75);
-    if (equip.head || equip.rank>=12) gear('crown',42,-3,.96);
+
+    // Subtle forged-blade or battle-weapon casting radiance at the knight's gauntlet.
+    const castColor = equip.inBattle && equip.hand
+      ? (equip.hand.c1 || equip.hand.glow || '#f5c84e')
+      : equip.blade === 'dragon' ? '#ff7a3d'
+      : equip.blade === 'iron' ? '#c8daf0'
+      : null;
+    if (castColor) {
+      ctx.save();
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha=.68;
+      const glow=ctx.createRadialGradient(74,56,1,74,56,11.5);
+      glow.addColorStop(0,'rgba(255,248,224,0.82)');
+      glow.addColorStop(.4,castColor);
+      glow.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=glow;
+      ctx.beginPath();ctx.arc(74,56,11.5,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+
+    // Refined imperial star-glint above helmet crest (stays cleanly inside canvas).
+    if (equip.head || equip.rank>=12) {
+      ctx.save();
+      ctx.translate(51,7.5);
+      ctx.fillStyle='#ffe89c';
+      ctx.beginPath();
+      ctx.moveTo(0,-4.5);ctx.lineTo(1.1,-1.1);ctx.lineTo(4.5,0);ctx.lineTo(1.1,1.1);
+      ctx.lineTo(0,4.5);ctx.lineTo(-1.1,1.1);ctx.lineTo(-4.5,0);ctx.lineTo(-1.1,-1.1);
+      ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
   function portrait(canvas,tier,equip) {
     const size=['fighter','portrait'].includes(canvas.id)?400:240;
-    prepare(canvas,size,size,['muhafizlar'],(ctx,image)=>drawKnight(ctx,image,0,4,size*.98,tier,equip));
+    prepare(canvas,size,size,['muhafizlar'],(ctx,image)=>drawKnight(ctx,image,2,2,size*.96,tier,equip));
   }
   function enemy(canvas,index) {
     const size=canvas.id==='enemy'?520:164;

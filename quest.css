@@ -608,12 +608,13 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #hp::-webkit-progress-value,#miniHP::-webkit-progress-value {background:linear-gradient(#e97866,#e97866)}
 #hp::-moz-progress-bar,#miniHP::-moz-progress-bar {background:#e97866}
 #battle .heading {flex-wrap:wrap;gap:6px}
-.arena {isolation:isolate;position:relative;overflow:hidden;height:clamp(238px,36vw,338px);border:1px solid #baab8d;border-radius:22px}
+.arena {isolation:isolate;position:relative;overflow:hidden;height:clamp(296px,39vw,378px);border:1px solid #cdb992;border-radius:22px}
+.arena::after {content:"";position:absolute;inset:auto 0 0;height:36%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(18,13,8,.34),rgba(18,13,8,.1) 52%,transparent)}
 #arenaSky,#enemy,#fighter,.enemyStats {position:absolute}
 #arenaSky {height:100%;width:100%;inset:0;z-index:-1;object-fit:cover}
-#enemy {right:8%;bottom:10%;width:clamp(138px,34%,254px);filter:drop-shadow(0 7px 0 #d7a32d55)}
-#fighter {width:clamp(100px,20%,172px);bottom:6%;left:7%}
-.enemyStats {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;top:14px;right:4%;width:min(414px,92%);background:#faf8f2;padding:12px 16px;border:1px solid #d9ae4b;border-radius:14px}
+#enemy {right:7%;bottom:5%;width:clamp(128px,24.5%,208px);filter:drop-shadow(0 14px 18px rgba(16,11,6,.44))}
+#fighter {width:clamp(104px,19.5%,170px);bottom:5%;left:7%;filter:drop-shadow(0 12px 14px rgba(16,11,6,.42))}
+.enemyStats {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;top:14px;right:4%;width:min(414px,92%);background:#faf8f2ee;padding:12px 16px;border:1px solid #d9ae4b;border-radius:14px}
 #hpText {font-size:13px;color:var(--danger);font-weight:700}
 #hp {height:10px}
 #enemy.fallen {opacity:.5;filter:grayscale(1);transform:translateY(22%) rotate(15deg)}
@@ -675,11 +676,11 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .coinFx,.levelFlash {position:fixed;z-index:18;pointer-events:none}
 .coinFx {left:0;top:0;width:22px}
 .levelFlash {top:32%;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--gold);padding:18px 28px;background:#f7f3e9;border:2px solid #d9ae4b;font-size:24px;border-radius:20px;font-weight:800}
-@keyframes rise {from {translate:0 2px} to {translate:0 -8px}}
+@keyframes rise {from {translate:0 1px} to {translate:0 -5px}}
 @keyframes revealLevel {from {scale:.7;opacity:0} 70% {scale:1.06} to {scale:1;opacity:1}}
 @media(prefers-reduced-motion:no-preference) {
-  #enemy:not(.fallen) {animation:rise 1.6s steps(5) infinite alternate}
-  #portrait {animation:rise 2s steps(4) infinite alternate}
+  #enemy:not(.fallen) {animation:rise 2.6s ease-in-out infinite alternate}
+  #portrait {animation:rise 3.1s ease-in-out infinite alternate}
   #unlock[open],.levelFlash {animation:revealLevel .45s ease-out}
 }
 @media(max-width:730px){
@@ -724,22 +725,22 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .bossCountdown {font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f7f3e9;border:1px solid #baab8d;color:var(--gold);white-space:nowrap}
 
 .arena {cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:inset 0 0 0 1px #62451b1c,0 14px 40px #62451b24}
-#arenaAura {position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 76% 62%,color-mix(in srgb,var(--boss-accent,#e97866) 28%,transparent),transparent 54%);transition:opacity .35s}
-.arena[data-phase=p2] #arenaAura {background:radial-gradient(circle at 76% 60%,color-mix(in srgb,var(--boss-accent,#e97866) 42%,transparent),transparent 58%)}
-.arena[data-phase=p3] #arenaAura {background:radial-gradient(circle at 76% 58%,color-mix(in srgb,var(--boss-accent,#e97866) 56%,transparent),transparent 62%)}
-.arena[data-phase=fallen] #arenaAura {opacity:.2}
+#arenaAura {position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 76% 62%,color-mix(in srgb,var(--boss-accent,#e97866) 24%,transparent),transparent 52%);transition:opacity .35s}
+.arena[data-phase=p2] #arenaAura {background:radial-gradient(circle at 76% 60%,color-mix(in srgb,var(--boss-accent,#e97866) 36%,transparent),transparent 56%)}
+.arena[data-phase=p3] #arenaAura {background:radial-gradient(circle at 76% 58%,color-mix(in srgb,var(--boss-accent,#e97866) 48%,transparent),transparent 60%)}
+.arena[data-phase=fallen] #arenaAura {opacity:.18}
 #arenaFx {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;image-rendering:auto}
-#enemy {z-index:2;transition:transform .12s,filter .12s,opacity .3s}
-#fighter {z-index:2;transition:transform .12s}
+#enemy {z-index:2;transition:transform .14s ease,filter .16s ease,opacity .3s ease}
+#fighter {z-index:2;transition:transform .14s ease}
 #fighter.firing {transform:translate(16px,-4px) scale(1.06)}
 #fighter.equipSwap {animation:equipSwap .18s ease-out}
 @keyframes equipSwap {0%{transform:scale(1)}45%{transform:translateY(-4px) scale(1.09)}100%{transform:scale(1)}}
-#enemy.hit {filter:brightness(1.9) contrast(1.2) drop-shadow(0 0 14px var(--boss-accent,#e97866));transform:translate(5px,-3px) scale(1.04)}
-#enemy.fallen.hit {filter:grayscale(.4) brightness(1.4);transform:translateY(22%) rotate(18deg)}
-.arena.shake {animation:arenaShake .2s steps(3)}
+#enemy.hit {filter:brightness(1.45) contrast(1.1) drop-shadow(0 0 16px var(--boss-accent,#e97866));transform:translate(5px,-3px) scale(1.03)}
+#enemy.fallen.hit {filter:grayscale(.4) brightness(1.3);transform:translateY(22%) rotate(18deg)}
+.arena.shake {animation:arenaShake .2s ease-out}
 @keyframes arenaShake {0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
 
-.enemyStats {z-index:5;display:grid;justify-content:stretch;gap:7px;top:14px;right:4%;width:min(420px,92%);padding:12px 15px;backdrop-filter:blur(6px)}
+.enemyStats {z-index:5;display:grid;justify-content:stretch;gap:7px;top:14px;right:4%;width:min(420px,92%);padding:12px 15px;backdrop-filter:blur(8px)}
 .bossTop,.bossBottom {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .bossIdentity {display:grid;gap:1px;min-width:0}
 .bossIdentity b {font-size:17px;line-height:1.15}
@@ -751,7 +752,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .hpWrap {position:relative;width:100%}
 .hpTick {position:absolute;top:0;bottom:0;width:2px;background:#faf8f2;pointer-events:none}
 .weakBadge {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff6da;border:1px solid #baab8d;color:#4b4436;white-space:nowrap}
-.arenaHint {position:absolute;left:14px;top:14px;z-index:3;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#faf8f2;border:1px solid #d9ae4b;color:#4b4436;pointer-events:none}
+.arenaHint {position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:999px;background:#faf8f2eb;border:1px solid #d9ae4b;color:#4b4436;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
 
 .bossBubble {position:relative;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#ffffff;border:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));color:var(--ink);font-size:13px;font-weight:600;line-height:1.4;min-height:42px;display:flex;align-items:center}
 .bossBubble::before {content:"";position:absolute;top:-7px;right:18%;width:12px;height:12px;background:#ffffff;border-left:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));border-top:1px solid color-mix(in srgb,var(--boss-accent,#d9ae4b) 45%,var(--line));transform:rotate(45deg)}
@@ -965,32 +966,32 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 }
 
 /* Napoleon rütbe sistemi */
-.heroRank {display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;width:max-content;max-width:100%;margin-top:8px;padding:3px 11px 3px 4px;border-radius:999px;font-size:12px;font-weight:750;color:var(--gold);background:linear-gradient(120deg,#eef5f7,#fff6da);border:1px solid #d9ae4b;white-space:nowrap;overflow:hidden}
-.heroRank:hover {border-color:#d9ae4b;color:var(--ink)}
+.heroRank {display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;width:max-content;max-width:100%;margin-top:8px;padding:3px 11px 3px 4px;border-radius:999px;font-size:12px;font-weight:750;color:var(--gold);background:linear-gradient(120deg,#fbf6e7,#fff6da);border:1px solid #d9ae4b;white-space:nowrap;overflow:hidden}
+.heroRank:hover {border-color:#c69528;color:var(--ink)}
 .heroNapoleonImg {width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:center 18%;border:1.5px solid #d9ae4b;flex:none;background:#faf8f2;display:block}
 #heroRankText {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
-.napoleonCard {margin:0 0 18px;padding:18px;border-radius:18px;border:1px solid #baab8d;background:linear-gradient(145deg,#eef5f7,#ffffff);display:grid;gap:13px}
+.napoleonCard {margin:0 0 18px;padding:18px;border-radius:20px;border:1px solid #d9c8a2;background:linear-gradient(145deg,#fff8e2,#ffffff 60%);display:grid;gap:13px}
 .napoleonHero {display:grid;grid-template-columns:152px 1fr;gap:16px;align-items:center}
-.napoleonPortraitBtn {position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border-radius:16px;overflow:hidden;border:2px solid #d9ae4b;background:#eef5f7;box-shadow:0 8px 24px #62451b24;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
-.napoleonPortraitBtn:hover {transform:scale(1.02);border-color:#d9ae4b;box-shadow:0 10px 28px #62451b24,0 0 18px #62451b24}
-.napoleonPortraitBtn.emperor {border-color:#d9ae4b;box-shadow:0 8px 26px #62451b24,0 0 22px #62451b24}
+.napoleonPortraitBtn {position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border-radius:16px;overflow:hidden;border:2px solid #cfa343;background:#262018;box-shadow:0 10px 24px #4d351128,inset 0 0 0 1px rgba(255,244,210,.35);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.napoleonPortraitBtn:hover {transform:scale(1.02);border-color:#e0b44c;box-shadow:0 14px 30px #4d351133}
+.napoleonPortraitBtn.emperor {border-color:#d9ae4b;box-shadow:0 10px 28px #9e6c1238,0 0 0 2px #f5c84e44}
 .napoleonPortrait {width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
-.napoleonZoom {position:absolute;right:6px;bottom:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;color:var(--gold);background:#eef5f7;border:1px solid #d9ae4b;backdrop-filter:blur(4px);pointer-events:none}
+.napoleonZoom {position:absolute;right:7px;bottom:7px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:750;color:#fff8e3;background:rgba(28,22,14,.74);border:1px solid rgba(229,187,92,.55);backdrop-filter:blur(6px);pointer-events:none}
 .napoleonIdentity {display:grid;gap:8px;min-width:0}
 .napoleonHead {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.napoleonHead small {display:block;font-size:12px;font-weight:650;color:#315f77;margin-bottom:2px}
+.napoleonHead small {display:block;font-size:12px;font-weight:650;color:var(--accent);letter-spacing:.03em;margin-bottom:2px}
 .napoleonHead h2 {font-size:21px;color:var(--ink);margin:0;line-height:1.2}
-.rankBadge {flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:#eef5f7;border:1px solid #d9ae4b;color:#315f77;white-space:nowrap}
-.rankBadge.emperor {background:linear-gradient(120deg,#ffe499,#f0bd4f);border-color:#d9ae4b;color:#322618;box-shadow:0 0 14px #62451b24}
-.napoleonLook {font-size:12.5px;color:#315f77;line-height:1.42}
+.rankBadge {flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:#f8f2e2;border:1px solid #d9c28a;color:var(--gold);white-space:nowrap}
+.rankBadge.emperor {background:linear-gradient(120deg,#ffe499,#f0bd4f);border-color:#d9ae4b;color:#322618;box-shadow:0 2px 12px #9e6c1230}
+.napoleonLook {font-size:12.5px;color:var(--dim);line-height:1.45}
 .napoleonMotto {font-size:13px;font-style:italic;color:var(--gold);border-left:3px solid #d9ae4b;padding-left:10px;line-height:1.45}
 .napoleonProgress {display:grid;gap:6px}
-.napoleonProgHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#315f77}
+.napoleonProgHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink)}
 .napoleonProgHead small {color:var(--gold);font-weight:650}
 #napoleonBar {height:12px}
-#napoleonBar::-webkit-progress-value {background:linear-gradient(90deg,#73a8b4,#e97866,#edbc3d)}
-#napoleonBar::-moz-progress-bar {background:#edbc3d}
+#napoleonBar::-webkit-progress-value {background:linear-gradient(90deg,#c98b1e,#e9b53e,#f7d46c)}
+#napoleonBar::-moz-progress-bar {background:#dfaa2f}
 .napoleonMeta {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .napChip {padding:9px 11px;border-radius:12px;background:#faf8f2;border:1px solid #ded5c4;display:grid;gap:2px}
 .napChip small {font-size:11px;color:var(--dim);font-weight:600}
@@ -1001,7 +1002,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .napChip.down strong {color:var(--danger)}
 .napoleonAlert {padding:9px 12px;border-radius:12px;border:1px solid #eab3a6;background:#fff1ee;color:var(--danger);font-size:13px;font-weight:700;line-height:1.4}
 .napoleonRedlines {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.redlineItem {padding:10px 12px;border-radius:12px;border:1px solid #baab8d;background:#faf8f2;display:grid;gap:6px}
+.redlineItem {padding:10px 12px;border-radius:12px;border:1px solid #d9cdb3;background:#faf8f2;display:grid;gap:6px}
 .redlineItem.ok {border-color:#8fbe9f;background:#edf8f0}
 .redlineItem.warn {border-color:#eab3a6;background:#fff1ee}
 .redlineItem.missing {border-style:dashed;border-color:#baab8d}
@@ -1011,8 +1012,8 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .redlineItem.ok .redlineHead small {color:var(--success)}
 .redlineStatus {font-size:12px;font-weight:650;color:var(--danger)}
 .redlineItem.ok .redlineStatus {color:var(--success)}
-.redlineAdd {min-height:34px;padding:0 10px;border-radius:9px;border:1px solid #d9ae4b;background:#eef5f7;color:#315f77;font-size:12px;font-weight:700;justify-self:start}
-.redlineAdd:hover {border-color:#d9ae4b;color:var(--ink)}
+.redlineAdd {min-height:34px;padding:0 10px;border-radius:9px;border:1px solid #d9ae4b;background:#fff7df;color:var(--gold);font-size:12px;font-weight:700;justify-self:start}
+.redlineAdd:hover {border-color:#c69528;color:var(--ink)}
 .napoleonRules {font-size:12px;color:var(--dim);line-height:1.45}
 
 .rankDrawer {border-top:1px solid #ded5c4;padding-top:8px}
@@ -1020,18 +1021,18 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .rankLadder {display:grid;gap:6px;margin-top:10px;max-height:460px;overflow-y:auto;padding-right:2px}
 .rankStep {width:100%;text-align:left;justify-content:stretch;display:grid;grid-template-columns:28px 44px 1fr auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;border:1px solid #ded5c4;background:#ffffff;font-size:13px;font-weight:500;transition:border-color .14s ease,background .14s ease}
 .rankStep:hover {border-color:#d9ae4b;background:#f7f3e9}
-.rankNum {width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;background:#eef5f7;color:var(--dim)}
-.rankThumb {width:44px;height:44px;border-radius:10px;object-fit:cover;object-position:center 18%;border:1.5px solid #baab8d;background:#faf8f2;display:block}
+.rankNum {width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;background:#f4efe2;color:var(--dim)}
+.rankThumb {width:44px;height:44px;border-radius:10px;object-fit:cover;object-position:center 18%;border:1.5px solid #baab8d;background:#262018;display:block}
 .rankInfo {display:grid;min-width:0}
 .rankInfo strong {font-size:14px;color:var(--ink)}
 .rankInfo small {font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rankReq {font-size:12px;font-weight:700;color:#315f77;white-space:nowrap}
-.rankTag {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef5f7;color:var(--dim);white-space:nowrap}
+.rankReq {font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.rankTag {font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#f4efe2;color:var(--dim);white-space:nowrap}
 .rankStep.reached {border-color:#8fbe9f;background:#edf8f0}
 .rankStep.reached .rankNum {background:#edf8f0;color:var(--success)}
 .rankStep.reached .rankThumb {border-color:#8fbe9f}
 .rankStep.reached .rankTag {background:#edf8f0;color:var(--success)}
-.rankStep.current {border-color:#d9ae4b;background:linear-gradient(110deg,#eef5f7,#f7f3e9);box-shadow:0 0 0 1px #62451b24}
+.rankStep.current {border-color:#d9ae4b;background:linear-gradient(110deg,#fff7df,#f9f4e6);box-shadow:0 0 0 1px #d9ae4b44}
 .rankStep.current .rankNum {background:#edbc3d;color:#322618}
 .rankStep.current .rankThumb {border-color:#d9ae4b}
 .rankStep.current .rankTag {background:#fff5d9;color:var(--gold)}
@@ -1040,7 +1041,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 
 #napoleonModal {width:min(440px,94%);max-height:92dvh;overflow-y:auto;padding:20px}
 #napoleonModal .modalHead {margin-bottom:14px}
-#napModalImgWrap {position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;border:2px solid #d9ae4b;background:#eef5f7;margin-bottom:12px}
+#napModalImgWrap {position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;border:2px solid #cfa343;background:#262018;margin-bottom:12px;box-shadow:0 12px 28px #4d351128}
 #napModalImgWrap.emperor {border-color:#d9ae4b;box-shadow:0 0 24px #62451b24}
 #napModalImg {width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
 .napModalMeta {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
@@ -1258,7 +1259,7 @@ body {padding-bottom:44px}
 .armor,.napoleonCard {background:linear-gradient(130deg,#fffdf8,#fff6dd);border-color:#e6d6b3}
 #miniHP,#hp {background:#f6e5e0}
 #miniHP::-webkit-progress-value,#hp::-webkit-progress-value {background:linear-gradient(90deg,#cf6452,#eb9980)}
-#enemy,#fighter {filter:drop-shadow(0 8px 6px #1d142965)}
+#enemy,#fighter {filter:drop-shadow(0 13px 16px rgba(18,12,6,.44))}
 .arena .arenaHint {background:#fffaf1ea;color:var(--ink)}
 .tale i {background:var(--butter)}
 @media(max-width:1240px) {

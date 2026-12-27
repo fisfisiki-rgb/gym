@@ -832,22 +832,21 @@ function renderMap(r) {
     const a = nodes[i], b = nodes[i + 1];
     kids.push(el('line', {
       x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-      stroke: i < r.chapterIdx ? '#40976b' : '#decfae',
+      class: 'mapEdge ' + (i < r.chapterIdx ? 'done' : 'todo'),
       'stroke-width': i < r.chapterIdx ? 4 : 3,
       'stroke-dasharray': i < r.chapterIdx ? 'none' : '6 5'
     }));
   }
   for (const n of nodes) {
     if (n.state === 'now') {
-      kids.push(el('circle', { cx: n.x, cy: n.y, r: 14, fill: '#d3991c22', stroke: '#d3991c66', 'stroke-width': 1.5 }));
+      kids.push(el('circle', { cx: n.x, cy: n.y, r: 14, class: 'mapPulse', 'stroke-width': 1.5 }));
     }
     kids.push(el('circle', {
       cx: n.x, cy: n.y, r: n.state === 'now' ? 9 : 7,
-      fill: n.state === 'done' ? '#40976b' : n.state === 'now' ? '#d3991c' : '#f4eedc',
-      stroke: n.state === 'done' ? '#176344' : n.state === 'now' ? '#a77118' : '#ac9360',
+      class: 'mapNode ' + n.state,
       'stroke-width': 2
     }));
-    const t = el('text', { x: n.x, y: 78, class: 'mapLabel ' + n.state });
+    const t = el('text', { x: n.x, y: 78, class: 'mapLabel ' + n.state, stroke: 'none' });
     t.textContent = n.label;
     kids.push(t);
   }

@@ -126,8 +126,7 @@
   color: var(--ink);
 }
 :root[data-theme="dark"] #camp select {
-  background-color: #24211c;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b3a995' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background: #24211c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23b3a995' stroke-linecap='round' stroke-width='2' d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center/18px;
 }
 :root[data-theme="dark"] ::placeholder {
   color: #847b6a;
@@ -438,6 +437,187 @@
   background: color-mix(in srgb, var(--boss-accent, var(--accent)) 28%, #1d1b17);
 }
 
+:root[data-theme="dark"] .sectionTabs {
+  background: #1f1d18;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .sectionTabs button {
+  color: var(--dim);
+}
+:root[data-theme="dark"] .sectionTabs button:hover {
+  color: var(--ink);
+}
+:root[data-theme="dark"] .sectionTabs button[aria-pressed=true] {
+  background: #332d22;
+  color: var(--gold);
+  box-shadow: 0 2px 8px #00000048;
+}
+:root[data-theme="dark"] .pastChests {
+  background: #282217;
+  border-color: #7c6128;
+  color: var(--gold);
+}
+:root[data-theme="dark"] .pastChests:hover {
+  background: #332a17;
+}
+:root[data-theme="dark"] .item button.useBtn {
+  background: #1d2f24;
+  border-color: #3d6f54;
+  color: #8be0b0;
+}
+
+/* Focus Room dark mode */
+:root[data-theme="dark"] #camp {
+  --edge: #36322a;
+  --paper: #1d1b17;
+}
+:root[data-theme="dark"] .painting {
+  background: #262118;
+}
+:root[data-theme="dark"] #campTime {
+  color: var(--ink);
+}
+:root[data-theme="dark"] #studyQuote {
+  color: #e9dfc8;
+}
+:root[data-theme="dark"] .campChoices button {
+  color: var(--dim);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .campChoices button[aria-pressed=true] {
+  background: #332a17;
+  color: #f3d485;
+  border-color: #8f6f2c;
+}
+:root[data-theme="dark"] #campPrompt,
+:root[data-theme="dark"] #campIntention,
+:root[data-theme="dark"] #campCarry {
+  color: #e4cc92;
+  border-left-color: #8f6f2c;
+}
+:root[data-theme="dark"] #campGoalEdit .goalDial {
+  stroke: #36322a;
+}
+:root[data-theme="dark"] #campChart span {
+  background: linear-gradient(to top, var(--bar, #e5b74a) var(--fill), #2b2720 var(--fill));
+}
+:root[data-theme="dark"] #pinQuote {
+  color: var(--gold);
+}
+:root[data-theme="dark"] #pinQuote:hover {
+  background: #332a17;
+}
+
+/* Positive / neutral / readable dark text overrides across LifeQuest */
+:root[data-theme="dark"] .panorama p,
+:root[data-theme="dark"] #cloudPage .panorama p,
+:root[data-theme="dark"] #shop .panorama p {
+  color: #ddd3bf;
+}
+:root[data-theme="dark"] #character .napoleonMotto {
+  color: #e6d3a0;
+}
+:root[data-theme="dark"] .napChip.up,
+:root[data-theme="dark"] #character .napChip.up,
+:root[data-theme="dark"] .redlineItem.ok,
+:root[data-theme="dark"] .rankStep.reached,
+:root[data-theme="dark"] .rankStep.reached .rankNum,
+:root[data-theme="dark"] .rankStep.reached .rankTag,
+:root[data-theme="dark"] .phaseBadge[data-phase=fallen],
+:root[data-theme="dark"] .watchRow .won {
+  background: #1a2c22;
+  border-color: #37664c;
+  color: #8be0b0;
+}
+:root[data-theme="dark"] #character .napChip.up strong {
+  color: #7ce0aa;
+}
+:root[data-theme="dark"] #character .napChip.down strong {
+  color: #f2968c;
+}
+:root[data-theme="dark"] .rankNum,
+:root[data-theme="dark"] .rankTag {
+  background: #27231d;
+  color: var(--dim);
+}
+:root[data-theme="dark"] .rankBadge {
+  background: #2b2417;
+  border-color: #6b5526;
+  color: var(--gold);
+}
+:root[data-theme="dark"] .redlineAdd {
+  background: #332a17;
+  border-color: #6b5526;
+  color: #f3d485;
+}
+:root[data-theme="dark"] .armor p,
+:root[data-theme="dark"] .preferences label,
+:root[data-theme="dark"] .questExtra,
+:root[data-theme="dark"] #miniText,
+:root[data-theme="dark"] #bossDate,
+:root[data-theme="dark"] .arsenalProgress,
+:root[data-theme="dark"] .dossierLore,
+:root[data-theme="dark"] .pickLine,
+:root[data-theme="dark"] #taleBody p,
+:root[data-theme="dark"] .reviewInsight,
+:root[data-theme="dark"] .recoveryBanner,
+:root[data-theme="dark"] .recoveryBanner p {
+  color: #dfd6c3;
+}
+:root[data-theme="dark"] .recoveryBanner strong,
+:root[data-theme="dark"] .recallYours {
+  color: #9be4bb;
+}
+:root[data-theme="dark"] .specialCard strong,
+:root[data-theme="dark"] .dayCell.frozen,
+:root[data-theme="dark"] .detailTag.frozen,
+:root[data-theme="dark"] .nextTag,
+:root[data-theme="dark"] .zeroBadge {
+  color: #8cc5e8;
+}
+:root[data-theme="dark"] .dayCell.kept {
+  color: #f3d485;
+}
+:root[data-theme="dark"] .stepper .stepInc,
+:root[data-theme="dark"] #taskTemplates button {
+  color: var(--ink);
+}
+:root[data-theme="dark"] .pathAction small {
+  color: #e3c173;
+}
+:root[data-theme="dark"] .pickLine button,
+:root[data-theme="dark"] .tale i {
+  background: #332a17;
+  color: #f3d485;
+}
+:root[data-theme="dark"] #quickPlan.ready {
+  background: #d9a734;
+  border-color: #b5861e;
+  color: #1f1708;
+}
+:root[data-theme="dark"] #daily .taskGroupCard > .row + .row,
+:root[data-theme="dark"] #weekReadout {
+  border-top-color: var(--line);
+}
+:root[data-theme="dark"] #miniHP,
+:root[data-theme="dark"] #hp {
+  background: #33211e;
+}
+:root[data-theme="dark"] .enemyStats {
+  background: #1d1b17e6;
+  border-color: #6c5729;
+}
+:root[data-theme="dark"] .arenaHint,
+:root[data-theme="dark"] .arena .arenaHint {
+  background: #1d1b17e6;
+  border-color: #6c5729;
+  color: #efe9dc;
+}
+:root[data-theme="dark"] .heroRank {
+  background: linear-gradient(120deg, #25221b, #332a17);
+  border-color: #6b5526;
+}
+
 /* History calendar & segmented tabs */
 :root[data-theme="dark"] .dayCell,
 :root[data-theme="dark"] .dayCell.missed {
@@ -483,6 +663,10 @@
 :root[data-theme="dark"] #weekPlot button:is(:hover,[aria-pressed=true]) {
   background: #2d2618;
   border-color: #6b5526;
+  color: #f3d485;
+}
+:root[data-theme="dark"] #weekPlot [aria-pressed=true] span {
+  background: #3a301a;
 }
 :root[data-theme="dark"] .metricTabs button {
   background: #23201b;
@@ -557,7 +741,7 @@
   color: var(--ink);
 }
 
-/* Napolyon: İmparatorluk Yolu surfaces */
+/* Napolyon: İmparatorluk Yolu surfaces & typography */
 :root[data-theme="dark"] .introCard,
 :root[data-theme="dark"] .stageCard,
 :root[data-theme="dark"] .mapCard,
@@ -572,8 +756,6 @@
   border-color: var(--line);
 }
 :root[data-theme="dark"] .introArt,
-:root[data-theme="dark"] .introArt span,
-:root[data-theme="dark"] .introKicker,
 :root[data-theme="dark"] .miniStat,
 :root[data-theme="dark"] .endingItem,
 :root[data-theme="dark"] .rankImgWrap,
@@ -606,6 +788,49 @@
   border-color: var(--line);
   color: var(--ink);
 }
+:root[data-theme="dark"] .introKicker {
+  background: none;
+  border: 0;
+  color: var(--gold);
+}
+:root[data-theme="dark"] .stageText,
+:root[data-theme="dark"] .promoBanner small,
+:root[data-theme="dark"] .logItem,
+:root[data-theme="dark"] .introRules,
+:root[data-theme="dark"] .battleStatus,
+:root[data-theme="dark"] .cycle,
+:root[data-theme="dark"] .cardFace span,
+:root[data-theme="dark"] .orderCard span {
+  color: #d8ceba;
+}
+:root[data-theme="dark"] .rankMeta small,
+:root[data-theme="dark"] .armyHead,
+:root[data-theme="dark"] .unitChip em,
+:root[data-theme="dark"] .stageType,
+:root[data-theme="dark"] .choiceHead small,
+:root[data-theme="dark"] .effTag,
+:root[data-theme="dark"] .logDrawer > summary,
+:root[data-theme="dark"] .battleStatus small,
+:root[data-theme="dark"] .fieldGuide p,
+:root[data-theme="dark"] .commander,
+:root[data-theme="dark"] .deckList summary {
+  color: #a9c6db;
+}
+:root[data-theme="dark"] .mapEdge.todo {
+  stroke: #4b4437;
+}
+:root[data-theme="dark"] .mapNode.todo {
+  fill: #2a261f;
+  stroke: #6b5e46;
+}
+:root[data-theme="dark"] .mapNode.now {
+  fill: #ecc55e;
+  stroke: #f7df99;
+}
+:root[data-theme="dark"] .mapPulse {
+  fill: #e5bb5c28;
+  stroke: #e5bb5c88;
+}
 :root[data-theme="dark"] .battleVersus {
   background: linear-gradient(120deg, #24211c, #1d1b17 50%, #301c1a);
   border-color: var(--line);
@@ -631,14 +856,26 @@
 :root[data-theme="dark"] .modeLinks a,
 :root[data-theme="dark"] #dailyBtn,
 :root[data-theme="dark"] #marchBtn,
-:root[data-theme="dark"] #europeBtn,
 :root[data-theme="dark"] #openTactics {
   background: linear-gradient(104deg, #2c2517, #201d18);
   border-color: #544525;
   color: var(--ink);
 }
+:root[data-theme="dark"] #europeBtn {
+  background: linear-gradient(98deg, #221e17f2 22%, #221e17db 54%, #221e1794 82%, #221e17c8), url('napoleon-atlas.svg?v=6') center 35%/cover;
+  border-color: #6b5526;
+  color: var(--ink);
+}
+:root[data-theme="dark"] #dailyBtn::before,
+:root[data-theme="dark"] #marchBtn::before {
+  opacity: .24;
+}
+:root[data-theme="dark"] .euMap {
+  box-shadow: inset 0 0 0 2px #6b522c, inset 0 0 0 5px #d6b87444, 0 10px 24px #00000066;
+}
 :root[data-theme="dark"] .modeLinks a:hover,
-:root[data-theme="dark"] #openTactics:hover {
+:root[data-theme="dark"] #openTactics:hover,
+:root[data-theme="dark"] #europeBtn:hover {
   border-color: var(--accent);
 }
 :root[data-theme="dark"] .napKpi {

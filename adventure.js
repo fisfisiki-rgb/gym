@@ -433,7 +433,7 @@ function renderBattle(level,wins) {
     const card=node('div','bestiaryCard'+(i===index?' active':''));
     card.style.setProperty('--boss-accent',b.light);
     const cv=node('canvas');
-    cv.width=64;cv.height=50;
+    cv.width=164;cv.height=164;
     cv.setAttribute('aria-hidden','true');
     QuestArt.enemy(cv,i);
     const body=node('div','bestiaryBody');
@@ -617,8 +617,8 @@ let setPreferBlade=()=>{};
 function heroEquip(inBattle=false) {
   const rank=typeof napoleonStatus==='function'?napoleonStatus().index:0;
   return inBattle
-    ? {...state.equip,hand:getActiveHand(),rank}
-    : (getPreferBlade()&&state.equip.blade?{...state.equip,rank}:{...state.equip,hand:getActiveHand(),rank});
+    ? {...state.equip,hand:getActiveHand(),inBattle:true,rank}
+    : {...state.equip,inBattle:false,rank};
 }
 
 // Completely decoupled from `state`, `state.hits`, HP, and cloud sync.

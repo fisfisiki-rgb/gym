@@ -93,7 +93,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   inset:auto 0 0;
   z-index:-1;
   aspect-ratio:4.08;
-  background:url('assets/ufuklar.webp?v=42') center bottom/100% auto no-repeat;
+  background:url('assets/ufuklar.webp?v=48') center bottom/100% auto no-repeat;
   mask-image:linear-gradient(transparent,#000);
   opacity:.23;
 }
@@ -103,23 +103,22 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   overflow: hidden;
   aspect-ratio: 1/1;
   border: 2px solid var(--line-gold);
-  box-shadow: 0 0 32px #62451b24;
-  background: #faf8f2;
+  box-shadow: 0 14px 34px #4d35112e, inset 0 0 0 1px rgba(255,244,210,.3);
+  background: #221d16;
 }
 .introArt img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
 .introArt span {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  right: 8px;
+  bottom: 0;
+  left: 0;
+  right: 0;
   text-align: center;
   font-size: 11.5px;
   font-weight: 750;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #faf8f2;
-  border: 1px solid #d9ae4b;
-  color: var(--gold);
+  letter-spacing: .14em;
+  padding: 18px 10px 8px;
+  background: linear-gradient(to top, rgba(18,14,9,.86) 28%, rgba(18,14,9,.42) 72%, transparent);
+  color: #f4d686;
 }
 .introBody { display: grid; gap: 14px; min-width: 0; }
 .introKicker {
@@ -127,13 +126,10 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   width: max-content;
   font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: .06em;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #fffdf8;
-  border: 1px solid #d9ae4b;
-  color: #315f77;
+  padding: 0;
+  color: var(--accent);
 }
 .introBody h1 { margin: 0; font-size: clamp(26px, 4.5vw, 38px); line-height: 1.1; letter-spacing: -.8px; }
 .introBody p { margin: 0; color: #4b4436; line-height: 1.55; font-size: 15px; }
@@ -251,8 +247,15 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 .mapTop b { font-size: 13.5px; color: var(--gold); }
 .mapTop small { font-size: 12px; color: var(--dim); font-weight: 600; }
-.mapSvg { width: 100%; height: auto; display: block; overflow: visible; }
-.mapLabel { font-size: 11px; font-weight: 700; fill: var(--dim); text-anchor: middle; }
+.mapSvg { width: 100%; height: auto; display: block; overflow: visible; fill: none; stroke: none; stroke-width: 0; }
+.mapSvg text { stroke: none; }
+.mapEdge.done { stroke: #40976b; }
+.mapEdge.todo { stroke: #decfae; }
+.mapPulse { fill: #d3991c22; stroke: #d3991c66; }
+.mapNode.done { fill: #40976b; stroke: #176344; }
+.mapNode.now { fill: #d3991c; stroke: #a77118; }
+.mapNode.todo { fill: #f4eedc; stroke: #ac9360; }
+.mapLabel { font-size: 11px; font-weight: 700; fill: var(--dim); stroke: none; text-anchor: middle; }
 .mapLabel.done { fill: var(--success); }
 .mapLabel.now { fill: var(--gold); }
 
@@ -803,7 +806,7 @@ dialog::backdrop { background: #34261161; backdrop-filter:blur(4px); }
   position:absolute;
   inset:0;
   z-index:-1;
-  background:url('assets/vadiler.webp?v=42') right 33.32%/100% 410% no-repeat;
+  background:url('assets/vadiler.webp?v=48') right 33.32%/100% 410% no-repeat;
   mask-image:linear-gradient(100deg,transparent 25%,#000 79%,transparent);
   opacity:.3;
 }
