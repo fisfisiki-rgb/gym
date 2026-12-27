@@ -71,7 +71,9 @@
 #weekPlot button {display:grid;justify-items:center;padding:9px 0;border-radius:12px;gap:7px;color:var(--dim);font-size:14px;border:1px solid transparent}
 #weekPlot small,#weekPlot b {font-size:13px}
 #weekPlot span {height:92px;display:flex;align-items:flex-end;background:#f2eee4;width:clamp(15px,4.5vw,42px);border-radius:8px;overflow:hidden}
-#weekPlot i {background:linear-gradient(#ffcf4e,#e3a72f);width:100%;border-radius:8px}
+#weekPlot i {background:linear-gradient(#ffcf4e,#e3a72f);width:100%;border-radius:8px;transition:height .28s ease}
+#weekPlot .goalMet i {background:linear-gradient(#4ca67a,#226646)}
+#weekPlot button {transition:background .15s ease,border-color .15s ease,color .15s ease}
 #weekPlot button:is(:hover,[aria-pressed=true]) {background:#fff9e6;border-color:#f0db99;color:#6d4807}
 #weekPlot [aria-pressed=true] span {background:#f1e4c3}
 #weekReadout {display:flex;min-height:40px;width:100%;border-top:1px solid #eee9df;padding-top:10px;color:var(--accent);font-size:14px}

@@ -65,8 +65,13 @@ const Daily = (() => {
     }));
     const n = watch(), kids = [head,tile];
     if (result) {
+      const ceilingNote = result.score > result.best
+        ? 'Ek disiplin yedeğiyle standart tavan olan ' + result.best + ' puanı aştın!'
+        : result.score === result.best
+          ? 'Sissiz erişilebilecek en yüksek puana (' + result.best + ') ulaştın!'
+          : 'Bu savaşta standart yedekle sissiz en çok ' + result.best + ' puan alınabilirdi.';
       kids.push(node('h1','',result.score >= 7 ? 'Zafer' : 'Yenilgi'),
-        node('p','stageText',result.score + ' / 12 puan. Bu savaşta sis olmasaydı en çok ' + result.best + ' alınabilirdi.'),
+        node('p','stageText',result.score + ' / 12 puan. ' + ceilingNote),
         week,node('p','stageText',(n ? n + ' gündür nöbettesin. ' : '') + 'Yeni muharebe 04.00’te gelir.'));
     } else {
       const command = node('p','commander');

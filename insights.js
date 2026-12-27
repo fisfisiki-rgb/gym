@@ -34,7 +34,10 @@ function taskExtras(row,task,earned,off) {
       input.disabled=!!earned;
       input.onchange=()=>{
         if(day!==dayKey()) return refreshDay();
-        (state.subticks[day]??={})[task.id]=input.checked?[...checks,i]:checks.filter(j=>j!==i);
+        const latest=state.subticks[day]?.[task.id]||[];
+        const next=input.checked?[...new Set([...latest,i])]:latest.filter(j=>j!==i);
+        if(next.length) (state.subticks[day]??={})[task.id]=next;
+        else if(state.subticks[day]) delete state.subticks[day][task.id];
         save();
         const list=$(row.id)?.querySelector('.questExtra details');
         if(list){
@@ -102,7 +105,9 @@ function showStats(){
   if(estimate) $('periodStats').append(node('p','','Planı kaydedilmemiş günlerin oranları mevcut görev programından tahmin edilir.'));
 }
 function radarChart(){
-  const canvas=$('radar'),ctx=canvas.getContext('2d'),xp=skillTotals();
+  const canvas=$('radar');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d'),xp=skillTotals();
   const keys=Object.keys(skills), max=Math.max(...Object.values(xp),1);
   const point=(i,r)=>[360+r*Math.sin(i*Math.PI/3),255-r*Math.cos(i*Math.PI/3)];
   ctx.clearRect(0,0,720,510);

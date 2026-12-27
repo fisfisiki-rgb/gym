@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fffaf0">
+  <meta name="description" content="Napolyon: İmparatorluk Yolu — tarihsel kararlar, üç cepheli muharebe masası, Avrupa Harekâtı, Günün Muharebesi ve strateji gelişim grafikleri.">
   <title>Napolyon: İmparatorluk Yolu</title>
   <link rel="icon" href="quest192.png">
   <link rel="apple-touch-icon" href="quest192.png">
-  <link rel="stylesheet" href="type.css?v=42">
-  <link rel="stylesheet" href="napoleon-sim.css?v=44">
+  <link rel="stylesheet" href="type.css?v=45">
+  <link rel="stylesheet" href="napoleon-sim.css?v=45">
 </head>
 <body>
   <header class="simHeader">
@@ -70,6 +71,8 @@
         <a href="#gunluk" id="dailyBtn"><span><b>Günün Muharebesi</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="#yuruyus" id="marchBtn"><span><b>Uzun Yürüyüş</b><small></small></span><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
       </div>
+
+      <section id="commandCharts" class="panel commandCharts" aria-label="Komuta ve strateji gelişimi"></section>
 
       <div class="introSub">
         <details class="panel wide">
@@ -143,6 +146,7 @@
               <div class="unitChip"><span>Süvari</span><b id="uCav">0</b><em>Kuşatma &amp; hız</em></div>
               <div class="unitChip"><span>Topçu</span><b id="uArt">0</b><em>Ağır darbe</em></div>
             </div>
+            <div id="armyBreakpoints" class="armyBreakpoints"></div>
           </div>
         </aside>
 
@@ -173,12 +177,13 @@
   <script src="napoleon-field.js?v=42"></script>
   <script src="napoleon-events.js?v=42"></script>
   <script src="napoleon-table.js?v=44"></script>
-  <script src="napoleon-daily.js?v=42"></script>
+  <script src="napoleon-daily.js?v=45"></script>
   <script src="napoleon-march.js?v=42"></script>
   <script src="napoleon-save.js?v=42"></script>
   <script src="napoleon-europe.js?v=42"></script>
   <script src="napoleon-atlas.js?v=42"></script>
-  <script src="napoleon-sim.js?v=42"></script>
-  <script src="napoleon-tactics.js?v=44"></script>
+  <script src="napoleon-sim.js?v=45"></script>
+  <script src="napoleon-tactics.js?v=45"></script>
+  <script src="napoleon-charts.js?v=45"></script>
 </body>
 </html>

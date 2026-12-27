@@ -30,7 +30,8 @@
   --gold:#805408;
   --butter:#fff6d9;
   --honey:#f5c84e;
-  --soft-shadow:0 8px 30px #63480c09,0 2px 4px #63480c04;
+  --soft-shadow:0 10px 30px #5e44100a,0 2px 5px #5e441006,inset 0 1px 0 #ffffffcc;
+  --hover-shadow:0 14px 36px #5e441012,0 3px 8px #5e44100a;
   --success:#226646;
   --danger:#9b382f;
   color-scheme:light;

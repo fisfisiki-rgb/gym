@@ -42,6 +42,18 @@ else (() => {
   const {node,button,counter,cartography}=Table;
   const {corps,maps}=Field;
   const dialog=$('tactics'), body=$('tacticsBody'), name=t=>corps[t].name;
+  const TACTICS_KEY='napoleon.tactics.v1';
+  function loadTactics() {
+    try {
+      const d=JSON.parse(localStorage.getItem(TACTICS_KEY));
+      if(d && Array.isArray(d.byStage) && d.byStage.length===3) return d;
+    } catch {}
+    return {total:0,correct:0,byStage:[[0,0],[0,0],[0,0]],recent:[]};
+  }
+  function saveTactics(d) {
+    try { localStorage.setItem(TACTICS_KEY,JSON.stringify(d)); } catch {}
+    window.dispatchEvent(new Event('napoleontactics'));
+  }
   let quiz,index,score,round=0;
   function start() {
     quiz=tacticsRound(Field,questDay()+'-'+round++);
@@ -82,6 +94,17 @@ else (() => {
       const best=q.options.find(o=>o.points===q.best);
       const correct=selected===best;
       if(correct) score++;
+      const stats=loadTactics();
+      stats.total++;
+      if(correct) stats.correct++;
+      stats.byStage[stage][0]+=Number(correct);
+      stats.byStage[stage][1]++;
+      const more=index<quiz.length-1;
+      if(!more) {
+        stats.recent=[...(stats.recent||[]),score].slice(-12);
+      }
+      saveTactics(stats);
+
       q.options.forEach((o,i)=>{
         const b=answers.children[i];
         b.disabled=true;
@@ -94,8 +117,10 @@ else (() => {
       const bestLine=lines[0];
       result.append(node('b','',correct?'Doğru hamle':'En iyi seçim · '+label(best)),
         node('p','',stage ? explanation : '5 temel'+(bestLine.terrain?' + 2 arazi':'')+(bestLine.counter?' + 3 üstünlük':'')+' = '+bestLine.power+' güç. Rakibin gücü '+bestLine.opposing+'.'));
-      const more=index<quiz.length-1;
-      if(!more) result.append(node('strong','','Sonuç · '+score+' / 3 doğru'));
+      if(!more) {
+        const overallPct=Math.round(stats.correct*100/Math.max(1,stats.total));
+        result.append(node('strong','','Sonuç · '+score+' / 3 doğru · Genel isabet %'+overallPct+' ('+stats.correct+'/'+stats.total+')'));
+      }
       const next=button('btnPrimary',more?'Sonraki soru':'Yeni üç soru',()=>{
         if(more) {index++;paint();} else start();
       });

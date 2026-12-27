@@ -1025,3 +1025,129 @@ dialog::backdrop { background: #34261161; backdrop-filter:blur(4px); }
   .puzzleMap div>b,.puzzleMap div>span:not(.counter) {font-size:11px;padding:4px}
   .puzzleChoices button {font-size:13px;padding:8px 10px}
 }
+
+/* Komuta ve strateji gelişimi grafikleri */
+.commandCharts {
+  margin-top: 14px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: linear-gradient(155deg, #fffdf8, #fff 60%);
+  box-shadow: var(--soft-shadow);
+  display: grid;
+  gap: 14px;
+}
+.napChartHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.napChartHead h2 {
+  margin: 0;
+  font: 650 20px/1.2 var(--serif);
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.napChartHead small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.napSegTabs {
+  display: inline-flex;
+  background: #f4efe2;
+  border-radius: 11px;
+  padding: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.napSegTabs button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--dim);
+}
+.napSegTabs button[aria-selected=true] {
+  background: #fff;
+  color: var(--gold);
+  box-shadow: 0 1px 4px #3c290f18;
+}
+.napChartBody {
+  display: grid;
+  gap: 12px;
+}
+.napChartKpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.napKpi {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fcfaf3;
+  border: 1px solid #eae2d0;
+  display: grid;
+  gap: 2px;
+}
+.napKpi small { font-size: 11px; color: var(--dim); font-weight: 600; }
+.napKpi b { font-size: 16px; color: var(--ink); }
+.napSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: none;
+  stroke-width: 0;
+  overflow: visible;
+  user-select: none;
+}
+.napSvg text { stroke: none; }
+.napGridLine { stroke: #ede6d6; stroke-width: 1; }
+.napRefLine { stroke: #c79a3b; stroke-width: 1.4; stroke-dasharray: 5 4; }
+.napRefTxt { font: 650 10.5px var(--sans); fill: #84590b; stroke: none; }
+.napAxis { font: 600 11px var(--sans); fill: #776f60; stroke: none; }
+.napBarVal { font: 700 10.5px var(--sans); fill: var(--ink); stroke: none; }
+.napLegend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.napChartNote {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.napTacBars { display: grid; gap: 10px; }
+.napTacRow { display: grid; gap: 5px; }
+.napTacHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.napTacHead span { font-size: 12px; color: var(--dim); font-weight: 600; }
+.napTacTrack { height: 8px; border-radius: 999px; background: #efe9dc; overflow: hidden; }
+.napTacFill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #315e97, #2d8259); transition: width .3s ease; }
+
+/* Campaign army battlefield breakpoint gauges */
+.armyBreakpoints {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 7px;
+}
+.bpRow { display: grid; gap: 3px; }
+.bpHead { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11.5px; color: var(--dim); font-weight: 650; }
+.bpHead small { color: var(--gold); font-weight: 700; }
+.bpTrack { height: 5px; border-radius: 999px; background: #efe9dc; overflow: hidden; }
+.bpFill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d7a32d, #b47d16); transition: width .28s ease; }
+.bpFill.max { background: linear-gradient(90deg, #34946a, #226646); }
+
+@media (max-width: 680px) {
+  .commandCharts { padding: 15px 14px; border-radius: 16px; }
+  .napChartKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

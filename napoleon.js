@@ -136,6 +136,7 @@ function napoleonStatus() {
   const cur = new Date(firstKey + 'T12:00');
   let score = 0, bestScore = 0, run = 0, missed = 0, lastDelta = 0, todayGain = 0;
   let lastPenalty = null;
+  const timeline = {};
 
   while (true) {
     const k = typeof calendarKey === 'function' ? calendarKey(cur) : day;
@@ -224,6 +225,8 @@ function napoleonStatus() {
       lastDelta = dayDelta;
     }
 
+    const rAt = rankForScore(score);
+    timeline[k] = {date: k, score, delta: dayDelta, rankIndex: rAt.index, rankName: rAt.rank.name, penalty: dayReasons.length > 0};
     if (score > bestScore) bestScore = score;
     cur.setDate(cur.getDate() + 1);
   }
@@ -239,27 +242,48 @@ function napoleonStatus() {
     bestIndex: best.index, bestRank: best.rank,
     todayGain, todayMet, lastDelta,
     streakDays: run, missedDays: missed, progressPct,
-    redlines, study, lastPenalty
+    redlines, study, lastPenalty, timeline
   };
+}
+
+function napoleonHistory(daysCount = 30) {
+  const st = napoleonStatus();
+  const map = st.timeline || {};
+  const list = [];
+  for (let i = daysCount - 1; i >= 0; i--) {
+    const k = typeof shifted === 'function' ? shifted(day, -i) : day;
+    const entry = map[k];
+    list.push(entry || {date: k, score: 0, delta: 0, rankIndex: 0, rankName: NAPOLEON_RANKS[0].name, penalty: false});
+  }
+  return list;
+}
+
+function rankFlash(promoted, rankName, extra = '') {
+  if (typeof document === 'undefined' || !document.body) return;
+  const old = document.querySelector('.rankFlash');
+  if (old) old.remove();
+  const banner = document.createElement('div');
+  banner.className = 'rankFlash ' + (promoted ? 'up' : 'down');
+  banner.setAttribute('role', 'status');
+  banner.textContent = promoted
+    ? '★ Terfi! Napolyon artık ' + rankName
+    : 'Napolyon ' + rankName + ' rütbesine geriledi' + (extra ? ' · ' + extra : '');
+  document.body.append(banner);
+  setTimeout(() => banner.remove(), 3400);
 }
 
 function renderNapoleon() {
   const st = napoleonStatus();
   const total = NAPOLEON_RANKS.length;
 
-  // Notify on promotion or demotion compared to last seen rank index.
+  // Notify on promotion or demotion via a dedicated banner so task toasts never overwrite it.
   try {
     const rawPrev = localStorage.getItem(NAPOLEON_KEY);
     if (rawPrev !== null) {
       const prev = Number(rawPrev);
       if (Number.isInteger(prev) && prev >= 0 && prev < total && prev !== st.index) {
-        if (typeof toast === 'function') {
-          if (st.index > prev) toast('Terfi! Napolyon artık ' + st.rank.name + '!');
-          else {
-            const extra = st.lastPenalty?.reasons?.length ? ' (' + st.lastPenalty.reasons.join(', ') + ')' : '';
-            toast('Disiplin düştü! Napolyon ' + st.rank.name + ' rütbesine geriledi.' + extra);
-          }
-        }
+        if (st.index > prev) rankFlash(true, st.rank.name);
+        else rankFlash(false, st.rank.name, st.lastPenalty?.reasons?.join(', ') || '');
       }
     }
     localStorage.setItem(NAPOLEON_KEY, String(st.index));
@@ -364,7 +388,7 @@ function renderNapoleon() {
     if (st.lastPenalty?.reasons?.length) {
       const dateStr = typeof shortDate === 'function' ? shortDate(st.lastPenalty.date) + ' · ' : '';
       alertEl.hidden = false;
-      alertEl.textContent = 'Son düşüş (' + dateStr + st.lastPenalty.reasons.join(' · ') + ')';
+      alertEl.textContent = 'Son düşüş · ' + dateStr + st.lastPenalty.reasons.join(' · ');
     } else {
       alertEl.hidden = true;
       alertEl.textContent = '';

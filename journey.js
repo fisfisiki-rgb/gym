@@ -72,7 +72,12 @@
     const minutes=stats.reduce((n,s)=>n+s.minutes,0);
     const count=stats.reduce((n,s)=>n+s.n,0);
     $('weekSummary').textContent='Son 7 günde '+count+' ana görev · '+minutes+' dk odak';
-    const max=Math.max(1,...stats.map(s=>s.minutes));
+    let focusGoal=25;
+    try {
+      const c=JSON.parse(localStorage.getItem('lifequest.camp.v1'));
+      if (Number.isFinite(c?.goal) && c.goal>=1) focusGoal=c.goal;
+    } catch {}
+    const max=Math.max(focusGoal,...stats.map(s=>s.minutes));
     const selected=stats.find(s=>s.key===selectedDay)||stats[stats.length-1];
     const note=s=>shortDate(s.key)+' · '+(s.estimate?'~':'')+s.n+'/'+s.total+' görev · '+s.minutes+' dk';
     $('weekPlot').replaceChildren(...stats.map(s=>{
@@ -81,6 +86,7 @@
       const ratio=focus ? s.minutes/max : s.total ? s.n/s.total : 0;
       fill.style.height=(100*ratio)+'%';
       track.append(fill);
+      b.classList.toggle('goalMet',focus ? s.minutes>=focusGoal : s.total>0 && s.n===s.total);
       b.append(node('b','',focus?s.minutes+' dk':s.total?'%'+Math.round(ratio*100):'—'),track,
         node('small','',s.key===day?'Bugün':weekdays[weekday(s.key)]));
       b.setAttribute('aria-pressed',s===selected);

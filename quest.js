@@ -177,8 +177,8 @@ function settleDays() {
     state.tasks = state.tasks.filter(t=>!drop.has(t.id));
     changed = true;
   }
-  // Retain partial steps for unfinished one-offs and explicitly postponed tasks.
-  for(const date of Object.keys(state.subticks).sort()){
+  // Retain the latest partial steps for unfinished one-offs and explicitly postponed tasks.
+  for(const date of Object.keys(state.subticks).sort().reverse()){
     if(date>=day) continue;
     for(const t of state.tasks){
       if((t.once||t.extra===day)&&state.subticks[date][t.id]){
@@ -232,7 +232,7 @@ function streak() {
 }
 function taskStreak(task) {
   if (task.once) return 0;
-  let count = state.days[day]?.[task.id] ? 1 : 0;
+  let count = isTaskSatisfied(task) ? 1 : 0;
   const date = new Date(day+'T12:00');
   const floor = task.created || '2000-01-01';
   for (let i=0;i<365;i++) {
@@ -412,8 +412,9 @@ function toggle(task, keepCount = 0) {
       render();
       return false;
     }
+    const undoSkill = (skills[state.earnedSkills[day]?.[task.id] || task.skill] || skills.focus)[0];
     message = 'Geri alındı · −' + amount + ' altın · −' + xpOf(day,task.id) + ' XP · ' +
-      skills[state.earnedSkills[day][task.id]][0] +
+      undoSkill +
       (bonus ? ' · Tam gün bonusu geri alındı' : '');
     takeBack(task.id, keepCount);
     if (bonus) delete state.bonuses[day];
@@ -853,7 +854,6 @@ function renderHistory(totalXP) {
   $('heatmap').replaceChildren(...cells);
   renderDayDetail(selectedDay);
   renderInsights();
-  window.dispatchEvent(new Event('historyrender'));
 
   // Per-task completion rate over the last 30 days (since task creation).
   const start30 = new Date(day+'T12:00');
@@ -903,6 +903,7 @@ function renderHistory(totalXP) {
   } else {
     $('taskStats').replaceChildren(...rows);
   }
+  window.dispatchEvent(new Event('historyrender'));
 }
 function taskBucket(task, pickSet) {
   if (pickSet.has(task.id)) return 'picks';
@@ -1399,19 +1400,23 @@ function resetRewardForm() {
   $('rewardForm').reset();
 }
 function buyFreeze() {
+  if (day !== dayKey()) refreshDay();
   if (state.freezes >= MAX_FREEZES) return;
   ask('Seri Koruma', FREEZE_COST + ' altın harcayıp 1 günlük Seri Koruma almak istiyor musun? Hedef tutmayan bir günde otomatik devreye girer.', 'Satın al', () => {
+    if (day !== dayKey()) refreshDay();
     if (totals().gold < FREEZE_COST || state.freezes >= MAX_FREEZES) return;
     state.freezes++;
-    state.purchases.push({id:makeId(), name:'Seri Koruma', gold:FREEZE_COST, date:dayKey(), kind:'freeze', used:true});
+    state.purchases.push({id:makeId(), name:'Seri Koruma', gold:FREEZE_COST, date:day, kind:'freeze', used:true});
     save();
     toast('Seri Koruma eklendi! −' + FREEZE_COST + ' altın');
   });
 }
 function buy(reward) {
+  if (day !== dayKey()) refreshDay();
   ask(reward.name, reward.gold + ' altın harcayıp bu ödülü çantana eklemek istiyor musun?', 'Satın al', () => {
+    if (day !== dayKey()) refreshDay();
     if (totals().gold < reward.gold) return;
-    state.purchases.push({id:makeId(), rewardId:reward.id, name:reward.name, gold:reward.gold, date:dayKey(), used:false});
+    state.purchases.push({id:makeId(), rewardId:reward.id, name:reward.name, gold:reward.gold, date:day, used:false});
     save();
     toast('Çantana eklendi! −' + reward.gold + ' altın');
   });
@@ -1499,8 +1504,9 @@ function renderShop() {
     use.className = 'useBtn';
     use.textContent = 'Kullan';
     use.onclick = () => {
+      if (day !== dayKey()) refreshDay();
       purchase.used = true;
-      purchase.usedDate = dayKey();
+      purchase.usedDate = day;
       save();
       toast('Ödül kullanıldı: ' + purchase.name);
     };
@@ -1552,6 +1558,8 @@ function refreshDay() {
 window.addEventListener('storage',event=>{
   if (event.key !== KEY && event.key !== null) return;
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+  const nextDay = dayKey();
+  if (day !== nextDay) { day = nextDay; selectedDay = nextDay; }
   state = load().data;
   render();
 });

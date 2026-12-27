@@ -1149,6 +1149,7 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .extraDrawer {border-radius:15px;border:1px solid var(--line);background:#ffffff;overflow:hidden}
 .extraDrawer[hidden] {display:none}
 .extraDrawer > summary {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;list-style:none;cursor:pointer;font-size:14px;font-weight:700;color:var(--ink)}
+.extraDrawer > summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;border-radius:14px}
 .extraDrawer > summary::-webkit-details-marker {display:none}
 .extraDrawer > summary::after {content:"▸";font-size:13px;color:var(--dim);flex:none;transition:transform .15s ease}
 .extraDrawer[open] > summary::after {transform:rotate(90deg)}
@@ -1312,5 +1313,14 @@ body {padding-bottom:44px}
 .gain .taskFocus {
   padding:5px 9px; margin-top:3px; min-height:32px; border-radius:9px;
   font-size:12px; font-weight:700; color:var(--gold); background:var(--butter);
+  transition:background .15s ease,transform .12s ease;
 }
 .taskFocus:hover {background:#ffebad}
+body {background:radial-gradient(1100px 460px at 50% -80px,#fff4d438,transparent 65%),var(--bg)}
+header {backdrop-filter:blur(10px);background:#ffffffeb}
+.primary,.secondary,.pages a,.taskGroupCard>.row,.statCard,.box,.chartCard {transition:background .16s ease,border-color .16s ease,box-shadow .18s ease,color .15s ease}
+@media(hover:hover) {
+  .statCard:hover,.reviewKpi:hover {border-color:#d8cbb0}
+  .primary:hover:not(:disabled) {box-shadow:inset 0 0 0 1px #c78b0c36,0 6px 16px #ac730724}
+}
+

@@ -544,6 +544,13 @@ function loadStore() {
       }
       if (r && r.revision === 3) Object.assign(r,{ deck:openingDeck(r.seed,START_CARDS + r.wins), offer:null, revision:4 });
       if (r && !CHAPTERS[r.chapterIdx]?.steps[r.stepIdx]) raw.run = null;
+      const cleaned = typeof NapoleonSave !== 'undefined' ? NapoleonSave.clean(raw) : null;
+      if (cleaned) {
+        return {
+          ...cleaned,
+          meta: { ...DEFAULT_META(), ...cleaned.meta }
+        };
+      }
       return {
         at: raw.at,
         drill: raw.drill || null,
@@ -1360,6 +1367,7 @@ function renderStage(r) {
           r.stepIdx = 0;
           r.phase = 'step';
           r.year = CHAPTERS[r.chapterIdx].year;
+          r.deltas = {};
         }
         saveStore();
         render();
@@ -1605,13 +1613,14 @@ function render() {
   $('introScreen').hidden = $('gameScreen').hidden = $('restartTopBtn').hidden = true;
   $('fieldScreen').hidden = $('drillScreen').hidden = $('dailyScreen').hidden = $('marchScreen').hidden = true;
   $('europeScreen').hidden = true;
-  if (location.hash === '#avrupa') return store.europe?.field ? Table.render(store.europe.field,'europe') : Atlas.lobby();
-  if (field) return Table.render(field,drill ? 'drill' : daily ? 'daily' : march ? 'march' : 'run');
-  if (daily) return Daily.lobby();
-  if (march) return March.lobby();
-  if (drill) return Table.lobby();
+  if (location.hash === '#avrupa') { store.europe?.field ? Table.render(store.europe.field,'europe') : Atlas.lobby(); return; }
+  if (field) { Table.render(field,drill ? 'drill' : daily ? 'daily' : march ? 'march' : 'run'); return; }
+  if (daily) { Daily.lobby(); return; }
+  if (march) { March.lobby(); return; }
+  if (drill) { Table.lobby(); return; }
   if (!store.run || menu) {
     renderIntro();
+    window.dispatchEvent(new Event('napoleonrender'));
     return;
   }
   $('gameScreen').hidden = false;
@@ -1621,6 +1630,7 @@ function render() {
   renderMap(store.run);
   renderSidebar(store.run);
   renderStage(store.run);
+  window.dispatchEvent(new Event('napoleonrender'));
 }
 
 function startNewRun() {

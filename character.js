@@ -151,17 +151,19 @@ function celebrate(items) {
   $('unlock').showModal();
 }
 function buyCosmetic(kind, item) {
+  if (typeof dayKey === 'function' && typeof day === 'string' && day !== dayKey() && typeof refreshDay === 'function') refreshDay();
   if (state.owned.includes(item.id)) return;
   if (totals().gold < item.price) {
     toast(item.price + ' altın gerekli.');
     return;
   }
   ask(item.name, item.price + ' altın harcayıp bu ' + kinds[kind] + ' görünümünü açmak istiyor musun?', 'Satın al', () => {
+    if (typeof dayKey === 'function' && typeof day === 'string' && day !== dayKey() && typeof refreshDay === 'function') refreshDay();
     if (totals().gold < item.price || state.owned.includes(item.id)) return;
     state.owned.push(item.id);
     state.look[kind] = item.id;
     if (kind==='scene') setAutoSky(false);
-    state.purchases.push({id:makeId(), name:'Koleksiyon · ' + item.name, gold:item.price, date:dayKey(), kind:'cosmetic', used:true});
+    state.purchases.push({id:makeId(), name:'Koleksiyon · ' + item.name, gold:item.price, date:day, kind:'cosmetic', used:true});
 
     save();
     toast(item.name + ' açıldı! −' + item.price + ' altın');

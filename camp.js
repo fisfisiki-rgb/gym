@@ -132,7 +132,102 @@
     } catch { /* The timer also works without a wake lock. */ }
     finally {acquiring=false;}
   }
+  // Optional Web Audio auditory masking (strictly off by default, zero audio files).
+  let ambientNode=null, ambientGain=null;
+  function stopAmbient() {
+    try {
+      if (ambientGain && audioCtx) ambientGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+      if (ambientNode) {
+        const ref=ambientNode;
+        setTimeout(()=>{ try { ref.stop(); ref.disconnect(); } catch {} }, 180);
+      }
+    } catch {}
+    ambientNode=null;
+    ambientGain=null;
+  }
+  function syncAmbient() {
+    const mode=prefs.ambient || 'off';
+    const running=data.active?.since!=null && !data.active.rest && !data.active.finished;
+    if (!running || mode==='off' || !window.AudioContext) {
+      stopAmbient();
+      return;
+    }
+    if (ambientNode && ambientNode._mode===mode) return;
+    stopAmbient();
+    try {
+      audioCtx ||= new AudioContext();
+      audioCtx.resume().catch(()=>{});
+      const rate=audioCtx.sampleRate, len=rate*4;
+      const buf=audioCtx.createBuffer(1,len,rate), out=buf.getChannelData(0);
+      if (mode==='brown') {
+        let last=0;
+        for (let i=0;i<len;i++) {
+          const w=Math.random()*2-1;
+          last=(last+0.02*w)/1.02;
+          out[i]=last*3.1;
+        }
+      } else {
+        let b0=0,b1=0,b2=0;
+        for (let i=0;i<len;i++) {
+          const w=Math.random()*2-1;
+          b0=0.997*b0+w*0.029;
+          b1=0.985*b1+w*0.032;
+          b2=0.950*b2+w*0.048;
+          out[i]=(b0+b1+b2+w*0.05)*1.6;
+        }
+      }
+      const src=audioCtx.createBufferSource();
+      src.buffer=buf;
+      src.loop=true;
+      src._mode=mode;
+      const filter=audioCtx.createBiquadFilter();
+      filter.type=mode==='brown'?'lowpass':'bandpass';
+      filter.frequency.value=mode==='brown'?340:880;
+      filter.Q.value=mode==='brown'?0.7:0.45;
+      const gain=audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001,audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(mode==='brown'?0.11:0.065,audioCtx.currentTime+0.5);
+      src.connect(filter).connect(gain).connect(audioCtx.destination);
+      src.start();
+      ambientNode=src;
+      ambientGain=gain;
+    } catch {}
+  }
+  const ambientBar=$('ambientPills');
+  if (ambientBar) {
+    const syncAmbientButtons=()=>{
+      const cur=prefs.ambient || 'off';
+      for (const b of ambientBar.querySelectorAll('button'))
+        b.setAttribute('aria-pressed',String(b.dataset.ambient===cur));
+    };
+    for (const b of ambientBar.querySelectorAll('button')) {
+      b.onclick=()=>{
+        prefs.ambient=b.dataset.ambient;
+        storePrefs();
+        syncAmbientButtons();
+        syncAmbient();
+      };
+    }
+    syncAmbientButtons();
+  }
+
+  // 1-tap implementation intention presets ("If-Then", Gollwitzer & Sheeran 2006 / 2024 meta-analysis)
+  const ifIdeas=[
+    'Telefonu başka odaya koyup ilk satıra döneceğim.',
+    'Aklıma geleni nota yazıp işime döneceğim.',
+    'Zorlanırsam yalnızca 2 dakika daha devam edeceğim.'
+  ];
+  if ($('ifChips')) {
+    $('ifChips').replaceChildren(...ifIdeas.map(text=>{
+      const b=node('button','',text);
+      b.type='button';
+      b.onclick=()=>{$('campIf').value=text;$('campIf').focus();};
+      return b;
+    }));
+  }
+
   function ring(rest) {
+    stopAmbient();
     if (prefs.focusSound!==false && audioCtx) [659,784,1047].forEach((hz,i)=>{
       const t=audioCtx.currentTime+i*.28, osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
       osc.type='triangle';osc.frequency.value=hz;
@@ -238,7 +333,9 @@
     options(false);
     selectedGuide='';
     // Sound is only allowed after a tap, so prepare it now.
-    if (prefs.focusSound!==false && window.AudioContext) try {audioCtx ||= new AudioContext();audioCtx.resume().catch(()=>{});} catch {}
+    if ((prefs.focusSound!==false || (prefs.ambient && prefs.ambient!=='off')) && window.AudioContext) {
+      try {audioCtx ||= new AudioContext();audioCtx.resume().catch(()=>{});} catch {}
+    }
     commit();
     window.scrollTo(0,0);
   };
@@ -253,9 +350,45 @@
     location.hash='#odak';
     scrollTo(0,0);
   };
+  // Cyclic sighing guided reset for 3-minute micro-breaks (Balban et al., 2023, Cell Reports Medicine)
+  let breathTimer=null, breathActive=false, breathStep=0;
+  const BREATH_PHASES=[
+    {cls:'in1',text:'1. Burundan nefes al',ms:2200},
+    {cls:'in2',text:'2. Kısa bir ek nefes daha al',ms:1100},
+    {cls:'out',text:'3. Ağızdan uzun ve yavaşça ver',ms:5500}
+  ];
+  function stopBreath() {
+    clearTimeout(breathTimer);
+    breathTimer=null;
+    breathActive=false;
+    const orb=$('breathOrb'), cue=$('breathCue'), btn=$('breathToggle');
+    if (orb) orb.className='breathOrb';
+    if (cue) cue.textContent='Fizyolojik iç çekiş · 9 sn döngü';
+    if (btn) btn.textContent='Nefes egzersizini başlat';
+  }
+  function tickBreath() {
+    if (!breathActive) return;
+    const p=BREATH_PHASES[breathStep%BREATH_PHASES.length];
+    const orb=$('breathOrb'), cue=$('breathCue');
+    if (orb) orb.className='breathOrb '+p.cls;
+    if (cue) cue.textContent=p.text;
+    breathStep++;
+    breathTimer=setTimeout(tickBreath,p.ms);
+  }
+  if ($('breathToggle')) {
+    $('breathToggle').onclick=()=>{
+      if (breathActive) return stopBreath();
+      breathActive=true;
+      breathStep=0;
+      $('breathToggle').textContent='Durdur';
+      tickBreath();
+    };
+  }
+
   function commit() {
     persist();
     keepAwake();
+    syncAmbient();
     renderCamp();
   }
   $('campPause').onclick=()=>{
@@ -348,6 +481,7 @@
   $('campBack').onclick=()=>moveStep(-1);
   $('campNext').onclick=()=>moveStep(1);
   function record(rest) {
+    refreshDay();
     const s=data.active;
     if (!s?.finished || s.rest) return;
     const seconds=Math.floor(s.spent/1000);
@@ -365,11 +499,11 @@
   }
   $('campSave').onclick=()=>record(false);
   $('campBreak').onclick=()=>record(true);
-  $('restEnd').onclick=()=>{data.active=null;commit();};
+  $('restEnd').onclick=()=>{stopBreath();data.active=null;commit();};
   $('campDiscard').onclick=()=>{
     const id=data.active.id;
     ask('Seans silinsin mi?','Süre ve odak notları silinir. İşaretlediğin görevler korunur.','Sil',()=>{
-      if (data.active?.id===id) {data.active=null;commit();}
+      if (data.active?.id===id) {stopAmbient();data.active=null;commit();}
     });
   };
   $('campGoalEdit').onclick=()=>{
@@ -383,33 +517,82 @@
     commit();
   };
 
-  // Review is opt-in and device-only. A rating changes the next date, never XP.
+  // Expanding spaced repetition intervals (days) grounded in Cepeda et al. (2006, 2008)
+  // & overt retrieval practice (Roediger & Karpicke 2006; Yang et al. 2021).
+  // Opt-in and device-only. A rating changes the next date, never XP.
+  const REVIEW_DAYS=[1,3,7,16,35];
   function renderRecall() {
     const due=data.entries.filter(e=>e.review?.due<=day).sort((a,b)=>a.review.due.localeCompare(b.review.due));
+    const scheduled=data.entries.filter(e=>e.review && e.review.due>day).length;
+    const mastered=data.entries.filter(e=>e.mastered).length;
+    const memStrip=$('memoryStrip');
+    if (memStrip) {
+      memStrip.hidden=!due.length && !scheduled && !mastered;
+      if (!memStrip.hidden) {
+        memStrip.replaceChildren(
+          node('span','memoryChip'+(due.length?' due':''),'Bugün tekrar: '+due.length),
+          node('span','memoryChip','Takvimde: '+scheduled),
+          node('span','memoryChip'+(mastered?' mastered':''),'Pekiştirildi: '+mastered)
+        );
+      }
+    }
     const current=due[0];
     $('recallPanel').hidden=!!data.active || !current;
     if (!current) return;
-    $('recallDue').textContent=due.length+' not';
+    const stageIdx=Math.max(0,Math.min(REVIEW_DAYS.length-1,current.review.stage||0));
+    $('recallDue').textContent=due.length+' not · Tur '+(stageIdx+1)+'/'+REVIEW_DAYS.length;
     $('recallName').textContent=shortDate(current.date)+' · '+current.name;
+    const attemptEl=$('recallAttempt');
+    if (attemptEl) { attemptEl.value=''; attemptEl.hidden=false; }
+    const yoursEl=$('recallYours');
+    if (yoursEl) { yoursEl.hidden=true; yoursEl.textContent=''; }
     $('recallCheck').hidden=true;
     $('recallShow').hidden=false;
     $('recallNote').textContent='';
+    const nextGoodDays=REVIEW_DAYS[stageIdx+1];
+    const hardDays=Math.max(2,Math.round(REVIEW_DAYS[stageIdx]*0.8));
+    if ($('recallHardSub')) $('recallHardSub').textContent=hardDays+' gün';
+    if ($('recallGoodSub')) $('recallGoodSub').textContent=nextGoodDays ? nextGoodDays+' gün' : 'Pekiştir';
+
     $('recallShow').onclick=()=>{
+      const attempt=(attemptEl?.value || '').trim();
+      if (attemptEl) attemptEl.hidden=true;
+      if (yoursEl) {
+        yoursEl.hidden=!attempt;
+        yoursEl.textContent=attempt?'Senin hatırladığın:\n'+attempt:'';
+      }
       $('recallNote').textContent=current.answers.filter(a=>a.trim()).join('\n\n');
       $('recallShow').hidden=true;
       $('recallCheck').hidden=false;
-      $('recallAgain').focus({preventScroll:true});
+      $('recallGood').focus({preventScroll:true});
     };
     function rate(action) {
       if (!current.review || !data.entries.includes(current) || current.review.due>day) return;
-      const stage=action==='again'?0:current.review.stage+1;
-      if (action==='stop' || stage>=3) delete current.review;
-      else current.review={stage,due:shifted(day,[1,3,7][stage])};
+      if (action==='stop') {
+        delete current.review;
+      } else if (action==='again') {
+        current.review={stage:0,due:shifted(day,REVIEW_DAYS[0])};
+      } else if (action==='hard') {
+        current.review={stage:stageIdx,due:shifted(day,hardDays)};
+      } else {
+        const nextStage=stageIdx+1;
+        if (nextStage>=REVIEW_DAYS.length) {
+          delete current.review;
+          current.mastered=true;
+        } else {
+          current.review={stage:nextStage,due:shifted(day,REVIEW_DAYS[nextStage])};
+        }
+      }
       persist();
-      renderRecall();
-      toast(current.review?'Sonraki tekrar · '+shortDate(current.review.due):'Tekrar tamamlandı. Notun geçmişte duruyor.');
+      renderHistoryPanel();
+      toast(current.review
+        ? 'Sonraki tekrar · '+shortDate(current.review.due)
+        : current.mastered
+          ? 'Kalıcı belleğe pekiştirildi! Notun geçmişte duruyor.'
+          : 'Tekrar sonlandırıldı. Notun geçmişte duruyor.');
     }
     $('recallAgain').onclick=()=>rate('again');
+    if ($('recallHard')) $('recallHard').onclick=()=>rate('hard');
     $('recallGood').onclick=()=>rate('good');
     $('stopRecall').onclick=()=>rate('stop');
   }
@@ -437,7 +620,15 @@
     $('campEarlier').disabled=!data.entries.some(e=>e.date<dates[0]);
     $('campLater').disabled=rangeEnd===day;
     const values=dates.map(total), max=Math.max(...values,data.goal*60);
+    const weekEntries=data.entries.filter(e=>dates.includes(e.date));
+    const goalDays=values.filter(v=>v>=data.goal*60).length;
+    const avgMin=weekEntries.length?Math.round(weekEntries.reduce((s,e)=>s+e.seconds,0)/weekEntries.length/60):0;
     $('campWeek').textContent=duration(values.reduce((a,b)=>a+b,0))+' odak';
+    if ($('campStatsLine')) {
+      $('campStatsLine').textContent=weekEntries.length
+        ? weekEntries.length+' seans · ort. '+avgMin+' dk · hedef tutan '+goalDays+'/7 gün'
+        : 'Bu 7 günde henüz kayıtlı odak seansı yok.';
+    }
     $('campChart').replaceChildren(...dates.map((date,i)=>{
       const btn=node('button'), bar=node('span'), value=values[i];
       bar.style.setProperty('--fill',100*value/max+'%');
@@ -463,6 +654,20 @@
       });
       if (e.next) item.append(node('b','','Sonraki adım'),node('p','',e.next));
       if (e.review) item.append(node('p','',e.review.due<=day?'Tekrar zamanı geldi':'Sonraki tekrar · '+shortDate(e.review.due)));
+      else if (e.mastered) item.append(node('p','','Pekiştirildi ✓ (5 aşamalı aralıklı tekrar tamamlandı)'));
+      else if (e.answers?.some(a=>a.trim())) {
+        const enroll=node('button','secondary','Aralıklı tekrara ekle');
+        enroll.type='button';
+        enroll.style.marginRight='8px';
+        enroll.onclick=()=>{
+          e.review={due:shifted(day,1),stage:0};
+          delete e.mastered;
+          persist();
+          renderHistoryPanel();
+          toast('Yarın hatırlama turuna eklendi.');
+        };
+        item.append(enroll);
+      }
       const remove=node('button','', 'Kaydı sil');
       remove.onclick=()=>{
         const reward=state.focus[e.date]?.find(f=>f.id===e.id);
@@ -474,6 +679,7 @@
           if (spent) {
             Object.assign(e,{name:'Odak seansı',answers:[],plan:'',next:''});
             delete e.review;
+            delete e.mastered;
           } else {
             if (!dropFocus(e.id)) return toast('Bakiye değişti. Tekrar dene.');
             data.entries=data.entries.filter(entry=>entry.id!==e.id);
@@ -495,6 +701,7 @@
     $('campGoalEdit').setAttribute('aria-label',$('campTotal').textContent+' · Odak hedefini değiştir');
     $('goalArc').setAttribute('stroke-dasharray',Math.min(100,today*100/(data.goal*60))+' 100');
     if ($('camp').hidden || !s || s.rest || s.finished) quiet(false);
+    if (!s?.rest || $('camp').hidden) stopBreath();
     showQuote();
     if ($('camp').hidden) return updateClock();
     $('campSetup').hidden=!!s;
@@ -513,14 +720,14 @@
 
     if (!s) setup();
     else if (s.rest) {
-      $('restTip').textContent=s.finished?'Hazır olduğunda yeni bir seans seçebilirsin.':'Gözlerini ekrandan ayır. Omuzlarını gevşet veya kısa bir yürüyüş yap.';
+      $('restTip').textContent=s.finished?'Hazır olduğunda yeni bir seans seçebilirsin.':'Gözlerini ekrandan ayır. Omuzlarını gevşet veya kısa bir nefes sıfırlaması dene.';
       $('restEnd').textContent=s.finished?'Yeni seans':'Molayı bitir';
     } else renderWork(s);
     renderHistoryPanel();
     updateClock();
   }
   window.addEventListener('storage',e=>{
-    if (e.key===key || e.key===null) {data=loadCamp();epoch=data.active?.quoteEpoch || epoch;keepAwake();renderCamp();}
+    if (e.key===key || e.key===null) {data=loadCamp();epoch=data.active?.quoteEpoch || epoch;keepAwake();syncAmbient();renderCamp();}
   });
   window.addEventListener('questrender',renderCamp);
   window.addEventListener('hashchange',renderCamp);
@@ -535,6 +742,7 @@
     renderCamp();
     keepAwake();
   });
+  window.addEventListener('pagehide',()=>{stopAmbient();stopBreath();});
   setInterval(()=>{if (data.active?.since!=null) updateClock();},500);
   renderCamp();
   keepAwake();

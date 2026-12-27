@@ -375,7 +375,7 @@
       for (const [date,map] of Object.entries(raw.earnedXP)) {
         if (!validDate(date) || !isObject(map) || !days[date]) continue;
         const values = Object.entries(map).filter(([id,xp])=>
-          safeId(id) && days[date][id] && [5,6,10,12,25,29].includes(xp));
+          safeId(id) && days[date][id] && Number.isInteger(xp) && xp>=0 && xp<=50);
         if (values.length) earnedXP[date] = Object.fromEntries(values);
       }
     }
