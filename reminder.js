@@ -1,10 +1,10 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v59';
+const APP_CACHE = 'lifequest-app-v60';
 const SHELL = [
   './quest.html',
   './type.css?v=59',
   './quest.css?v=56',
-  './study.css?v=59',
+  './study.css?v=60',
   './journey.css?v=52',
   './analytics.css?v=46',
   './command.css?v=57',
@@ -13,7 +13,7 @@ const SHELL = [
   './art.js?v=59',
   './character.js?v=57',
   './napoleon-rights.js?v=58',
-  './napoleon.js?v=59',
+  './napoleon.js?v=60',
   './library.js?v=52',
   './battle-model.js?v=56',
   './battle-dragon.js?v=56',
@@ -57,6 +57,19 @@ const SHELL = [
   './napoleon/maresal.webp?v=33',
   './napoleon/baskonsul.webp?v=33',
   './napoleon/imparator.webp?v=33',
+  './napoleon/study/tegmen.webp?v=1',
+  './napoleon/study/ustegmen.webp?v=1',
+  './napoleon/study/yuzbasi.webp?v=1',
+  './napoleon/study/binbasi.webp?v=1',
+  './napoleon/study/yarbay.webp?v=1',
+  './napoleon/study/albay.webp?v=1',
+  './napoleon/study/tuggeneral.webp?v=1',
+  './napoleon/study/tumgeneral.webp?v=1',
+  './napoleon/study/korgeneral.webp?v=1',
+  './napoleon/study/orgeneral.webp?v=1',
+  './napoleon/study/maresal.webp?v=1',
+  './napoleon/study/baskonsul.webp?v=1',
+  './napoleon/study/imparator.webp?v=1',
   './quest192.png',
   './quest512.png',
   './quest.webmanifest'

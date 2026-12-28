@@ -7,6 +7,7 @@
 // open a seven-day defence. Losing it costs one rank. Sick days and planned rest are not judged.
 // Kreatin and teeth know no defence: each one missed costs a rank that night, also on a day of rest.
 const NAPOLEON_IMG_VER = '33';
+const NAPOLEON_STUDY_VER = '1';
 const NAPOLEON_RANKS = [
   {id:'tegmen',name:'Teğmen',fr:'Sous-Lieutenant',era:'1785 · Topçu Okulu',min:0,uniform:0,look:'Sade lacivert topçu okulu ceketi, tek omuzda ince altın apolet ve omuza inen gençlik saçları.',motto:'Her imparatorluk ilk disiplinli günle başlar.'},
   {id:'ustegmen',name:'Üsteğmen',fr:'Lieutenant',era:'1791 · Garnizon',min:60,uniform:0,look:'Ensede bağlı dalgalı saçlar, göğüste üç renkli kokart, beyaz kravat ve sol omuzda üsteğmen apoleti.',motto:'İlk terfi! Düzenin fark edilmeye başladı.'},
@@ -23,6 +24,7 @@ const NAPOLEON_RANKS = [
   {id:'imparator',name:'İmparator',fr:'Empereur des Français',era:'1804 · Notre-Dame',min:2150,uniform:7,look:'Altın defne tacı, kakım kürklü ve altın arılı kızıl imparatorluk pelerini, büyük kolye ve kartallı asa.',motto:'Mutlak disiplin. Taç senin, ama korumak için düzeni bırakma!'}
 ];
 const rankImg = r => 'napoleon/' + r.id + '.webp?v=' + NAPOLEON_IMG_VER;
+const rankStudyImg = r => 'napoleon/study/' + r.id + '.webp?v=' + NAPOLEON_STUDY_VER;
 
 const NAPOLEON_KEY = 'lifequest.napoleon.rank';
 
@@ -371,16 +373,12 @@ function renderNapoleon() {
     portraitEl.src = rankImg(st.rank);
     portraitEl.alt = 'Napolyon · ' + st.rank.name;
   }
-  // Focus Room rank portrait (#odak)
-  const studySrc = rankImg(st.rank);
+  // Focus Room rank study painting (#odak)
+  const studySrc = rankStudyImg(st.rank);
   const studyArtEl = by('studyArt');
   if (studyArtEl) {
     if (studyArtEl.getAttribute('src') !== studySrc) studyArtEl.src = studySrc;
-    studyArtEl.alt = 'Napolyon · ' + st.rank.name + ' — ' + st.rank.look;
-  }
-  const studyArtBgEl = by('studyArtBg');
-  if (studyArtBgEl && studyArtBgEl.getAttribute('src') !== studySrc) {
-    studyArtBgEl.src = studySrc;
+    studyArtEl.alt = 'Napolyon (' + st.rank.name + ') çalışma masasında kitap okuyup not alıyor.';
   }
   const studyRankTagEl = by('studyRankTag');
   if (studyRankTagEl) {

@@ -37,10 +37,26 @@ test('Ders süreleri, özel süre ve bulut kaydının üst sınırı', () => {
   for (const n of [5,15,20,25,37,45,60]) assert.equal(Study.minutes(n),true);
 });
 
+const fs = require('node:fs');
+const path = require('node:path');
+
 test('Geçen süre duraklamayı saymaz, saat geri gittiğinde negatif olmaz ve hedefi aşmaz', () => {
   const plan = {spent:30000,limit:300000,since:450000};
   assert.equal(Study.elapsed(plan,0),30000);
   assert.equal(Study.elapsed(plan,470000),50000);
   assert.equal(Study.elapsed({...plan,since:null},2000000),30000);
   assert.equal(Study.elapsed(plan,2000000),plan.limit);
+});
+
+test('Her rütbe için odak odası çalışma görseli diskte ve çevrimdışı önbellekte bulunur', () => {
+  const napSrc = fs.readFileSync(path.join(__dirname,'napoleon.js'),'utf8');
+  const swSrc = fs.readFileSync(path.join(__dirname,'reminder.js'),'utf8');
+  const ver = napSrc.match(/const NAPOLEON_STUDY_VER = '(\d+)';/)[1];
+  const ids = [...napSrc.matchAll(/\{id:'([a-z]+)',name:/g)].map(m => m[1]);
+  assert.equal(ids.length,13);
+  for (const id of ids) {
+    const file = path.join(__dirname,'napoleon','study',id+'.webp');
+    assert.ok(fs.existsSync(file) && fs.statSync(file).size > 20000,'Eksik odak görseli: '+id);
+    assert.ok(swSrc.includes("'./napoleon/study/"+id+'.webp?v='+ver+"'"),'Önbellekte eksik: '+id);
+  }
 });
