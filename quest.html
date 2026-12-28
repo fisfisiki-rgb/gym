@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="study.css?v=48">
   <link rel="stylesheet" href="journey.css?v=52">
   <link rel="stylesheet" href="analytics.css?v=46">
+  <link rel="stylesheet" href="command.css?v=57">
   <link rel="stylesheet" href="dark.css?v=52">
   <script src="theme.js?v=46"></script>
 </head>
@@ -383,12 +384,14 @@
           <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Görev ekle</button>
         </div>
       </div>
+      <div id="commandLine" class="commandLine" hidden></div>
       <div id="recoveryBanner" class="recoveryBanner" role="status" hidden>
         <div>
           <strong id="recoveryTitle"></strong>
           <p id="recoveryText"></p>
         </div>
         <button type="button" id="recoveryAction">Kolay görevle başla</button>
+        <button type="button" id="recoverySick" class="recoverySick" hidden>Hastaydım</button>
       </div>
       <div class="dailyDash">
         <div id="goal" class="goalCard">
@@ -459,6 +462,7 @@
             </button>
             <div class="napoleonIdentity">
               <div class="napoleonHead">
+                <span id="rankMark"></span>
                 <div>
                   <small id="napoleonEra"></small>
                   <h2 id="napoleonRankTitle"></h2>
@@ -476,14 +480,46 @@
           <div id="napoleonMeta" class="napoleonMeta"></div>
           <div id="napoleonTrendWrap" class="miniTrendBox"></div>
           <button type="button" id="skillPath" class="pathAction" hidden></button>
-          <div id="napoleonAlert" class="napoleonAlert" role="status" hidden></div>
-          <div id="napoleonRedlines" class="napoleonRedlines"></div>
-          <details class="rankHelp"><summary>Puanlar nasıl hesaplanır?</summary><p class="napoleonRules">Disiplinli gün +10..+16 · Tam gün +5 · Kaçırılan gün −35..−95 · Kreatin/diş kaçarsa −1 rütbe · Ders: 1 saat +22 (ceza yok) · 20 dk +8 / −12 (çift sayılmaz)</p>
-          </details>
           <details id="rankDrawer" class="rankDrawer">
             <summary id="rankSummary">Rütbe merdiveni (1 / 13 · Teğmen → İmparator)</summary>
             <div id="rankLadder" class="rankLadder"></div>
           </details>
+        </section>
+        <section class="rankPanel" aria-labelledby="recordTitle">
+          <div class="cardHead"><h2 id="recordTitle">Sicil</h2><span id="recordLabel" class="rankBadge"></span></div>
+          <div>
+            <div id="recordStrip" class="recordStrip" role="img"></div>
+            <div class="recordKey" aria-hidden="true"><span><i class="clean"></i>temiz</span><span><i class="slip"></i>eksik</span><span><i class="off"></i>sayılmayan</span></div>
+          </div>
+          <p id="recordText" class="recordText"></p>
+          <p id="recordHint" class="recordHint" hidden></p>
+          <div id="trialBox" class="trialBox" hidden></div>
+          <div id="napoleonAlert" class="napoleonAlert" role="status" hidden></div>
+          <h3>Bugünkü kırmızı çizgilerin</h3>
+          <div id="napoleonRedlines" class="napoleonRedlines"></div>
+          <div class="recordFoot">
+            <button type="button" id="leaveOpen" class="commandBtn">İzin bildir</button>
+            <details class="rankHelp"><summary>Rütbe nasıl işler?</summary>
+              <div class="napoleonRules">
+                <p><b>Puan yükseltir.</b> Hedefi tuttuğun gün +10 ile +16, bütün görevler bitince +5, 1 saat ders +22, 20 dakika ders +8 puan getirir. Hedefin tutmadığı gün 35 ile 95 puan, yapılmayan 20 dakikalık ders 12 puan götürür. Puan, rütbenin taban puanının altına inmez ve tek başına rütbe düşürmez.</p>
+                <p><b>Sicil korur.</b> Hedefin tutmuş ve kırmızı çizgin kaçmamışsa gün temizdir. Kreatin, diş fırçalama ve mühürlediğin görevler kırmızı çizgidir. Terfi için eksik gün sayın yeni rütbenin sınırını aşmamalı.</p>
+                <p><b>İhtar 7 gün verir.</b> Kırmızı çizgi kaçarsa ya da eksik günler sınırı aşarsa savunma başlar. Toparlarsan rütben kalır, toparlayamazsan bir basamak iner. 14 gün üst üste temiz geçersen sicil silinir.</p>
+                <table><thead><tr><th>Rütbe</th><th>30 günde eksik gün</th><th>Savunmada temiz gün</th><th>Dinlenme</th></tr></thead><tbody id="tierRows"></tbody></table>
+                <p>Hastalık izni her rütbede açık. İzinli günler, planlı görev olmayan günler ve bitmemiş bugün sicile işlenmez.</p>
+              </div>
+            </details>
+          </div>
+        </section>
+        <section class="rankPanel" aria-labelledby="hqTitle">
+          <div class="cardHead"><h2 id="hqTitle">Karargâh</h2></div>
+          <div id="hqHead" class="hqHead"></div>
+          <div id="hqRights" class="hqRights"></div>
+        </section>
+        <section class="rankPanel" aria-labelledby="careerTitle">
+          <div class="cardHead"><h2 id="careerTitle">Hizmet defteri</h2><span id="careerCount" class="rankBadge"></span></div>
+          <div id="medals" class="medals"></div>
+          <p id="careerNote" class="leaveNote" hidden></p>
+          <div id="careerLog" class="careerLog"></div>
         </section>
       </div>
       <div data-panel="skills" hidden>
@@ -925,10 +961,22 @@
     </div>
     <p id="napModalLook"></p>
     <p id="napModalMotto"></p>
+    <div id="napModalOffer" class="facts"></div>
     <div class="actions">
       <button type="button" id="napModalPrev" class="secondary">‹ Önceki</button>
       <button type="button" id="napModalNext" class="primary">Sonraki ›</button>
     </div>
+  </dialog>
+  <dialog id="commandDialog" aria-labelledby="commandTitle">
+    <div class="modalHead"><h2 id="commandTitle"></h2><button type="button" class="close" aria-label="Kapat">×</button></div>
+    <form id="commandForm">
+      <p id="commandHint" class="leaveNote"></p>
+      <div id="commandFields"></div>
+      <div class="actions"><button type="submit" id="commandSave" class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="beratDialog" class="berat" aria-labelledby="beratTitle">
+    <div id="beratBody"></div>
   </dialog>
   <dialog id="unlock" aria-labelledby="unlockTitle">
     <h2 id="unlockTitle"></h2>
@@ -976,24 +1024,26 @@
     })();
   </script>
   <script src="art.js?v=56"></script>
-  <script src="character.js?v=46"></script>
-  <script src="napoleon.js?v=46"></script>
+  <script src="character.js?v=57"></script>
+  <script src="napoleon-rights.js?v=57"></script>
+  <script src="napoleon.js?v=57"></script>
   <script src="library.js?v=52"></script>
   <script src="battle-model.js?v=56"></script>
   <script src="battle-dragon.js?v=56"></script>
   <script src="battle-enemies.js?v=56"></script>
   <script src="battle-fx.js?v=56"></script>
-  <script src="adventure.js?v=55"></script>
-  <script src="insights.js?v=46"></script>
+  <script src="adventure.js?v=57"></script>
+  <script src="insights.js?v=57"></script>
   <script src="tale.js?v=42"></script>
-  <script src="ritual.js?v=52"></script>
-  <script src="quest.js?v=52"></script>
+  <script src="ritual.js?v=57"></script>
+  <script src="quest.js?v=57"></script>
   <script src="study.js?v=49"></script>
   <script src="camp.js?v=45"></script>
-  <script src="napoleon-save.js?v=42"></script>
-  <script src="cloud.js?v=46"></script>
-  <script src="alerts.js?v=46"></script>
+  <script src="napoleon-save.js?v=57"></script>
+  <script src="cloud.js?v=57"></script>
+  <script src="alerts.js?v=57"></script>
   <script src="journey.js?v=52"></script>
-  <script src="analytics.js?v=46"></script>
+  <script src="analytics.js?v=57"></script>
+  <script src="command.js?v=57"></script>
 </body>
 </html>

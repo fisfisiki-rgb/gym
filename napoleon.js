@@ -1,10 +1,10 @@
 'use strict';
 
 // Napolyon Bonaparte discipline & rank progression.
-// Purely derived from state.kept, state.bonuses, state.days, state.tasks, and dayGoal()
-// so cloud sync and existing backups remain 100% compatible.
-// Climbing is intentionally harder than falling, and missing creatine or tooth brushing
-// on a past due day drops 1 full rank each (even on a kept or frozen day).
+// Derived from the saved days alone, so cloud sync and old backups need no extra bookkeeping.
+// Points lift the rank and never take it away. The record of the last 30 days does: a day is clean
+// when its goal was met and no red line was missed. Too many incomplete days, or one missed red line,
+// open a seven-day defence. Losing it costs one rank. Sick days and planned rest are not judged.
 const NAPOLEON_IMG_VER = '33';
 const NAPOLEON_RANKS = [
   {id:'tegmen',name:'Teğmen',fr:'Sous-Lieutenant',era:'1785 · Topçu Okulu',min:0,uniform:0,look:'Sade lacivert topçu okulu ceketi, tek omuzda ince altın apolet ve omuza inen gençlik saçları.',motto:'Her imparatorluk ilk disiplinli günle başlar.'},
@@ -39,6 +39,7 @@ const isStudy20Task = t => Boolean(t && !isStudy60Task(t) && (t.id === 'main-stu
 function taskDueOn(t, k) {
   const created = t.created || '2000-01-01';
   if (k < created) return false;
+  if (t.gone && (k >= t.deleted || !state.plans?.[k])) return false;
   if (state.plans?.[k]) return state.plans[k].includes(t.id);
   return typeof plannedOn === 'function' ? plannedOn(t, k) : true;
 }
@@ -78,172 +79,214 @@ function rankForScore(score) {
   };
 }
 
+// The higher the tier, the less it forgives: incomplete days in 30, slips during a defence, planned rest in 30 days.
+const RANK_TIERS = [
+  {id:'genc', name:'Genç Subay', from:0, limit:15, allowed:3, rest:0},
+  {id:'ust', name:'Üst Subay', from:3, limit:10, allowed:2, rest:1},
+  {id:'general', name:'General', from:6, limit:6, allowed:1, rest:2},
+  {id:'zirve', name:'Zirve', from:10, limit:3, allowed:0, rest:3}
+];
+const RECORD_DAYS = 30;
+const TRIAL_DAYS = 7;
+// This many clean days in a row clear the record at once, so one lost week does not close the top for a month.
+const CLEAR_DAYS = 14;
+// Ranks at which the user may seal one more task as a red line of their own.
+const SEAL_RANKS = [2, 6];
+const rankTier = index => RANK_TIERS.filter(t => index >= t.from).pop();
+
+// Kreatin and teeth always count once they are on the list. Seals count from the day they were set.
+// Deleting a task does not clear the days on which it was still planned.
+function redLines() {
+  const gone = Object.entries(state.archive || {}).map(([id, t]) => ({...t, id, gone:true}));
+  const all = [...(state.tasks || []), ...gone].filter(t => !t.once);
+  const lines = [
+    {id:'creatine', name:'Kreatin', tasks:all.filter(isCreatineTask)},
+    {id:'teeth', name:'Diş fırçalama', tasks:all.filter(isTeethTask)}
+  ];
+  for (const seal of state.command?.seals || []) {
+    const task = all.find(t => t.id === seal.id);
+    if (task) lines.push({id:seal.id, name:task.name, tasks:[task], seal});
+  }
+  return lines;
+}
+function activeLines(lines, k, index) {
+  const seals = lines.filter(l => l.seal && l.seal.from <= k && (!l.seal.to || k <= l.seal.to) && !(l.tasks[0].gone && k >= l.tasks[0].deleted))
+    .slice(0, SEAL_RANKS.filter(r => index >= r).length);
+  return lines.filter(l => !l.seal || seals.includes(l));
+}
+
 function napoleonStatus() {
-  if (typeof state === 'undefined' || !state || typeof day !== 'string') {
-    const base = rankForScore(0);
-    return {
-      score: 0, rank: base.rank, index: 0, next: base.next,
-      bestIndex: 0, bestRank: base.rank, todayGain: 0, todayMet: false,
-      lastDelta: 0, streakDays: 0, missedDays: 0, progressPct: 0,
-      redlines: {
-        creatine: {exists: false, doneToday: false},
-        teeth: {exists: false, doneToday: false}
-      },
-      study: {exists60: false, exists20: false, done60Today: false, done20Today: false},
-      lastPenalty: null
-    };
-  }
-  const creatineTasks = (state.tasks || []).filter(isCreatineTask);
-  const teethTasks = (state.tasks || []).filter(isTeethTask);
-  const study60Tasks = (state.tasks || []).filter(isStudy60Task);
-  const study20Tasks = (state.tasks || []).filter(isStudy20Task);
-  const redlines = {
-    creatine: {
-      exists: creatineTasks.length > 0,
-      scheduled: creatineTasks.some(t=>taskDueOn(t,day)),
-      doneToday: creatineTasks.some(t => Boolean(state.days?.[day]?.[t.id]))
-    },
-    teeth: {
-      exists: teethTasks.length > 0,
-      scheduled: teethTasks.some(t=>taskDueOn(t,day)),
-      doneToday: teethTasks.some(t => Boolean(state.days?.[day]?.[t.id]))
-    }
+  const known = typeof state !== 'undefined' && Boolean(state) && typeof day === 'string';
+  const tasks = known ? state.tasks || [] : [];
+  const doneOn = (list, k) => list.some(t => Boolean(state.days?.[k]?.[t.id]));
+  const study60Tasks = tasks.filter(isStudy60Task);
+  const study20Tasks = tasks.filter(isStudy20Task);
+  const lines = known ? redLines() : [];
+  const oldLines = [{name:'Kreatin', tasks:tasks.filter(isCreatineTask)}, {name:'Diş fırçalama', tasks:tasks.filter(isTeethTask)}];
+  const lineInfo = id => {
+    const list = (lines.find(l => l.id === id)?.tasks || []).filter(t => !t.gone);
+    return {exists:list.length > 0, scheduled:list.some(t => taskDueOn(t, day)), doneToday:doneOn(list, day)};
   };
+  const redlines = {creatine:lineInfo('creatine'), teeth:lineInfo('teeth')};
   const study = {
-    exists60: study60Tasks.some(t=>taskDueOn(t,day)),
-    exists20: study20Tasks.some(t=>taskDueOn(t,day)),
-    done60Today: study60Tasks.some(t => Boolean(state.days?.[day]?.[t.id])),
-    done20Today: study20Tasks.some(t => Boolean(state.days?.[day]?.[t.id]))
+    exists60: study60Tasks.some(t => taskDueOn(t, day)),
+    exists20: study20Tasks.some(t => taskDueOn(t, day)),
+    done60Today: known && doneOn(study60Tasks, day),
+    done20Today: known && doneOn(study20Tasks, day)
   };
-  const todayMet = typeof dayGoal === 'function' ? dayGoal().met : false;
-  const pastKeys = [
-    ...Object.keys(state.kept || {}),
-    ...Object.keys(state.days || {})
-  ].filter(k => k <= day).sort();
+  const todayMet = known && typeof dayGoal === 'function' ? dayGoal().met : false;
+  const since = known && state.command?.since || null;
+  const awayOn = k => state.leave?.[k] || null;
 
-  if (!pastKeys.length && !todayMet && !study.done60Today && !study.done20Today) {
-    const base = rankForScore(0);
-    return {
-      score: 0, rank: base.rank, index: 0, next: base.next,
-      bestIndex: 0, bestRank: base.rank, todayGain: 0, todayMet: false,
-      lastDelta: 0, streakDays: 0, missedDays: 0, progressPct: 0,
-      redlines, study, lastPenalty: null
-    };
-  }
+  let score = 0, run = 0, missed = 0, lastDelta = 0, todayGain = 0, lastPenalty = null;
+  let held = 0, bestIndex = 0, judged = false, slips = [], cleanRun = 0, trial = null, todayOpen = [];
+  const timeline = {}, events = [];
 
-  const floor = typeof shifted === 'function' ? shifted(day, -365) : day;
-  const firstKey = pastKeys.length ? (pastKeys[0] < floor ? floor : pastKeys[0]) : day;
-  const cur = new Date(firstKey + 'T12:00');
-  let score = 0, bestScore = 0, run = 0, missed = 0, lastDelta = 0, todayGain = 0;
-  let lastPenalty = null;
-  const timeline = {};
+  if (known) {
+    const pastKeys = [...Object.keys(state.kept || {}), ...Object.keys(state.days || {})].filter(k => k <= day).sort();
+    // The start stays put once the record exists, so no old promotion slides out of the window.
+    const floor = typeof shifted === 'function' ? shifted(since && since < day ? since : day, -365) : day;
+    const cur = new Date((!pastKeys.length ? day : pastKeys[0] < floor ? floor : pastKeys[0]) + 'T12:00');
 
-  while (true) {
-    const k = typeof calendarKey === 'function' ? calendarKey(cur) : day;
-    if (k > day) break;
-
-    let dayDelta = 0;
-    const dayReasons = [];
-    let hardPenalty = false;
-
-    const dropOneRank = reason => {
-      const curIdx = rankForScore(score).index;
-      const before = score;
-      score = curIdx > 0 ? NAPOLEON_RANKS[curIdx - 1].min : 0;
-      dayDelta += (score - before);
-      dayReasons.push(reason);
-      hardPenalty = true;
-    };
-
-    const done60 = study60Tasks.some(t => Boolean(state.days?.[k]?.[t.id]));
-    const done20 = study20Tasks.some(t => Boolean(state.days?.[k]?.[t.id]));
-
-    if (k === day) {
-      if (todayMet) {
-        run++;
-        missed = 0;
-        const gain = 10 + Math.min(6, Math.floor((run - 1) / 2)) + (state.bonuses?.[k] ? 5 : 0);
-        score += gain;
-        todayGain += gain;
-        dayDelta += gain;
+    while (true) {
+      const k = typeof calendarKey === 'function' ? calendarKey(cur) : day;
+      if (k > day) break;
+      const live = k === day;
+      const v = live ? todayMet : state.kept?.[k];
+      const away = awayOn(k);
+      // Days before the record was introduced keep the rules they were lived under.
+      const modern = Boolean(since) && k >= since;
+      if (modern && !judged) {
+        judged = true;
+        held = rankForScore(score).index;
       }
-      // Non-conflicting study boost for today (no penalty until the day closes).
-      if (done60) {
-        score += STUDY60_BONUS;
-        todayGain += STUDY60_BONUS;
-        dayDelta += STUDY60_BONUS;
-      } else if (done20) {
-        score += STUDY20_BONUS;
-        todayGain += STUDY20_BONUS;
-        dayDelta += STUDY20_BONUS;
-      }
-      if (dayDelta !== 0) lastDelta = dayDelta;
-    } else {
-      const v = state.kept?.[k];
+      const before = score, reasons = [];
+      const lose = n => {score = Math.max(modern ? NAPOLEON_RANKS[held].min : 0, score - n);};
+      let mark = null;
+
       if (v === true) {
         run++;
         missed = 0;
-        const gain = 10 + Math.min(6, Math.floor((run - 1) / 2)) + (state.bonuses?.[k] ? 5 : 0);
-        score += gain;
-        dayDelta += gain;
-      } else if (v === 'free' || v === 'frozen') {
+        score += 10 + Math.min(6, Math.floor((run - 1) / 2)) + (state.bonuses?.[k] ? 5 : 0);
+      } else if (v === 'free' || v === 'frozen' || away) {
         missed = 0;
-      } else {
+      } else if (!live) {
         run = 0;
         missed++;
-        const loss = Math.min(95, 15 + missed * 20);
-        const before = score;
-        score = Math.max(0, score - loss);
-        dayDelta += (score - before);
+        lose(Math.min(95, 15 + missed * 20));
+      }
+      // One hour of study covers the 20 minutes: no double bonus and no penalty. An open day never costs points.
+      if (doneOn(study60Tasks, k)) score += STUDY60_BONUS;
+      else if (doneOn(study20Tasks, k)) score += STUDY20_BONUS;
+      else if (!live && !away && study20Tasks.some(t => taskDueOn(t, k))) {
+        lose(STUDY20_PENALTY);
+        reasons.push('20 dk ders yapılmadı (−' + STUDY20_PENALTY + ' puan)');
       }
 
-      // Non-conflicting study rule: 1-hour overrides 20-min (no double bonus, no penalty).
-      if (done60) {
-        score += STUDY60_BONUS;
-        dayDelta += STUDY60_BONUS;
-      } else if (done20) {
-        score += STUDY20_BONUS;
-        dayDelta += STUDY20_BONUS;
-      } else if (study20Tasks.some(t => taskDueOn(t, k))) {
-        const before = score;
-        score = Math.max(0, score - STUDY20_PENALTY);
-        dayDelta += (score - before);
-        dayReasons.push('20 dk ders yapılmadı (−' + STUDY20_PENALTY + ' puan)');
+      if (!modern) {
+        for (const line of live || away ? [] : oldLines.filter(l => redlineMissedOn(l.tasks, k))) {
+          const at = rankForScore(score).index;
+          score = at > 0 ? NAPOLEON_RANKS[at - 1].min : 0;
+          reasons.push(line.name + ' kaçtı (−1 rütbe)');
+          run = 0;
+        }
+        held = rankForScore(score).index;
+      } else {
+        slips = slips.filter(d => d > shifted(k, -RECORD_DAYS));
+        const open = away ? [] : activeLines(lines, k, held).filter(l => redlineMissedOn(l.tasks, k));
+        if (live) todayOpen = open.map(l => l.name);
+        const clean = v === true && !open.length;
+        mark = clean ? 'clean' : live ? null : v === 'free' || away && v !== true ? 'off' : 'slip';
+        let risen = false;
+        // One step a day, and only while nothing is being defended.
+        const rise = () => {
+          if (risen || trial || held >= rankForScore(score).index || slips.length > rankTier(held + 1).limit) return;
+          held++;
+          risen = true;
+          events.push({date:k, type:'up', index:held});
+        };
+        const defend = why => {
+          const {allowed} = rankTier(held);
+          trial = held > 0 ? {from:k, why, clean:0, slips:0, allowed, need:TRIAL_DAYS - allowed} : null;
+        };
+        if (v === true) rise();
+        if (mark === 'clean') {
+          cleanRun++;
+          if (trial && ++trial.clean >= trial.need) {
+            trial = null;
+            events.push({date:k, type:'won', index:held});
+          }
+          if (cleanRun >= CLEAR_DAYS) slips = [];
+          rise();
+        } else if (mark === 'slip') {
+          cleanRun = 0;
+          slips.push(k);
+          const why = [...(v === true ? [] : ['Günün hedefi tutmadı']), ...open.map(l => l.name + ' kaçtı')];
+          if (trial && ++trial.slips > trial.allowed) {
+            held--;
+            defend('fall');
+            reasons.push(...why);
+            events.push({date:k, type:'down', index:held, why});
+          } else if (!trial && held > 0 && (open.length || slips.length > rankTier(held).limit)) {
+            defend(open.length ? 'line' : 'record');
+            reasons.push(...why);
+            events.push({date:k, type:'warn', index:held, why});
+          }
+        }
       }
 
-      // Guaranteed red-line rank drops (evaluated even if kept[k] is true or frozen).
-      if (creatineTasks.length && redlineMissedOn(creatineTasks, k)) {
-        dropOneRank('Kreatin alınmadı (−1 rütbe)');
+      const delta = score - before;
+      if (live) {
+        todayGain = delta;
+        if (delta) lastDelta = delta;
+      } else {
+        lastDelta = delta;
+        if (reasons.length) lastPenalty = {date:k, reasons};
       }
-      if (teethTasks.length && redlineMissedOn(teethTasks, k)) {
-        dropOneRank('Diş fırçalanmadı (−1 rütbe)');
-      }
-      if (hardPenalty) run = 0;
-      if (dayReasons.length) {
-        lastPenalty = {date: k, reasons: dayReasons};
-      }
-      lastDelta = dayDelta;
+      bestIndex = Math.max(bestIndex, held);
+      timeline[k] = {date:k, score, delta, rankIndex:held, rankName:NAPOLEON_RANKS[held].name, penalty:reasons.length > 0, mark};
+      cur.setDate(cur.getDate() + 1);
     }
-
-    const rAt = rankForScore(score);
-    timeline[k] = {date: k, score, delta: dayDelta, rankIndex: rAt.index, rankName: rAt.rank.name, penalty: dayReasons.length > 0};
-    if (score > bestScore) bestScore = score;
-    cur.setDate(cur.getDate() + 1);
   }
 
-  const {index, rank, next} = rankForScore(score);
-  const best = rankForScore(bestScore);
-  const progressPct = next
-    ? Math.max(0, Math.min(100, Math.round((score - rank.min) / (next.min - rank.min) * 100)))
-    : 100;
-
+  const rank = NAPOLEON_RANKS[held], next = NAPOLEON_RANKS[held + 1] || null;
+  const earned = rankForScore(score).index;
+  // Why the next rank waits although its points are there.
+  const waits = !next || earned <= held ? '' : trial ? 'trial' : slips.length > rankTier(held + 1).limit ? 'record' : 'step';
+  const days = Object.values(timeline);
+  let tenure = 0;
+  while (tenure < days.length && days[days.length - 1 - tenure].rankIndex === held) tenure++;
   return {
-    score, rank, index, next,
-    bestIndex: best.index, bestRank: best.rank,
-    todayGain, todayMet, lastDelta,
-    streakDays: run, missedDays: missed, progressPct,
+    score, rank, index:held, next, earned, waits,
+    bestIndex, bestRank:NAPOLEON_RANKS[bestIndex],
+    todayGain, todayMet, todayOpen, lastDelta,
+    streakDays:run, missedDays:missed,
+    progressPct:!next || waits ? 100 : Math.max(0, Math.min(100, Math.round((score - rank.min) / (next.min - rank.min) * 100))),
+    tier:rankTier(held), slips, trial, cleanRun, since, tenure, events,
     redlines, study, lastPenalty, timeline
   };
+}
+
+// Rendering reads the status and today's red lines many times. Both are worked out once per render.
+let rankCache = null, lineCache = null;
+function refreshRank() {
+  lineCache = null;
+  return rankCache = napoleonStatus();
+}
+const rankNow = () => rankCache || refreshRank();
+const linesToday = () => lineCache ||= activeLines(redLines(), day, rankNow().index)
+  .map(l => ({...l, tasks:l.tasks.filter(t => !t.gone)})).filter(l => l.tasks.length);
+const isRedline = task => linesToday().some(l => l.tasks.includes(task));
+
+// What missing a red line today would lead to.
+const lineRisk = st => !st.since || st.trial && st.trial.slips >= st.trial.allowed ? '−1 rütbe' : 'Kırmızı çizgi';
+
+// Words of the two daily reminders. They travel to the phone's notification labels.
+function rankNudge(kind) {
+  const st = rankNow(), {call, men} = Rights.at(st.index);
+  return kind === 'plan' ? call + ', günün ilk emrini ver: en önemli üç işini seç.' :
+    st.trial ? call + ', rütben savunmada. Eksiklerini tamamla, günü temiz kapat.' :
+    call + ', ' + men.toLocaleString('tr-TR') + ' kişi akşam yoklamasında. Eksiklerini tamamla, günü kapat.';
 }
 
 function napoleonHistory(daysCount = 30) {
@@ -258,219 +301,131 @@ function napoleonHistory(daysCount = 30) {
   return list;
 }
 
-function rankFlash(promoted, rankName, extra = '') {
+function rankFlash(promoted, text) {
   if (typeof document === 'undefined' || !document.body) return;
   const old = document.querySelector('.rankFlash');
   if (old) old.remove();
   const banner = document.createElement('div');
   banner.className = 'rankFlash ' + (promoted ? 'up' : 'down');
   banner.setAttribute('role', 'status');
-  banner.textContent = promoted
-    ? '★ Terfi! Napolyon artık ' + rankName
-    : 'Napolyon ' + rankName + ' rütbesine geriledi' + (extra ? ' · ' + extra : '');
+  banner.textContent = text;
   document.body.append(banner);
   setTimeout(() => banner.remove(), 3400);
 }
 
 function renderNapoleon() {
-  const st = napoleonStatus();
+  const st = rankNow();
   const total = NAPOLEON_RANKS.length;
+  const by = id => document.getElementById(id);
+  const put = (id, text) => {const el = by(id); if (el) el.textContent = text;};
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  };
 
-  // Notify on promotion or demotion via a dedicated banner so task toasts never overwrite it.
+  // A first promotion and a fall get their own page in command.js. Only the small steps in between are told here.
   try {
     const rawPrev = localStorage.getItem(NAPOLEON_KEY);
-    if (rawPrev !== null) {
-      const prev = Number(rawPrev);
-      if (Number.isInteger(prev) && prev >= 0 && prev < total && prev !== st.index) {
-        if (st.index > prev) rankFlash(true, st.rank.name);
-        else rankFlash(false, st.rank.name, st.lastPenalty?.reasons?.join(', ') || '');
-      }
+    const prev = rawPrev === null ? st.index : Number(rawPrev);
+    if (Number.isInteger(prev) && prev >= 0 && prev < total && prev !== st.index) {
+      if (st.index > prev && st.index <= (state.command?.seen ?? -1)) rankFlash(true, '★ Apoletin yerinde: ' + st.rank.name);
+      else if (st.index < prev && st.events.at(-1)?.type !== 'down') rankFlash(false, 'Bugünkü terfi geri alındı: ' + st.rank.name);
     }
     localStorage.setItem(NAPOLEON_KEY, String(st.index));
   } catch {}
 
   // Hero rank pill on #gorevler
-  const heroRank = document.getElementById('heroRank');
-  const heroRankText = document.getElementById('heroRankText');
-  const heroRankNext = document.getElementById('heroRankNext');
-  const heroNapoleonImg = document.getElementById('heroNapoleonImg');
-  const heroBase = st.rank.name + ' · ' + (st.index + 1) + '/' + total;
-  const heroTail = st.next ? ' → ' + st.next.name : ' · Zirve!';
-  if (heroRankText) heroRankText.textContent = heroBase;
-  else if (heroRank) heroRank.textContent = heroBase + heroTail;
-  if (heroRankNext) heroRankNext.textContent = heroTail;
-  if (heroNapoleonImg) {
-    heroNapoleonImg.src = rankImg(st.rank);
-    heroNapoleonImg.alt = 'Napolyon · ' + st.rank.name;
-  }
+  put('heroRankText', st.rank.name + ' · ' + (st.index + 1) + '/' + total);
+  put('heroRankNext', st.trial ? ' · Savunmada' : st.next ? ' → ' + st.next.name : ' · Zirve');
+  const heroRank = by('heroRank'), heroImg = by('heroNapoleonImg');
   if (heroRank) {
     heroRank.title = 'Napolyon · ' + st.rank.fr + ' (' + st.score + ' puan)';
+    heroRank.classList.toggle('risk', Boolean(st.trial));
+  }
+  if (heroImg) {
+    heroImg.src = rankImg(st.rank);
+    heroImg.alt = 'Napolyon · ' + st.rank.name;
   }
 
   // Napoleon rank card on #karakter
-  const portraitEl = document.getElementById('napoleonPortrait');
+  const portraitEl = by('napoleonPortrait');
   if (portraitEl) {
     portraitEl.src = rankImg(st.rank);
     portraitEl.alt = 'Napolyon · ' + st.rank.name;
   }
-  const portraitBtn = document.getElementById('napoleonPortraitBtn');
+  const portraitBtn = by('napoleonPortraitBtn');
   if (portraitBtn) {
     portraitBtn.classList.toggle('emperor', st.index === total - 1);
     portraitBtn.onclick = () => openNapoleonModal(st.index, st.index);
   }
-  const lookEl = document.getElementById('napoleonLook');
-  if (lookEl) lookEl.textContent = st.rank.look;
-
-  const eraEl = document.getElementById('napoleonEra');
-  if (eraEl) eraEl.textContent = st.rank.fr + ' · ' + st.rank.era;
-
-  const titleEl = document.getElementById('napoleonRankTitle');
-  if (titleEl) titleEl.textContent = 'Napolyon · ' + st.rank.name;
-
-  const stepEl = document.getElementById('napoleonStep');
-  if (stepEl) {
-    stepEl.textContent = (st.index + 1) + ' / ' + total;
-    stepEl.classList.toggle('emperor', st.index === total - 1);
-  }
-
-  const mottoEl = document.getElementById('napoleonMotto');
-  if (mottoEl) mottoEl.textContent = '“' + st.rank.motto + '”';
-
-  const scoreEl = document.getElementById('napoleonScore');
-  if (scoreEl) scoreEl.textContent = st.score + ' disiplin puanı';
-
-  const nextEl = document.getElementById('napoleonNext');
-  if (nextEl) {
-    nextEl.textContent = st.next
-      ? 'Sonraki: ' + st.next.name + ' (' + (st.next.min - st.score) + ' puan kaldı)'
-      : 'İmparatorluk zirvesi!';
-  }
-
-  const barEl = document.getElementById('napoleonBar');
+  put('napoleonLook', st.rank.look);
+  put('napoleonEra', st.rank.fr + ' · ' + st.rank.era);
+  put('napoleonRankTitle', st.rank.name);
+  put('napoleonStep', (st.index + 1) + ' / ' + total);
+  by('napoleonStep')?.classList.toggle('emperor', st.index === total - 1);
+  put('napoleonMotto', '“' + st.rank.motto + '”');
+  put('napoleonScore', st.score.toLocaleString('tr-TR') + ' disiplin puanı');
+  put('napoleonNext', !st.next ? 'İmparatorluk zirvesi' :
+    st.waits === 'trial' ? st.next.name + ' puanı tamam, savunma bitince' :
+    st.waits === 'record' ? st.next.name + ' puanı tamam, sicil bekleniyor' :
+    st.waits ? st.next.name + ' bir sonraki temiz günde' :
+    st.next.name + ' için ' + (st.next.min - st.score) + ' puan');
+  const barEl = by('napoleonBar');
   if (barEl) {
     barEl.max = 100;
     barEl.value = st.progressPct;
   }
+  by('napoleonMeta')?.replaceChildren(...[
+    ['Bu rütbede', st.tenure + '. gün'],
+    ['En yüksek', st.bestRank.name],
+    ['Bugünkü katkı', '+' + st.todayGain, st.todayGain ? 'up' : '']
+  ].map(([label, value, cls]) => {
+    const box = make('div', 'napChip' + (cls ? ' ' + cls : ''));
+    box.append(make('small', '', label), make('strong', '', value));
+    return box;
+  }));
 
-  const metaEl = document.getElementById('napoleonMeta');
-  if (metaEl) {
-    const makeChip = (label, value, cls = '') => {
-      const box = document.createElement('div');
-      box.className = 'napChip' + (cls ? ' ' + cls : '');
-      const sm = document.createElement('small');
-      sm.textContent = label;
-      const b = document.createElement('strong');
-      b.textContent = value;
-      box.append(sm, b);
-      return box;
-    };
-    let deltaText = 'Bugün bekliyor';
-    let deltaCls = '';
-    if (st.lastDelta > 0) {
-      deltaText = '+' + st.lastDelta + ' puan';
-      deltaCls = 'up';
-    } else if (st.lastDelta < 0) {
-      deltaText = '−' + Math.abs(st.lastDelta) + ' puan';
-      deltaCls = 'down';
-    } else if (st.score > 0 || (st.missedDays === 0 && Object.keys(state.kept || {}).length)) {
-      deltaText = 'Korundu';
-    }
-    metaEl.replaceChildren(
-      makeChip('Bugünkü katkı', '+' + st.todayGain),
-      makeChip('En yüksek rütbe', st.bestRank.name),
-      makeChip('Son etki', deltaText, deltaCls)
-    );
-  }
-
-  // Red-line penalty alert banner
-  const alertEl = document.getElementById('napoleonAlert');
+  // Why the last warning came. An old one is no news, the record still shows it.
+  const alertEl = by('napoleonAlert');
   if (alertEl) {
-    // An old slip is no news. The curve above still shows it.
     const recent = st.lastPenalty && (typeof shifted !== 'function' || st.lastPenalty.date >= shifted(day, -7));
-    if (recent && st.lastPenalty.reasons.length) {
-      const dateStr = typeof shortDate === 'function' ? shortDate(st.lastPenalty.date) + ' · ' : '';
-      alertEl.hidden = false;
-      alertEl.textContent = 'Son düşüş · ' + dateStr + st.lastPenalty.reasons.join(' · ');
-    } else {
-      alertEl.hidden = true;
-      alertEl.textContent = '';
-    }
+    alertEl.hidden = !recent;
+    alertEl.textContent = !recent ? '' : (typeof shortDate === 'function' ? shortDate(st.lastPenalty.date) + ' · ' : '') + st.lastPenalty.reasons.join(' · ');
   }
 
-  // Live red-line & study habit cards
-  const redlinesEl = document.getElementById('napoleonRedlines');
-  if (redlinesEl) {
-    const defs = [
-      {key: 'creatine', label: 'Kreatin', rule: 'Kaçarsa −1 rütbe', done: 'Bugün alındı ✓', todo: 'Bugün alınmadı · −1 rütbe riski'},
-      {key: 'teeth', label: 'Diş fırçalama', rule: 'Kaçarsa −1 rütbe', done: 'Bugün fırçalandı ✓', todo: 'Bugün fırçalanmadı · −1 rütbe riski'}
-    ];
-    const items = defs.map(d => {
-      const info = st.redlines[d.key];
-      if (info.exists && !info.scheduled) return null;
-      const item = document.createElement('div');
-      item.className = 'redlineItem ' + (info.exists ? (info.doneToday ? 'ok' : 'warn') : 'missing');
-      const head = document.createElement('div');
-      head.className = 'redlineHead';
-      const strong = document.createElement('strong');
-      strong.textContent = d.label;
-      const badge = document.createElement('small');
-      badge.textContent = d.rule;
-      head.append(strong, badge);
-      item.append(head);
-
-      if (info.exists) {
-        const status = document.createElement('span');
-        status.className = 'redlineStatus';
-        status.textContent = info.doneToday ? d.done : d.todo;
-        item.append(status);
-      } else {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'redlineAdd';
-        btn.textContent = '+ Görevlere ekle';
-        btn.onclick = () => ensureRedlineTask(d.key);
-        item.append(btn);
-      }
-      return item;
-    });
-    const makeStudyCard = (label, rule, cls, statusText) => {
-      const item = document.createElement('div');
-      item.className = 'redlineItem ' + cls;
-      const head = document.createElement('div');
-      head.className = 'redlineHead';
-      const strong = document.createElement('strong');
-      strong.textContent = label;
-      const badge = document.createElement('small');
-      badge.textContent = rule;
-      head.append(strong, badge);
-      const status = document.createElement('span');
-      status.className = 'redlineStatus';
-      status.textContent = statusText;
-      item.append(head, status);
-      return item;
-    };
-    if (st.study?.exists60) {
-      items.push(makeStudyCard(
-        '1 saat ders',
-        '+' + STUDY60_BONUS + ' p · ceza yok',
-        st.study.done60Today ? 'ok' : 'neutral',
-        st.study.done60Today ? 'Bugün tamamlandı (+' + STUDY60_BONUS + ' puan) ✓' : 'İsteğe bağlı · 20 dk ile çift sayılmaz'
-      ));
-    }
-    if (st.study?.exists20) {
-      const done60 = st.study.done60Today;
-      const done20 = st.study.done20Today;
-      items.push(makeStudyCard(
-        '20 dk ders',
-        '+' + STUDY20_BONUS + ' / −' + STUDY20_PENALTY + ' puan',
-        (done60 || done20) ? 'ok' : 'warn',
-        done60 ? '1 saat ile karşılandı ✓' :
-          done20 ? 'Bugün yapıldı (+' + STUDY20_BONUS + ' puan) ✓' :
-          'Bugün yapılmadı · −' + STUDY20_PENALTY + ' puan riski'
-      ));
-    }
-    redlinesEl.replaceChildren(...items.filter(Boolean));
+  // Red lines and study, with today's state
+  const card = (label, rule, cls, status) => {
+    const item = make('div', 'redlineItem ' + cls), head = make('div', 'redlineHead');
+    head.append(make('strong', '', label), make('small', '', rule));
+    item.append(head);
+    if (status) item.append(make('span', 'redlineStatus', status));
+    return item;
+  };
+  const items = [
+    ['creatine', 'Kreatin', 'Bugün alındı ✓', 'Bugün alınmadı'],
+    ['teeth', 'Diş fırçalama', 'Bugün fırçalandı ✓', 'Bugün fırçalanmadı']
+  ].map(([key, label, done, todo]) => {
+    const info = st.redlines[key];
+    if (info.exists) return info.scheduled ? card(label, lineRisk(st), info.doneToday ? 'ok' : 'warn', info.doneToday ? done : todo) : null;
+    const item = card(label, 'Listende yok', 'missing'), btn = make('button', 'redlineAdd', '+ Görevlere ekle');
+    btn.type = 'button';
+    btn.onclick = () => ensureRedlineTask(key);
+    item.append(btn);
+    return item;
+  });
+  if (st.since) for (const line of linesToday()) {
+    if (!line.seal || !taskDueOn(line.tasks[0], day)) continue;
+    const done = Boolean(state.days?.[day]?.[line.id]);
+    items.push(card(line.name, 'Mühürlü', done ? 'ok' : 'warn', done ? 'Bugün tamam ✓' : 'Bugün bekliyor'));
   }
+  const {exists60, exists20, done60Today, done20Today} = st.study;
+  if (exists60) items.push(card('1 saat ders', '+' + STUDY60_BONUS + ' p · ceza yok', done60Today ? 'ok' : 'neutral',
+    done60Today ? 'Bugün tamamlandı ✓' : 'İsteğe bağlı · 20 dk dersi de karşılar'));
+  if (exists20) items.push(card('20 dk ders', '+' + STUDY20_BONUS + ' / −' + STUDY20_PENALTY + ' puan', done60Today || done20Today ? 'ok' : 'warn',
+    done60Today ? '1 saat ile karşılandı ✓' : done20Today ? 'Bugün yapıldı ✓' : 'Bugün yapılmadı'));
+  by('napoleonRedlines')?.replaceChildren(...items.filter(Boolean));
 
   const summaryEl = document.getElementById('rankSummary');
   if (summaryEl) {
@@ -502,7 +457,7 @@ function renderNapoleon() {
       const nm = document.createElement('strong');
       nm.textContent = r.name;
       const fr = document.createElement('small');
-      fr.textContent = r.fr;
+      fr.textContent = Rights.at(i).unit + ' · ' + Rights.people(i);
       info.append(nm, fr);
       const req = document.createElement('span');
       req.className = 'rankReq';
@@ -521,7 +476,7 @@ function openNapoleonModal(idx, currentIdx) {
   if (!modal) return;
   const total = NAPOLEON_RANKS.length;
   const safeIdx = Math.max(0, Math.min(total - 1, idx));
-  const curIdx = typeof currentIdx === 'number' ? currentIdx : napoleonStatus().index;
+  const curIdx = typeof currentIdx === 'number' ? currentIdx : rankNow().index;
   const r = NAPOLEON_RANKS[safeIdx];
   const status = safeIdx === curIdx ? 'current' : safeIdx < curIdx ? 'reached' : 'locked';
 
@@ -560,6 +515,8 @@ function openNapoleonModal(idx, currentIdx) {
 
   const motto = document.getElementById('napModalMotto');
   if (motto) motto.textContent = '“' + r.motto + '”';
+
+  if (typeof renderRankOffer === 'function') renderRankOffer(safeIdx, curIdx);
 
   const prevBtn = document.getElementById('napModalPrev');
   if (prevBtn) {

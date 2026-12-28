@@ -27,7 +27,7 @@ const Atlas = (() => {
     const g=store.europe || newGame(), linked=Europe.connected(g);
     const hit=Europe.threat(g), available=g.outcome?[]:Europe.targets(g);
     const leaders=Europe.leaders(g), fresh=!g.log.length;
-    const deck=['gedik',...Field.shuffled(openCards().filter(c=>c!=='gedik'),Field.random(g.seed+':deck:'+g.turn)).slice(0,3)];
+    const deck=['gedik',...Field.shuffled(openCards().filter(c=>c!=='gedik'),Field.random(g.seed+':deck:'+g.turn)).slice(0,Field.HAND)];
     let selected=hit?.from || (available.includes('frankfurt')?'frankfurt':available[0]) || 'paris';
     const top=node('div','stageBadgeRow'), home=node('a','textLink','Ana menü ›');
     home.href='#menu';
@@ -130,9 +130,14 @@ const Atlas = (() => {
       option.value=id;
       lead.append(option);
     }
-    lead.onchange=()=>{ effect.textContent=Field.officers[lead.value].text; };
+    const orders=node('p','euDeck'), rights=Table.privileges(()=>lead.value,hand);
+    function hand() {
+      orders.textContent='Emirler · '+deck.slice(0,Field.handSize(Table.granted())).map(id=>Field.cards[id].name).join(' · ');
+    }
+    hand();
+    lead.onchange=()=>{ effect.textContent=Field.officers[lead.value].text; rights.refresh?.(); };
     lead.onchange();
-    controls.append(title,lead,effect);
+    controls.append(title,lead,effect,rights);
     function choice(label) {
       const row=node('label','euChoice'), check=node('input');
       check.type='checkbox';
@@ -144,13 +149,13 @@ const Atlas = (() => {
     const guard=hit && choice('Tahkimat · 2 ikmal');
     const extra=choice('Ek yedek · 1 ikmal');
     const launch=button('btnPrimary','',()=>{
-      if (!Europe.begin(g,selected,lead.value,!!guard?.checked,extra.checked,deck)) return;
+      if (!Europe.begin(g,selected,lead.value,!!guard?.checked,extra.checked,deck,Table.granted())) return;
       store.europe=g;
       saveStore();
       render();
       window.scrollTo(0,0);
     });
-    controls.append(launch,node('p','euDeck','Emirler · '+deck.map(id=>Field.cards[id].name).join(' · ')));
+    controls.append(launch,orders);
     function price() {
       const cost=Europe.cost(!!guard?.checked,extra.checked);
       if (guard) guard.disabled=!guard.checked && g.stock-cost<2;

@@ -621,7 +621,7 @@ const arsenal=[
 let syncArsenal=()=>{};
 let setPreferBlade=()=>{};
 function heroEquip() {
-  const rank=typeof napoleonStatus==='function'?napoleonStatus().index:0;
+  const rank=typeof rankNow==='function'?rankNow().index:0;
   return {...state.equip,inBattle:false,rank};
 }
 

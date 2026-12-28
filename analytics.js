@@ -504,7 +504,7 @@ else (() => {
       pct: { label: 'Tamamlama %', unit: '%', color: '#226646', fill: '#22664622', avgColor: '#84590b', max: 100, ref: streakRule().type === 'percent' ? streakRule().value : null, refLabel: 'Seri hedefi' },
       focus: { label: 'Odak (dk)', unit: ' dk', color: '#285987', fill: '#28598722', avgColor: '#84590b', max: Math.max(readFocusGoal() * 1.25, 30, ...series.map(s => s.focus)), ref: readFocusGoal(), refLabel: 'Günlük hedef' },
       xp: { label: 'Günlük XP', unit: ' XP', color: '#84590b', fill: '#f5c84e38', avgColor: '#226646', max: Math.max(50, ...series.map(s => s.xp)), ref: null, refLabel: '' },
-      napoleon: { label: 'Napolyon Puanı', unit: ' p', color: '#754882', fill: '#75488220', avgColor: '#84590b', max: Math.max(100, ...series.map(s => s.napoleon)), ref: typeof napoleonStatus === 'function' ? napoleonStatus().next?.min : null, refLabel: 'Sonraki rütbe' },
+      napoleon: { label: 'Napolyon Puanı', unit: ' p', color: '#754882', fill: '#75488220', avgColor: '#84590b', max: Math.max(100, ...series.map(s => s.napoleon)), ref: typeof rankNow === 'function' ? rankNow().next?.min : null, refLabel: 'Sonraki rütbe' },
       mood: { label: 'Gün Puanı', unit: '/5', color: '#a14434', fill: '#a1443422', avgColor: '#84590b', max: 5, ref: 3, refLabel: 'Orta' }
     }[trendMetric];
 
@@ -959,7 +959,7 @@ else (() => {
     const napWrap = $('napoleonTrendWrap');
     if (shown(napWrap) && typeof napoleonHistory === 'function') {
       const hist = napoleonHistory(30);
-      const st = napoleonStatus();
+      const st = rankNow();
       const maxS = Math.max(st.next ? st.next.min : 100, ...hist.map(h => h.score), 60);
       const minS = Math.max(0, Math.min(...hist.map(h => h.score)) - 10);
       const span = Math.max(20, maxS - minS);
@@ -1097,6 +1097,8 @@ else (() => {
         ? 'Tek bir aksama alışkanlık oluşumunu ölçülebilir biçimde değiştirmiyor. Bugün kolay bir görevle devam et.'
         : 'Sık aksama alışkanlığı zayıflatır. Tek bir kolay görevle başla. Hedef sana yüksek geliyorsa seri hedefini düşür.';
       const btn = $('recoveryAction');
+      // A day lost to illness is no lapse. It can be written off as leave.
+      $('recoverySick').hidden = false;
       if (btn) btn.onclick = () => {
         const easy = todayTasks().filter(t => !isTaskSatisfied(t)).sort((a, b) => (a.effort === 'easy' ? 0 : 1) - (b.effort === 'easy' ? 0 : 1))[0];
         if (easy) showSingle(easy.id);

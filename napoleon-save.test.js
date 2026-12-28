@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Save = require('./napoleon-save.js');
 const Field = require('./napoleon-field.js');
+const Rights = require('./napoleon-rights.js');
 
 const source = name => fs.readFileSync(path.join(__dirname,name),'utf8');
 const run = (extra = {}) => ({ revision:3, hard:false, seed:'a', staff:[], tired:null, lead:null, chapterIdx:2, stepIdx:0, phase:'step', rankIdx:6, year:1796,
@@ -17,6 +18,7 @@ test('Bilinen adlar oyunun kaynaklarıyla aynıdır',() => {
   assert.deepEqual(Save.known.officers.toSorted(),Object.keys(Field.officers).toSorted());
   assert.deepEqual(Save.known.types,Field.types);
   assert.deepEqual(Save.known.cards,Object.keys(Field.cards));
+  assert.deepEqual(Save.known.rights,Rights.known);
   const sim = source('napoleon-sim.js');
   for (const id of Save.known.endings) assert.match(sim,new RegExp(`['"]?${id}['"]?\\s*:`));
   // A record that the game writes but the backup does not know would vanish on a merge.
@@ -91,7 +93,7 @@ test('Uzun Yürüyüş her adımda yedeğe olduğu gibi girer',() => {
       const check = () => { seen.add(m.phase); assert.deepEqual(save(1,{},null,{ march:structuredClone(m) }).march,m); };
       assert.notEqual(March.mapOf(m,i),March.mapOf(m,i + 1),'aynı harita art arda gelmez');
       check();
-      m.field = March.field(m);
+      m.field = March.field(m,Rights.chosen(1 + i % 12,[Rights.known[i % 11]]),Field.open(0));
       m.phase = 'field';
       check();
       March.settle(m,i < 12 ? 7 + i % 6 : 3,Field.open(70));
@@ -107,6 +109,9 @@ test('Uzun Yürüyüş her adımda yedeğe olduğu gibi girer',() => {
     assert.deepEqual(save(1,{},null,{ march:m }).march,m);
   }
   assert.deepEqual([...seen].sort(),['field','offer','over','ready']);
+  // Three rewards even when every open card is already in the deck.
+  const full = { ...March.create('dolu'), wins:1, deck:Field.open(0) };
+  assert.equal(new Set(March.offers(full,Field.open(0)).map(o => JSON.stringify(o))).size,3);
   for (const bad of [{ morale:0 },{ deck:['yok'] },{ stage:-1 },{ phase:'offer', offer:null },{ phase:'field', field:{} },{ officer:'yok' }])
     assert.equal(save(1,{},null,{ march:{ ...March.create('x'), ...bad } }).march,null);
 });
@@ -129,4 +134,14 @@ test('Kart seçimi ve kartlı muharebe seferde geçerlidir, bozuk deste düşer'
   for (const r of good) assert.deepEqual(save(1,{},r).run,r);
   for (const r of [run({ deck:['yok'] }),run({ deck:['akin','akin'] }),run({ phase:'cards', offer:null }),run({ phase:'field', field:{ ...field, card:{ id:'gedik', at:7 } } })])
     assert.equal(save(1,{},r).run,null);
+});
+
+test('Seçilen yetki son oynanan kayıttan gelir, bilinmeyen ad atılır',() => {
+  const both = Save.merge(save(9,{ rights:['hucum'] }),save(2,{ rights:['casus'] }));
+  assert.deepEqual(both.meta.rights,['hucum']);
+  assert.deepEqual(save(1,{ rights:['yok','casus',5] }).meta.rights,['casus']);
+  assert.deepEqual(save(1,{ rights:'casus' }).meta.rights,[]);
+  const field = Field.begin('italya',false,null,{ ...Field.deploy('italya','y'), rights:['topcu'] });
+  assert.deepEqual(save(1,{},run({ phase:'field', field })).run.field.rights,['topcu']);
+  assert.equal(save(1,{},run({ phase:'field', field:{ ...field, rights:['yok'] } })).run,null);
 });

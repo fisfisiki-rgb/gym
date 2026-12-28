@@ -139,3 +139,17 @@ test('Yedekler muharebe ortasında birleşir, bozuk harita diğer kayıtları et
   assert.equal(invalid.europe,null);
   assert.equal(invalid.meta.bestScore,20);
 });
+test('Rütbe yetkisi harekâta girer ve kayıtta geçerli kalır',()=>{
+  const all={...E.create('yetki'),stock:9,turn:9,owned:['paris','lyon','brussels','frankfurt','hamburg','berlin','munich','venice'],log:Array(8).fill('Zafer.')};
+  all.owned.push('milan');
+  for (const [rights,scouts,extra] of [[['devriye','ihtiyat'],3,4],[[],2,3],[['casus'],2,3]]) {
+    const g=structuredClone(all);
+    assert.ok(E.begin(g,'vienna','ney',false,true,[...deck,'ihtiyat'],rights));
+    assert.deepEqual([g.field.scouts,g.field.extra],[scouts,extra]);
+    assert.deepEqual(g.field.rights,rights.length?rights:undefined);
+    assert.ok(Save.validEurope(g));
+    g.field.rights=['yok'];
+    assert.ok(!Save.validEurope(g));
+    for (const bad of [['topcu','topcu'],['topcu','sancak','akinci'],'topcu',null]) assert.ok(!Save.validEurope({...g,field:{...g.field,rights:bad}}));
+  }
+});

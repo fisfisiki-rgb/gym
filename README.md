@@ -21,6 +21,29 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok, üst üste kaçan günlerin tamamına yetmiyorsa harcanmaz) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
+## Rütbe
+
+Rütbe, son 30 günde ne kadar düzenli olduğunu gösterir. Puan seni yükseltir, sicil o rütbede tutar. 13 basamak vardır: Teğmen’den İmparator’a.
+
+- **Puan.** Seri hedefini tuttuğun gün 10–16, tam gün 5, 1 saat ders 22, 20 dakika ders 8 puan getirir. Hedefin tutmadığı gün 35–95, yapılmayan 20 dakikalık ders 12 puan götürür. Puan, rütbenin taban puanının altına inmez ve tek başına rütbe düşürmez.
+- **Sicil.** Hedefin tutmuş ve kırmızı çizgin kaçmamışsa gün temizdir. Kreatin, diş fırçalama ve mühürlediğin görevler kırmızı çizgidir. Terfi için puan yetmez, son 30 gündeki eksik gün sayın da yeni rütbenin sınırını aşmamalı. Günde en fazla bir basamak yükselirsin.
+- **İhtar ve savunma.** Kırmızı çizgi kaçarsa ya da eksik günler sınırı aşarsa rütben hemen düşmez, 7 günlük savunma başlar. Toparlarsan kalırsın, toparlayamazsan bir basamak inersin. 14 gün üst üste temiz geçersen sicil silinir.
+
+  | Rütbe | 30 günde en çok eksik gün | Savunmada temiz gün | 30 günde dinlenme |
+  | --- | --- | --- | --- |
+  | Teğmen – Yüzbaşı | 15 | 4 / 7 | yok |
+  | Binbaşı – Albay | 10 | 5 / 7 | 1 gün |
+  | Tuğgeneral – Orgeneral | 6 | 6 / 7 | 2 gün |
+  | Mareşal – İmparator | 3 | 7 / 7 | 3 gün |
+
+- **İzin.** Karakter sayfasındaki **İzin bildir** ile son 30 günde hasta olduğun günleri sonradan da yazabilirsin. Dinlenme emrini yarın için ya da saat 12.00’ye kadar bugün için verirsin. Seri, sicil ve bildirimler izinli günleri saymaz. Hastalık izninde harcanan Seri Koruma geri gelir.
+- **Terfi beratı.** Her yeni rütbe kendi sayfasıyla gelir: emrindeki kişi sayısı, yeni yetkin, sorumluluğun ve daha önce yazdıysan kendine ödülün. Binbaşı, Tuğgeneral, Mareşal ve İmparator olurken istersen yemin edersin. İhtar ve düşüş de hangi günlerin buna yol açtığını yazar.
+- **Karargâh.** Her rütbe LifeQuest’te bir yetki açar: Birlik adı, Sancak, Demir Mühür, Dinlenme emri, Kurmay raporu, Haftanın emri, İkinci mühür, Günlük emir, Kişisel sefer, Nişan, Mühürlü mektup, Kanunname, Taç. Rütben düşerse yetki askıya alınır, yazdıkların silinmez. Rütbe altın vermez, eskiden açık olan hiçbir özelliği kilitlemez.
+- **Teftiş.** Tuğgeneral’den itibaren haftada bir akşam, o gün işaretlediğin bir görevin gerçekten yapılıp yapılmadığı sorulur. Yapılmadıysa işareti oradan geri alırsın.
+- **Hizmet defteri** terfilerini, düşüşlerini, ihtarlarını, kazandığın savunmaları, yeminlerini, nişanlarını, kişisel seferlerini ve beş madalyayı tutar. Rütbe kartında o rütbedeki kaçıncı günün olduğu yazar.
+
+Bu düzen geldiğinde mevcut rütbeler korundu, sicil o gün boş başladı. Kurallar `napoleon.js`, ekranlar `command.js`, yetkilerin listesi `napoleon-rights.js` dosyasındadır. İzinler `lifequest.v1` kaydında `leave`, yazdıkların `command` alanında saklanır, ikisi de buluta ve JSON yedeğine girer. Kuralları doğrulamak için `node --test rank.test.js` çalıştır.
+
 ## Napolyon · İmparatorluk Yolu
 
 [Seferi aç](https://fisfisiki-rgb.github.io/gym/napoleon.html) veya [Talim Meydanı’nda](https://fisfisiki-rgb.github.io/gym/napoleon.html#talim) doğrudan bir muharebe seç. Oyun 1785–1815 döneminden esinlenen 10 bölüm, 7 muharebe ve 8 farklı son içerir. Kararların tarihin akışını değiştirebilir. Sol üstteki taç ana menüyü açar.
@@ -31,13 +54,14 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - **Komutayı al** ile üç tur oyna. İki mavi birliğe sırayla dokunarak yerlerini değiştir. Kırmızı rakibin gücüne ulaşmak cepheyi almaya yeter. Piyade süvariye, süvari topçuya, topçu piyadeye karşı 3 güç kazanır. Uygun arazi 2 güç kazandırır. Aynı cephede kalan birlik sonraki turda 1 güç kaybeder.
 - Düşmanın dizilişi her seferde değişir ve her turda bir cephe **sis** altındadır. Sisli cephede iki birlik adı görürsün, yalnızca biri doğrudur. **Keşif** muharebe başına bir kez o turun sisini kaldırır.
 - Bir cephe seçip **Yedek +3** ile destek gönder. Emri verene kadar yedeği geri çekebilirsin. Yedeği muharebe başına bir kez kullanabilirsin. Yıldızlı cephe 2, diğerleri 1 puan verir. Her saha puanı sefer skoruna 10 puan ekler. 12 üzerinden en az 7 saha puanı kazanırsan muharebe senin. **Hızlı çözüm** sonucu şansa bırakır ve en fazla %85 kazandırır. Waterloo’daki barış seçeneği de oradadır.
-- **Emir kartları** muharebenin gidişini değiştirir. Sefere üç kartlık bir desteyle başlarsın, her zaferden sonra üç karttan birini ekler veya ganimeti satarsın. Muharebede desteden en çok 4 kart gelir. Her tur birini oynayabilirsin, her kart muharebede bir kez kullanılır. Kartı emri verene kadar geri alabilirsin, yalnızca İhtiyat Taburu ile Casus Raporu hemen etki eder.
+- **Emir kartları** muharebenin gidişini değiştirir. Sefere üç kartlık bir desteyle başlarsın, her zaferden sonra üç karttan birini ekler veya ganimeti satarsın. Muharebede desteden en çok 4 kart gelir, **Kurmay çantası** yetkisiyle 5. Her tur birini oynayabilirsin, her kart muharebede bir kez kullanılır. Kartı emri verene kadar geri alabilirsin, yalnızca İhtiyat Taburu ile Casus Raporu hemen etki eder.
 - 16 kartın 8’i baştan açıktır. Kalanlar LifeQuest’te günlük seri hedefini tuttuğun toplam 3, 7, 12, 18, 25, 35, 50 ve 70 günde açılır. Kaçırdığın gün açılmış kartı geri almaz.
 - Kurmayındaki **subaylar** kuralları değiştirir. Örneğin Murat sisi kaldırır, Davout’nun birlikleri yorulmaz. Bir muharebeyi yöneten subay sonrakinde dinlenir.
+- **Rütbe yetkileri** LifeQuest rütbenle açılır. Üsteğmen’den itibaren her rütbe savaş masasına yeni bir seçenek ekler, muharebeye bir yetkiyle, İmparator iki yetkiyle girer. Seferde, Uzun Yürüyüş’te ve Avrupa Harekâtı’nda geçerlidir. Günün Muharebesi ve Talim herkese eşittir. Rütben düşerse yetki kapanır, süren muharebe başladığı yetkilerle biter. Birliğinin adı ve sancağı da masada görünür.
 - Yeni sefere başlamadan **Subay** veya **Mareşal** zorluğunu seç. Mareşalde düşman yıldızlı cephede 1 ek güç alır, sefer skoru 1,25 ile çarpılır.
 - [**Günün Muharebesi**](https://fisfisiki-rgb.github.io/gym/napoleon.html#gunluk) her gün 04.00’te yenilenir ve tek hakkın olur. Diziliş, komutan ve üç emir kartı tarihten üretilir, bu yüzden aynı gün her cihazda aynıdır. Üst üste kazandığın günler nöbet serini oluşturur.
 - [**Uzun Yürüyüş**](https://fisfisiki-rgb.github.io/gym/napoleon.html#yuruyus) yenilene kadar sürer. Düşman her muharebede güçlenir, her beşinci muharebede yıldızlı düşman 1 ek güç alır. Zaferden sonra üç ödülden birini seçersin: emir kartı, komutan, talim veya dinlenme. Yenilgi bir moral götürür, 10 puan ve üstü bir moral geri getirir. Üç moral bitince yürüyüş biter ve zafer sayın rekorunla karşılaştırılır.
-- Bugünkü LifeQuest seri hedefini tutarsan kampta bir hamle, Günün Muharebesi’nde bir yedek ve başlattığın Uzun Yürüyüş’te bir moral daha alırsın. Oyun bunun için `lifequest.v1` kaydını yalnızca okur.
+- Bugünkü LifeQuest seri hedefini tutarsan kampta bir hamle, Günün Muharebesi’nde bir yedek ve başlattığın Uzun Yürüyüş’te bir moral daha alırsın. Oyun bunun için ve rütben için LifeQuest kaydını yalnızca okur.
 - **Talimde** diziliş sabittir, sis, subay ve emir kartı yoktur, her birliğin temel gücü 5’tir. Mareşal seviyesinde düşman yıldızlı cephede 1 ek güç alır. Her harita ve zorluk için en yüksek puanın ve madalyan saklanır.
 - Sefer, yürüyüş, talim ve günlük sonuçlar bu tarayıcıda `napoleon.sim.v1` içinde tutulur. LifeQuest ilerlemesini etkilemez ama LifeQuest’in [bulut kaydına ve JSON yedeğine](#bulut-kaydı) girer. Önceki sürümlerin kayıtları kaldığı yerden devam eder.
 - LifeQuest’i çalışan bir bağlantıyla bir kez açtıktan sonra LifeQuest de oyun da bağlantı yokken veya ağ yanıt vermezken telefondaki kopyadan açılır.

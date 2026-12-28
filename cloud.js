@@ -4,7 +4,7 @@
   const server = 'https://lifequest-save-8f3e0d.lifequest-notifications.workers.dev';
   const label = $('cloudMessage');
   const encoder = new TextEncoder();
-  let busy = false, again = false, conflict = false, issue = '';
+  let busy = false, again = false, conflict = false, issue = '', asked = false;
   function encode(bytes) {
     let s = '';
     for (let i=0;i<bytes.length;i+=8192) s+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -23,9 +23,10 @@
     const napoleon = NapoleonSave.read();
     return napoleon ? {...game(),napoleon} : game();
   }
+  // Changes nobody decided on: a Napoleon game played here, a freeze spent while settling the past days.
   const played = ()=>{
     const mark = NapoleonSave.mark();
-    return Boolean(mark) && mark!==state._cloud?.sim;
+    return Boolean(state._cloud?.froze) || Boolean(mark) && mark!==state._cloud?.sim;
   };
   // The random recovery code stays on this device. Send only a separate derived
   // bearer credential and the authenticated ciphertext to the storage Worker.
@@ -129,8 +130,11 @@
       busy=false;
       refresh();
       if (again) {again=false;sync();}
+      if (!busy) window.dispatchEvent(new Event('cloudidle'));
     }
   }
+  // Until the cloud has answered, the days another device recorded may be missing here.
+  window.cloudBusy = ()=>Boolean(state._cloud) && (busy || !asked || conflict);
   async function upload(c) {
     const snapshot = backup(), sim = NapoleonSave.mark();
     const auth = await credentials(c.code);
@@ -142,6 +146,7 @@
     if (pending) again=true;
   }
   function sync() {
+    asked = true;
     if (!state._cloud || conflict) return;
     return run(async()=>{
       const c = {...state._cloud};
@@ -150,7 +155,7 @@
       const auth = await credentials(c.code);
       const row = await request('read',auth,{rev:c.rev});
       if (!row.blob) {
-        // Playing Napoleon alone never asks which record to keep. If another device saved
+        // These changes never ask which record to keep. If another device saved
         // in the meantime, the next round takes that record first and merges this one into it.
         if (played() && state._cloud.code===c.code && state._cloud.rev===c.rev)
           await upload({...c,pending:state._cloud.pending || makeId()}).catch(e=>{if (e.message!=='409') throw e;});
@@ -390,6 +395,7 @@
           skill:Object.hasOwn(skills,String(item.skill)) ? item.skill : 'focus',
           created:item.created, deleted:item.deleted
         };
+        if (item.once===true) archive[id].once = true;
       }
     }
     const bonuses = {};
@@ -500,6 +506,39 @@
     if (isObject(side) && validDate(side.day) && Array.isArray(side.ids) && side.ids.length===SIDE_COUNT &&
         new Set(side.ids).size===SIDE_COUNT && side.ids.every(id=>library.some(i=>i.id===id && i.side)))
       data.side = {day:side.day, ids:[...side.ids], swaps:Number.isInteger(side.swaps) && side.swaps>0 ? side.swaps : 0};
+    data.leave = {};
+    for (const [date,item] of Object.entries(isObject(raw.leave)?raw.leave:{}))
+      if (validDate(date) && ['sick','rest'].includes(item?.why)) data.leave[date] = {why:item.why,...item.frozen===true && {frozen:true}};
+    if (isObject(raw.command)) {
+      // What the user decided and wrote as an officer. Broken parts are left out one by one.
+      const from = raw.command, command = data.command = {};
+      const put = (key,value) => {if (value !== undefined) command[key] = value;};
+      const list = value => Array.isArray(value) ? value.filter(isObject).slice(-400) : [];
+      const some = value => value.length ? value : undefined;
+      const byRank = (value,read) => {
+        const map = Object.fromEntries(Object.entries(isObject(value)?value:{}).filter(([i])=>/^\d+$/.test(i) && whole(Number(i),NAPOLEON_RANKS.length-1))
+          .map(([i,v])=>[Number(i),read(v)]).filter(([,v])=>v));
+        return Object.keys(map).length ? map : undefined;
+      };
+      if (validDate(from.since) && from.since<=dayKey()) command.since = from.since;
+      if (validDate(from.told)) command.told = from.told;
+      if (whole(from.seen,NAPOLEON_RANKS.length-1)) command.seen = from.seen;
+      put('unit',line(from.unit,24));
+      put('motto',line(from.motto,100));
+      if (Object.hasOwn(Rights.flags,String(from.flag))) command.flag = from.flag;
+      put('seals',some(list(from.seals).filter(x=>safeId(x.id) && validDate(x.from)).map(x=>({id:x.id,from:x.from,...validDate(x.to) && {to:x.to}}))));
+      put('vows',byRank(from.vows,v=>isObject(v) && line(v.text,120) && validDate(v.date) && {text:line(v.text,120),date:v.date}));
+      put('prizes',byRank(from.prizes,v=>line(v,60)));
+      if (validDate(from.order?.week) && Object.hasOwn(skills,String(from.order.skill))) command.order = {week:from.order.week,skill:from.order.skill};
+      const sefer = x => isObject(x) && line(x.name,60) && validDate(x.from) && whole(x.goal,30) && x.goal ? {name:line(x.name,60),from:x.from,goal:x.goal} : null;
+      if (sefer(from.campaign) && safeId(from.campaign.task)) command.campaign = {task:from.campaign.task,...sefer(from.campaign)};
+      put('campaigns',some(list(from.campaigns).filter(x=>sefer(x) && whole(x.count,30)).map(x=>({...sefer(x),count:x.count}))));
+      put('honors',some(list(from.honors).filter(x=>validDate(x.date) && line(x.text,120)).map(x=>({date:x.date,text:line(x.text,120)}))));
+      if (validDate(from.letter?.date) && line(from.letter.text,600)) command.letter = {text:line(from.letter.text,600),date:from.letter.date};
+      if (Array.isArray(from.law)) put('law',some(from.law.map(x=>line(x,100)).filter(Boolean).slice(0,3)));
+      const checks = Object.entries(isObject(from.checks)?from.checks:{}).filter(([k,v])=>validDate(k) && ['ok','fixed'].includes(v));
+      if (checks.length) command.checks = Object.fromEntries(checks);
+    }
     const napoleon = NapoleonSave.clean(raw.napoleon);
     if (napoleon) data.napoleon = napoleon;
     return withSkills(data);

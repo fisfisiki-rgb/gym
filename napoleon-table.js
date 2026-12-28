@@ -19,6 +19,63 @@ const Table = (() => {
     a.href = href;
     return a;
   };
+  // The rank and the unit come from LifeQuest. They are read here, never written.
+  function rankHere() {
+    try {
+      const n = Number(localStorage.getItem('lifequest.napoleon.rank'));
+      return Rights.list[n] ? n : 0;
+    } catch { return 0; }
+  }
+  const granted = () => Rights.chosen(rankHere(),store.meta.rights);
+  function drawFlag(color) {
+    const t = node('template');
+    t.innerHTML = '<svg viewBox="0 0 34 40" class="unitFlag" aria-hidden="true"><path d="M5 4v34" stroke="#9a7738" stroke-width="2.6"/><circle cx="5" cy="3.6" r="2.2" fill="#e9bf55" stroke="none"/>' +
+      '<path d="M6.3 6.5c7-4 12 3.5 24.5-.4v16.5c-12.5 3.9-17.5-3.6-24.5.4z" fill="' + color + '" stroke="none"/><path d="m18.4 9.6 1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#f7d471" stroke="none"/></svg>';
+    return t.content.firstElementChild;
+  }
+  function unitLine(rights = []) {
+    const { unit, flag } = questState().command || {}, rank = rankHere(), row = node('div','unitLine');
+    row.append(drawFlag(Rights.flagColor(flag)),node('b','',Rights.unitName(rank,unit)),...(unit && rights.length ? [] : [node('span','',Rights.people(rank))]));
+    for (const id of rights) row.append(node('i','',Rights.named(id).name));
+    return row;
+  }
+  // One right goes into a battle, two for an emperor. The choice waits here for the next battle.
+  function privileges(officer = () => null, changed = () => {}) {
+    const rank = rankHere(), slots = Rights.slots(rank), next = Rights.list[rank + 1];
+    if (!slots) return node('p','questLink','LifeQuest rütben Teğmen. Üsteğmen olunca muharebeye bir yetkiyle girersin. İlki ' + next.game.name + ': ' + next.game.text);
+    const box = node('details','rightsBox');
+    box.refresh = () => {
+      const on = granted(), summary = node('summary'), text = node('span','rightsNow'), list = node('div','staffRow');
+      text.append(node('small','','LifeQuest rütben · ' + Rights.at(rank).rank));
+      for (const right of on.map(Rights.named)) {
+        const line = node('span');
+        line.append(node('b','',right.name),' ',Field.idle(right.id,officer()) ? node('em','',officers[officer()].name + ' komutasında etkisi yok.') : right.text);
+        text.append(line);
+      }
+      summary.append(drawFlag(Rights.flagColor(questState().command?.flag)),text);
+      list.setAttribute('role','group');
+      list.setAttribute('aria-label',slots > 1 ? 'İki yetki seç' : 'Bir yetki seç');
+      list.append(...Rights.open(rank).map(right => {
+        const b = button('staffBtn','',() => {
+          if (!on.includes(right.id)) {
+            store.meta.rights = [...on,right.id].slice(-slots);
+            saveStore();
+            changed();
+          }
+          if (slots === 1) box.open = false;
+          box.refresh();
+          (slots === 1 ? box.firstChild : [...box.querySelectorAll('.staffBtn')].find(n => n.dataset.right === right.id)).focus({ preventScroll:true });
+        });
+        b.dataset.right = right.id;
+        b.setAttribute('aria-pressed',on.includes(right.id));
+        b.append(node('b','',right.name),node('small','',right.text));
+        return b;
+      }));
+      box.replaceChildren(summary,list,...(next ? [node('p','questLink',next.rank + ' olunca · ' + next.game.name + ': ' + next.game.text)] : []));
+    };
+    box.refresh();
+    return box;
+  }
   const recordKey = (id, veteran) => id + (veteran ? '-hard' : '-normal');
   // A small engraved map, drawn once per board. Its geographic features
   // remain visible between the counters as the player changes orders.
@@ -122,7 +179,7 @@ const Table = (() => {
       art:'M4 14L28 4L30 9L7 18ZM4 17L2 24M21 20A6 6 0 1 1 9 20A6 6 0 1 1 21 20ZM15 16V24M11 20H19'
     }[type]);
     icon.append(shape);
-    box.append(icon,node('b','',value),node('small','',corps[type].name));
+    box.append(icon,node('b',String(value).includes('–')?'range':'',value),node('small','',corps[type].name));
     return box;
   }
   function fogged(line) {
@@ -216,8 +273,9 @@ const Table = (() => {
     guide.append(node('summary','','Savaş kuralları ve gelecek turlar'),
       node('p','','İki mavi birliğe sırayla dokunarak yerlerini değiştir. Kırmızı düşmanın gücüne eşit veya daha güçlüysen cepheyi alırsın. Yıldızlı cephe 2, diğerleri 1 puan verir. Üç turda 7 puanla kazanırsın.'),
       node('p','','Piyade süvariye, süvari topçuya, topçu piyadeye karşı +3 alır. Araziye uygun birlik +'+(field.officer==='soult'?3:2)+' alır. '+
-        (field.officer==='davout'?'Davout’nun birlikleri yorulmaz. ':'Aynı cephede üst üste kalan birlik 1 güç kaybeder. ')+'Bir turda tek cepheye yedek gönderebilirsin.'),
+        (field.officer==='davout'?'Davout’nun birlikleri yorulmaz. ':Field.granted(field,'taze')?'':'Aynı cephede üst üste kalan birlik 1 güç kaybeder. ')+'Bir turda tek cepheye yedek gönderebilirsin.'),
       ...(live?[node('p','','Her turda bir cephe sis altındadır. Gözcüler iki birlik bildirir, yalnızca biri gerçektir. Her keşif hakkı bir turun sisini kaldırır.')]:[]),
+      ...(field.rights || []).map(Rights.named).map(right=>node('p','','Rütbe yetkin · '+right.name+': '+right.text)),
       ...(field.hand?[node('p','','Her tur bir emir kartı oynayabilirsin, her kart muharebede bir kez kullanılır. Kartı emri verene kadar geri alabilirsin. Hemen etki eden kartlar geri alınmaz.')]:[]),
       node('p','','Temel güç · '+Field.types.map(t=>corps[t].name+' '+field.base[t]).join(' · ')));
     if (mode==='run') guide.append(node('p','','7 piyade, 3 süvari veya 3 topçu kendi sınıfına +1 verir. 14 piyade, 6 süvari veya 6 topçu bir +1 daha ekler. Hiç birliğin kalmadıysa o sınıf −1 alır. Ordu 25’in altındayken tüm birlikler −1 alır.'));
@@ -225,7 +283,7 @@ const Table = (() => {
       const wave=waveOf(field,round), fog=fogOf(field,round);
       guide.append(node('p','',(round+1)+'. tur · '+wave.enemy.map((u,i)=>{
         const names=fog?.front===i ? Field.types.filter(t=>t===u.type||t===fog.decoy).map(t=>corps[t].name).join(' veya ') : corps[u.type].name;
-        return (i===wave.objective?'★ ':'')+names+' '+(u.power+Number(field.veteran && i===wave.objective));
+        return (i===wave.objective?'★ ':'')+names+' '+(u.power+Field.starred(field,i===wave.objective));
       }).join(' / ')));
     }
     let selected=null, aim=null, note='';
@@ -312,7 +370,7 @@ const Table = (() => {
         over ? 'Tur sonucu · +'+points+' puan' : 'Bu dizilişle '+range+' puan';
       const need=7-earned;
       const hint=last ? finalHint(mode,earned) :
-        over ? (need>0?'Zafer için '+need+' puan daha gerekiyor. ':'Zafer garanti. ')+(field.officer==='davout'?'':'Aynı yerde kalan birlikler 1 güç kaybeder.') :
+        over ? (need>0?'Zafer için '+need+' puan daha gerekiyor. ':'Zafer garanti. ')+(field.officer==='davout' || Field.granted(field,'taze')?'':'Aynı yerde kalan birlikler 1 güç kaybeder.') :
         note ? note :
         aim ? cards[aim].name+' · '+(cards[aim].aim?'etkileyeceği cepheye dokun.':'hemen etki eder, geri alınmaz.') :
         field.hand && !field.card && !store.meta.cardsPlayed?.length ? 'Haritanın altındaki emir kartlarından her tur birini oynayabilirsin. Düşman kartsız geçilemeyecek kadar güçlü.' :
@@ -331,6 +389,7 @@ const Table = (() => {
         if (l.reserve) parts.push('yedek +'+l.reserve);
         if (l.order) parts.push(cards[field.card.id].name+' '+(l.order<0?'−'+-l.order:'+'+l.order));
         if (l.march) parts.push('yürüyüş +'+l.march);
+        for (const a of l.aid) parts.push(Rights.named(a.id).name+' +'+a.power);
         if (l.range && l.range[0]!==l.range[1]) parts.push('üstünlük varsa +3');
         status.append(node('small','',parts.join(' · ')+' = '+(l.range?l.range[0]===l.range[1]?l.range[0]:l.range.join('–'):l.power)));
       }
@@ -418,9 +477,9 @@ const Table = (() => {
     const command=node('p','commander');
     if (lead) command.append(node('b','',lead.name),' '+lead.text);
     paint();
-    stage.replaceChildren(head,title,track,...(lead?[command]:[]),board,cycle,...(field.hand?[hand]:[]),status,orders,history,guide,footer);
+    stage.replaceChildren(head,title,track,unitLine(field.rights),...(lead?[command]:[]),board,cycle,...(field.hand?[hand]:[]),status,orders,history,guide,footer);
     if (over) board.classList.add('settled');
     if (animate) board.classList.add('clash');
   }
-  return { render:show, lobby, cartography, counter, node, button };
+  return { render:show, lobby, cartography, counter, node, button, granted, privileges, rankHere };
 })();

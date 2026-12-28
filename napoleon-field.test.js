@@ -2,6 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const field = require('./napoleon-field.js');
+const Rights = require('./napoleon-rights.js');
 
 const orders = ['012','021','102','120','201','210'].map(order=>[...order].map(n=>field.types[n]));
 
@@ -219,4 +220,75 @@ test('Kartlar disiplinli gün sayısıyla sırayla açılır, talimde kart yoktu
   for (let days = 0; days < 80; days++) assert.deepEqual(field.open(days),ids.slice(0,field.open(days).length));
   assert.equal(field.begin('toulon').hand,undefined);
   assert.equal(field.daily(dates[0]).plan.deck.length,3);
+});
+
+test('Her rütbe yetkisi savaş masasında kendi kuralını değiştirir',() => {
+  const plan = field.deploy('austerlitz','yetki');
+  const deck = ['baraj','sungu','akin','gedik','sahte'];
+  const lead = (rights, officer = null) => field.begin('austerlitz',false,null,{ ...plan, officer, deck, rights });
+  const next = f => { field.resolve(f); field.advance(f); return f; };
+  const total = f => field.preview(f).reduce((n,l) => n + l.power,0);
+  // How many points each right adds in the three rounds when every unit stays where it is.
+  const gains = id => {
+    const f = lead([id]), plain = lead([]);
+    return [0,1,2].map(round => {
+      if (round) { next(f); next(plain); }
+      const sum = (state, pick) => field.preview(state).reduce((n,l) => n + pick(l),0), aid = l => l.aid.reduce((n,a) => n + a.power,0);
+      assert.equal(total(f) - total(plain),sum(f,aid) + sum(plain,l => l.fatigue) - sum(f,l => l.fatigue));
+      return total(f) - total(plain);
+    });
+  };
+  assert.deepEqual(gains('hucum'),[3,0,0]);
+  assert.deepEqual(gains('muhafiz'),[0,0,6]);
+  assert.deepEqual(gains('taze'),[0,3,3]);
+  for (const id of ['topcu','akinci','sancak','agirlik']) assert.deepEqual(gains(id),[1,1,1],id);
+  for (const id of ['devriye','canta','ihtiyat','casus']) assert.deepEqual(gains(id),[0,0,0],id);
+  for (const [id,type] of [['topcu','art'],['akinci','cav'],['sancak','inf']]) assert.equal(field.preview(lead([id])).find(l => l.aid.length).type,type);
+  assert.equal(field.preview(lead(['agirlik'])).findIndex(l => l.aid.length),field.starOf(lead([])));
+  assert.equal(lead(['devriye']).scouts,2);
+  assert.equal(field.reserves(lead(['ihtiyat'])),2);
+  assert.equal(field.reserves(lead(['ihtiyat'],'berthier')),3);
+  assert.deepEqual([lead([]).hand.length,lead(['canta']).hand.length],[4,5]);
+  const spy = lead(['casus']);
+  assert.deepEqual([0,1,2].map(round => field.fogOf(spy,round)),[null,null,null]);
+  const enemy = f => field.preview(f).map(l => l.opposing), star = field.starOf(spy);
+  assert.deepEqual(enemy(spy),enemy(lead([])).map((n,i) => n - Number(i === star)));
+  // Two rights add up, and a card that moves the star takes the point along.
+  assert.equal(total(lead(['hucum','topcu'])),total(lead([])) + 4);
+  const moved = field.begin('austerlitz',false,null,{ ...plan, deck:['hedef'], rights:['agirlik'] }), at = (field.starOf(moved) + 1) % 3;
+  field.command(moved,'hedef',at);
+  assert.equal(field.preview(moved)[at].aid.length,1);
+});
+
+test('Yetki listesindeki her ad oyunda bir işe yarar, günlük muharebe ve talim yetki taşımaz',() => {
+  const plan = field.deploy('misir','liste');
+  const play = rights => {
+    const f = field.begin('misir',false,null,{ ...plan, deck:['baraj','sungu','akin','gedik','sahte'], rights }), seen = [f.scouts,f.extra,f.hand.length];
+    for (let round = 0; round < 3; round++) {
+      seen.push(field.fogOf(f) === null,...field.preview(f).flatMap(l => [l.power,l.opposing]));
+      field.resolve(f);
+      field.advance(f);
+    }
+    return seen.join();
+  };
+  for (const id of Rights.known) assert.notEqual(play([id]),play([]),id);
+  assert.equal(field.begin('toulon').rights,undefined);
+  const { id, officer, plan:orders } = field.daily(dates[3]);
+  assert.equal(field.begin(id,false,null,{ ...orders, officer }).rights,undefined);
+  // Some officers already bend the same rule.
+  assert.deepEqual(Rights.known.filter(right => field.idle(right,'murat')),['devriye']);
+  assert.deepEqual(Rights.known.filter(right => field.idle(right,'davout')),['taze']);
+  assert.deepEqual(Rights.known.filter(right => field.idle(right,null)),[]);
+});
+
+test('Kurmay çantası küçük desteye açık kartlardan birini katar',() => {
+  const small = ['sungu','akin','gedik'], big = field.open(12), open = field.open(0);
+  assert.deepEqual(field.deal(small,'t'),field.shuffled(small,field.random('t')));
+  const lent = field.deal(small,'t',['canta'],open);
+  assert.deepEqual(lent.slice(0,3),field.deal(small,'t'));
+  assert.equal(lent.length,4);
+  assert.ok(open.includes(lent[3]) && !small.includes(lent[3]));
+  assert.deepEqual(field.deal(small,'t',['canta'],open),lent);
+  assert.deepEqual(field.deal(big,'t',['canta'],open),field.deal(big,'t'));
+  assert.equal(field.deal(small,'t',['canta'],small).length,3);
 });

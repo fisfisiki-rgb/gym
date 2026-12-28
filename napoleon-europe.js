@@ -68,13 +68,13 @@ const Europe = ((Field) => {
     return ['lannes','ney','soult',...(linked.has('milan')?['murat']:[]),...(linked.has('prague')?['davout']:[])];
   }
   function cost(guard,extra) { return Number(guard)*2+Number(extra); }
-  function begin(g,id,officer,guard,extra,deck) {
+  function begin(g,id,officer,guard,extra,deck,rights=[]) {
     if (g.outcome || g.field || !targets(g).includes(id) || !leaders(g).includes(officer) ||
         officer===g.tired || cost(guard,extra)>g.stock || (guard && !threat(g))) return false;
     const place=cities[id], linked=connected(g), seed=g.seed+':'+g.turn+':'+id;
     const plan=Field.deploy(place.map,seed,place.power);
     const bonus=['venice','berlin','vienna'].filter(n=>linked.has(n)).length;
-    const f=Field.begin(place.map,g.hard,null,{...plan,officer,extra:bonus+Number(extra),deck});
+    const f=Field.begin(place.map,g.hard,null,{...plan,officer,extra:bonus+Number(extra),deck,rights});
     if (linked.has('frankfurt')) f.base.inf++;
     if (linked.has('zurich')) f.base.art++;
     if (linked.has('munich')) f.base.cav++;

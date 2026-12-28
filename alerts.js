@@ -247,6 +247,8 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
+      // Nothing rings on a day on leave.
+      const off = Object.keys(state.leave).filter(k=>k>=date);
       const tasks = state.tasks
         .filter(t=>canRemind(t) && t.notify!==false && !(t.once && satisfiedOn(date,t.id)))
         .map(t=>({
@@ -255,7 +257,7 @@
           // A reached weekly target silences the task until Monday.
           rest:weekDone(t,shifted(date,1)) ? shifted(monday(date),7) : undefined,
           done:(satisfiedOn(date,t.id) || state.skipped[date]?.[t.id] || weekDone(t,date))?date:null
-        })).concat(nudgeList());
+        })).concat(nudgeList()).map(t=>off.length ? {...t,off} : t);
       // Only clock times and weekdays leave the device. The worker retrieves labels from the shared local cache.
       const cache = await caches.open('lifequest-notifications');
       await cache.put('./push-labels',Response.json(tasks));
@@ -267,7 +269,7 @@
         if (next <= new Date()) next.setDate(next.getDate()+1);
         const key = dayKey(next);
         // Skip the next occurrence if nothing is left to do or planned then.
-        slots.push([time,group.some(t=>(t.once ? t.once <= key : runsOn(t,key)) && t.done!==key && !(key < t.rest)) ? null : calendarKey(next)]);
+        slots.push([time,group.some(t=>(t.once ? t.once <= key : runsOn(t,key)) && t.done!==key && !(key < t.rest) && !off.includes(key)) ? null : calendarKey(next)]);
         const days = [...new Set(group.flatMap(t=>t.extra>=date?[...clockDays(t),(weekday(t.extra)+(isLate(t.time)?1:0))%7]:clockDays(t)))].sort();
         if (days.length<7) repeat[time] = days;
       }

@@ -18,8 +18,8 @@ const March = (() => {
     return { born, seed, stage:0, wins:0, points:0, morale:MORALE + Number(bonus), deck:openingDeck(seed), army:{ inf:5, cav:5, art:5 },
       officer:null, phase:'ready', offer:null, field:null, last:null };
   }
-  function field(m) {
-    const id = mapOf(m), f = Field.begin(id,grand(m.stage),null,{ officer:m.officer, deck:shuffled(m.deck,random(m.seed + ':el:' + m.stage)),
+  function field(m, rights = [], spare = []) {
+    const id = mapOf(m), f = Field.begin(id,grand(m.stage),null,{ officer:m.officer, rights, deck:Field.deal(m.deck,m.seed + ':el:' + m.stage,rights,spare),
       ...deploy(id,m.seed + ':' + m.stage,pressure(m.stage)) });
     f.base = { ...m.army };
     return f;
@@ -30,7 +30,8 @@ const March = (() => {
     const type = types[Math.floor(rand() * 3)], drill = { train:type }, rest = { rest:true };
     if (m.wins % 3 === 0) return [...shuffled(Object.keys(officers).filter(o => o !== m.officer),rand).slice(0,2).map(officer => ({ officer })),drill];
     const list = shuffled(open.filter(id => !m.deck.includes(id)),rand).slice(0,2).map(card => ({ card }));
-    if (list.length < 2) list.push({ train:types[(types.indexOf(type) + 1) % 3] });
+    // Once every open card is in the deck, training takes the empty places.
+    for (let i = 1; list.length < 2; i++) list.push({ train:types[(types.indexOf(type) + i) % 3] });
     return [...list,m.morale < MORALE && rand() < .5 ? rest : drill];
   }
   function settle(m, points, open) {
@@ -68,7 +69,7 @@ const March = (() => {
   }
   function enter() {
     const m = store.march;
-    m.field = field(m);
+    m.field = field(m,Table.granted(),openCards());
     m.phase = 'field';
     playSfx('click');
     commit();
@@ -135,7 +136,7 @@ const March = (() => {
       tile.append(cartography(map),node('small','',grand(m.stage) ? 'Büyük muharebe · yıldızlı düşman +1' : 'Düşman gücü +' + pressure(m.stage)),node('b','',map.name),node('span','',map.title));
       if (m.last?.points < 7) kids.push(node('p','stageText',loss + 'Bir moral kaybettin, yürüyüş sürüyor.'));
       kids.push(tile,node('p','commander',types.map(t => corps[t].name + ' ' + m.army[t]).join(' · ') + (m.officer ? ' · ' + officers[m.officer].name : ' · komutan yok')));
-      kids.push(button('btnPrimary','Muharebeye gir',enter),deckList(m.deck),button('textLink','Yürüyüşü bitir',() => {
+      kids.push(Table.privileges(() => m.officer),button('btnPrimary','Muharebeye gir',enter),deckList(m.deck),button('textLink','Yürüyüşü bitir',() => {
         if (!confirm('Bu yürüyüş burada bitsin mi? ' + m.wins + ' zaferin kayıtlı kalır.')) return;
         m.phase = 'over';
         commit();

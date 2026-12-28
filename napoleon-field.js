@@ -84,7 +84,17 @@ const Field = (() => {
     hedef: { name:'Hedef Değiştir', kind:'hedef', days:50, aim:true, text:'Yıldız bu tur seçtiğin cepheye geçer, oradaki birliğin +2 güç alır.' },
     muhafiz: { name:'Eski Muhafız', kind:'hucum', days:70, text:'Yalnız son turda oynanır. Bütün birlikler +3 güç alır.' }
   };
+  // Rights of the player's LifeQuest rank (napoleon-rights.js). These make a unit stronger, the others are
+  // named where they bend a rule. The daily battle and the exercises never carry one.
+  const helps = {
+    hucum:u => u.round === 0 && 1, muhafiz:u => u.round === 2 && 2, agirlik:u => u.star && 1,
+    topcu:u => u.type === 'art' && 1, akinci:u => u.type === 'cav' && 1, sancak:u => u.type === 'inf' && 1
+  };
+  const granted = (field, id) => Boolean(field.rights?.includes(id));
+  // Rights that change nothing under this officer.
+  const idle = (id, officer) => officer === 'murat' && id === 'devriye' || officer === 'davout' && id === 'taze';
   const HAND = 4;
+  const handSize = rights => HAND + Number(rights.includes('canta'));
   const open = days => Object.keys(cards).filter(id => cards[id].days <= days);
   // The same text always yields the same battle, so a reload cannot reroll it.
   function random(text) {
@@ -104,6 +114,12 @@ const Field = (() => {
       [out[i],out[j]] = [out[j],out[i]];
     }
     return out;
+  }
+  // The order cards of one battle. The staff satchel deals one more, and a deck too small for that borrows an open card.
+  function deal(deck, seed, rights = [], spare = []) {
+    const own = shuffled(deck,random(seed));
+    if (!rights.includes('canta') || own.length > HAND) return own;
+    return [...own,...shuffled(spare.filter(id => !deck.includes(id)),random(seed + ':çanta')).slice(0,1)];
   }
   // The enemy keeps the strength of the historical field but deploys differently.
   // Every round one front lies in fog: scouts report two corps, one of them is real.
@@ -140,17 +156,20 @@ const Field = (() => {
         if (run.pillars.army < 25) base[id]--;
       }
     }
+    const rights = plan.rights || [];
     return { map, veteran, base, round:0, order:map==='toulon' ? ['art','cav','inf'] : [...types], reserve:null, spent:false, history:[],
       // Plain exercises carry none of these: no officer, no fog and the printed deployment.
-      ...(plan.waves && { officer:plan.officer || null, waves:plan.waves, fog:plan.fog, scouted:[], scouts:1,
-        extra:Number(plan.officer === 'berthier') + (plan.extra || 0),
-        ...(plan.deck && { hand:plan.deck.slice(0,HAND), card:null }) }) };
+      ...(plan.waves && { officer:plan.officer || null, waves:plan.waves, fog:plan.fog, scouted:[], scouts:1 + Number(rights.includes('devriye')),
+        extra:Number(plan.officer === 'berthier') + Number(rights.includes('ihtiyat')) + (plan.extra || 0),
+        ...(plan.deck && { hand:plan.deck.slice(0,handSize(rights)), card:null }), ...(rights.length && { rights:[...rights] }) }) };
   }
   const waveOf = (field, round = field.round) => (field.waves || maps[field.map].waves)[round];
+  // What the star does to the enemy under it: stronger for a marshal, weaker once spies are at work.
+  const starred = (field, star) => Number(star && field.veteran) - Number(star && granted(field,'casus'));
   const reserves = field => Number(!field.spent) + (field.extra || 0);
   // The front the player cannot read yet, or null.
   function fogOf(field, round = field.round) {
-    const clear = !field.fog || field.officer === 'murat' || field.scouted.includes(round) || field.history.length > round;
+    const clear = !field.fog || field.officer === 'murat' || granted(field,'casus') || field.scouted.includes(round) || field.history.length > round;
     return clear ? null : field.fog[round];
   }
   function scout(field) {
@@ -193,7 +212,8 @@ const Field = (() => {
       const counter = corps[type].beats === enemy.type ? 3 : 0;
       const terrain = map.lines[i].fav === type ? (lead === 'soult' ? 3 : 2) : 0;
       const stayed = previous?.order[i] === type;
-      const fatigue = stayed && lead !== 'davout' && card !== 'siper' ? 1 : 0;
+      const rested = lead === 'davout' || card === 'siper' || granted(field,'taze');
+      const fatigue = Number(stayed && !rested);
       const reserve = field.reserve === i ? (lead === 'ney' ? 5 : 3) : 0;
       const command = Number(lead === 'marmont' && type === 'art' || lead === 'murat' && type === 'cav' ||
         lead === 'lannes' && field.round === 0 || lead === 'massena' && star === i);
@@ -203,9 +223,10 @@ const Field = (() => {
         arazi:terrain && 3, takip:previous?.won?.[i] && 3, hedef:at === i && 2, muhafiz:3 })[card] || 0;
       const march = previous?.card === 'yuruyus' ? 3 : 0;
       const breach = card === 'gedik' && at === i ? 3 : card === 'batarya' ? 2 : 0;
-      const power = field.base[type] + counter + terrain - fatigue + reserve + command + order + march;
-      const opposing = enemy.power + Number(field.veteran && star === i) - breach;
-      return { type, enemy:enemy.type, power, opposing, counter, terrain, fatigue, reserve, command, order, march, breach, left,
+      const aid = (field.rights || []).map(id => ({ id, power:helps[id]?.({ type, round:field.round, star:star === i }) || 0 })).filter(a => a.power);
+      const power = field.base[type] + counter + terrain - fatigue + reserve + command + order + march + aid.reduce((n,a) => n + a.power,0);
+      const opposing = enemy.power + starred(field,star === i) - breach;
+      return { type, enemy:enemy.type, power, opposing, counter, terrain, fatigue, reserve, command, order, march, aid, breach, left,
         won:!left && power >= opposing, points:star === i ? 2 : 1 };
     });
   }
@@ -281,7 +302,7 @@ const Field = (() => {
       if (top >= 8) return { id, officer, plan, best:top };
     }
   }
-  return { corps, types, maps, officers, cards, HAND, open, blocked, command, starOf, medal, begin, preview, outlook, score, gain, settled, resolve, advance,
+  return { corps, types, maps, officers, cards, HAND, handSize, granted, idle, deal, open, blocked, command, starOf, medal, begin, starred, preview, outlook, score, gain, settled, resolve, advance,
     random, shuffled, deploy, waveOf, fogOf, scout, reserves, best, daily };
 })();
 if (typeof module !== 'undefined') module.exports = Field;

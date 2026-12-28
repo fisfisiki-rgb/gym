@@ -350,7 +350,7 @@ function ritualDetail(key) {
 const nudgeTime = kind => state.nudges?.[kind] ?? nudgeTasks[kind][2];
 function nudgeList() {
   return Object.entries(nudgeTasks).filter(([kind])=>nudgeTime(kind)).map(([kind,[name,body]])=>({
-    id:'ritual-'+kind, name, body, time:nudgeTime(kind), gold:0,
+    id:'ritual-'+kind, name, body:typeof rankNudge==='function' ? rankNudge(kind) : body, time:nudgeTime(kind), gold:0,
     done:ritualOf()[kind==='plan' ? 'planned' : 'closed'] ? day : null
   }));
 }

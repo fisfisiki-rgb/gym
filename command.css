@@ -1,0 +1,243 @@
+/* The rank as an office: daily line, record, headquarters, service record and ceremonies.
+   Colours live in variables, so the dark theme only needs the block below. */
+:root {
+  --good:#3f9468;
+  --good-line:#b5d9c4;
+  --bad:#cf6452;
+  --bad-soft:#fff5f2;
+  --bad-line:#eab3a6;
+  --idle:#d9d0bb;
+  --brass:#d9ae4b;
+  --paper:#fffdf8;
+}
+:root[data-theme="dark"] {
+  --good:#4fb583;
+  --good-line:#37664c;
+  --bad:#e0705f;
+  --bad-soft:#2b1c19;
+  --bad-line:#6b3530;
+  --idle:#4a4437;
+  --brass:#8f7231;
+  --paper:#24211c;
+}
+
+/* Icons on this page are outlines by default. These drawings bring their own colours. */
+.insignia,.unitFlag,.medalArt {fill:none;stroke:none}
+.commandBtn {min-height:38px;padding:6px 13px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--accent);font:700 13px var(--sans);white-space:nowrap;flex:none}
+.textBtn {min-height:40px;padding:6px 8px;color:var(--dim);font:650 13.5px var(--sans);text-decoration:underline;text-underline-offset:3px}
+.textBtn.center {display:flex;width:max-content;max-width:100%;margin:8px auto 0}
+@media(hover:hover) {
+  .commandBtn:hover {background:var(--butter)}
+  .textBtn:hover {color:var(--ink)}
+}
+
+/* Daily page: who you are today and what is still open */
+.commandLine {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin:0 0 10px;padding:10px 14px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:var(--soft-shadow)}
+.commandLine[hidden] {display:none}
+/* After a missed day the banner below already has the word. */
+.commandLine.plain:has(+ .recoveryBanner:not([hidden])) {display:none}
+.commandLine.good {border-color:var(--good-line)}
+.commandLine.warn,.commandLine.asked {border-color:var(--brass)}
+.commandLine.risk {border-color:var(--bad-line);background:var(--bad-soft)}
+.commandFlag {width:32px;height:38px}
+.unitFlag {display:block;width:100%;height:100%}
+.commandText {display:grid;gap:1px;min-width:0}
+.commandText strong {font-size:14.5px;line-height:1.3}
+.commandText small {font-size:13px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+.commandText em {margin-top:3px;font:italic 550 15.5px/1.35 var(--serif);color:var(--accent);overflow-wrap:anywhere}
+.commandLine.good strong {color:var(--success)}
+.commandLine.risk strong {color:var(--danger)}
+.commandActions {display:flex;align-items:center;gap:6px}
+.recoverySick[hidden] {display:none}
+.recoveryBanner .recoverySick {background:none;border:1px solid var(--good-line);color:var(--success)}
+.recoveryBanner>div {margin-right:auto}
+.heroRank.risk {border-color:var(--bad)!important}
+
+/* Rank page */
+#rankMark {flex:none}
+#rankMark:empty {display:none}
+.napoleonHead>div {flex:1;min-width:0}
+.insignia {display:block;width:31px;height:44px;flex:none}
+.rankPanel {display:grid;gap:13px;margin:0 0 18px;padding:18px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:var(--soft-shadow)}
+.rankPanel>* {min-width:0}
+.cardHead {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cardHead h2 {margin:0;font:650 22px/1.2 var(--serif);letter-spacing:-.03em}
+.rankPanel h3 {margin:4px 0 -4px;font:700 14px var(--sans);color:var(--ink)}
+
+/* Every day is one bar. A slip is shorter, so the strip also reads without colour. */
+.recordStrip {display:grid;grid-template-columns:repeat(30,minmax(0,1fr));align-items:end;gap:3px;height:34px}
+.recordStrip i {height:100%;border-radius:4px;background:var(--good)}
+.recordStrip .slip {height:45%;background:var(--bad)}
+.recordStrip .cleared {opacity:.4}
+.recordStrip .off,.recordKey .off {background:repeating-linear-gradient(135deg,var(--idle) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--idle)}
+.recordStrip .old {height:4px;background:var(--line)}
+.recordStrip .open {background:none;border:1.5px dashed var(--brass)}
+.recordStrip .today:not(.open) {box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--brass)}
+.recordKey {display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:12px;color:var(--dim)}
+.recordKey span {display:inline-flex;align-items:center;gap:5px}
+.recordKey i {width:9px;height:12px;border-radius:3px;background:var(--good)}
+.recordKey .slip {height:7px;background:var(--bad)}
+.recordText,.recordHint {margin:0;font-size:14px;line-height:1.45;color:var(--dim)}
+.recordText b {color:var(--ink)}
+.recordHint {margin-top:-8px;color:var(--accent);font-weight:600}
+.recordHint[hidden] {display:none}
+.recordFoot {display:grid;gap:8px;justify-items:start}
+.recordFoot .rankHelp {width:100%}
+#character .napoleonRules {display:grid;gap:9px;margin-top:6px;font-size:13.5px;line-height:1.5;color:var(--dim)}
+.napoleonRules p {margin:0}
+.napoleonRules b {color:var(--ink)}
+.napoleonRules table {width:100%;border-collapse:collapse;font-size:13px}
+.napoleonRules th,.napoleonRules td {padding:7px 6px 7px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line);font-weight:500}
+.napoleonRules thead th {border-top:0;font-size:12px;font-weight:700;color:var(--gold)}
+.napoleonRules tbody th {color:var(--ink);font-weight:650}
+
+.trialBox {display:grid;gap:9px;padding:13px 14px;border:1px solid var(--bad-line);border-radius:15px;background:var(--bad-soft)}
+.trialBox[hidden] {display:none}
+.trialHead {display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:700}
+.trialHead strong {color:var(--danger)}
+.trialSteps {display:flex;gap:5px}
+.trialSteps i {flex:1;height:10px;border-radius:99px;background:var(--card);border:1px solid var(--bad-line)}
+.trialSteps .on {background:var(--good);border-color:var(--good)}
+.trialBox p {margin:0;font-size:13.5px;line-height:1.45}
+
+.hqHead {display:flex;align-items:center;gap:13px;padding:13px 14px;border-radius:16px;background:var(--butter)}
+.hqHead .unitFlag {width:46px;height:54px;flex:none}
+.hqUnit {display:grid;gap:3px;flex:1;min-width:0}
+.hqUnit strong {font:650 20px/1.2 var(--serif);letter-spacing:-.02em;overflow-wrap:anywhere}
+.hqUnit small {font-size:13.5px;color:var(--dim)}
+.hqRights {display:grid}
+.hqRow {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1px solid var(--line)}
+.hqRights>:first-child {border-top:0}
+.hqText {display:grid;gap:2px;min-width:0}
+.hqText strong {font-size:15px}
+.hqText small {font-size:13.5px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+.hqRights .hqRow.next {margin-top:8px;padding:13px 14px;border:1px dashed var(--brass);border-radius:15px}
+.hqText .hqNext {font-size:12.5px;font-weight:700;color:var(--gold)}
+.hqReport {border-top:1px solid var(--line)}
+.hqReport>summary {color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;list-style:none;cursor:pointer}
+.hqReport>summary::-webkit-details-marker {display:none}
+.hqReport>summary::after {content:"▸";color:var(--dim);transition:transform .15s ease;padding-right:12px}
+.hqReport[open]>summary::after {transform:rotate(90deg);padding:0 0 12px}
+.bureau {display:grid;grid-template-columns:72px 1fr 42px;align-items:center;gap:10px;padding:4px 2px;font-size:13.5px}
+.bureau progress {width:100%;height:8px}
+.bureau b {text-align:right;font-variant-numeric:tabular-nums}
+.hqReport .commandBtn {margin:9px 0 14px;max-width:100%;white-space:normal;text-align:left}
+
+.medals {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 8px}
+.medal {display:grid;justify-items:center;align-content:start;gap:4px;text-align:center}
+.medal strong {font-size:12.5px;line-height:1.25}
+.medal:not(.on) strong {color:var(--dim)}
+.medal small {font-size:12px;line-height:1.3;color:var(--dim)}
+.medalArt {width:46px;height:60px}
+.medalArt.off {filter:grayscale(1);opacity:.3}
+.careerLog {display:grid}
+.careerLog summary {padding:10px 2px 4px;border-top:1px solid var(--line);font-size:14px;font-weight:700;color:var(--accent);cursor:pointer}
+.careerRow {display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.careerRow time {color:var(--dim)}
+.careerRow:is(.up,.won) span {color:var(--success);font-weight:650}
+.careerRow.down span {color:var(--danger);font-weight:650}
+.careerRow:is(.honor,.vow) span {color:var(--accent)}
+
+/* What a rank brings: used in the ladder and on the commission */
+.facts {display:grid;margin-top:14px}
+.facts:empty {display:none}
+.fact {display:grid;gap:3px;padding:11px 0;border-top:1px solid var(--line);text-align:left}
+.fact small {font-size:12.5px;font-weight:700;color:var(--gold)}
+.fact strong {font-size:16px;line-height:1.3}
+.fact p {margin:0;font-size:14px;line-height:1.45;color:var(--dim)}
+.fact .count {font:650 28px/1.1 var(--serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.facts>.commandField {padding-top:13px;border-top:1px solid var(--line)}
+
+/* Orders the user writes */
+#commandDialog,.berat {max-height:92vh;max-height:92dvh;overflow-y:auto}
+#commandDialog .modalHead {margin-bottom:10px}
+#commandFields {display:grid;gap:14px;margin-top:14px}
+#commandFields .modeSwitch {margin:0}
+.leaveNote {margin:0;font-size:14px;line-height:1.5;color:var(--dim)}
+.leaveNote[hidden] {display:none}
+.leaveHead {margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--gold)}
+.leaveTaken {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 2px;border-top:1px solid var(--line);font-size:14px}
+.leaveList .check {min-height:46px;border-top:1px solid var(--line)}
+.leaveList .check:first-child {border-top:0}
+.leaveList .check small,.choiceList .check small {margin-left:auto;padding-left:8px;font-size:12.5px;font-weight:500;color:var(--dim);text-align:right}
+.fieldHead {margin:0 0 -8px;font-size:14px;font-weight:600}
+.choiceList {max-height:42vh;overflow-y:auto;border:1px solid var(--line);border-radius:14px}
+.choiceList .check {min-height:46px;padding:9px 13px;border-top:1px solid var(--line);font-weight:600}
+.choiceList .check:first-child {border-top:0}
+.choiceList .check:has(:checked) {background:var(--butter)}
+.choiceList input,.leaveList input {flex:none;width:20px;height:20px;accent-color:var(--accent)}
+.commandField textarea {display:block;width:100%;min-width:0;margin-top:6px;padding:11px 12px;border:1px solid #ded5c4;border-radius:11px;background:#faf8f2;color:var(--ink);font:500 16px/1.5 var(--sans);resize:vertical}
+.flagList {display:flex;flex-wrap:wrap;gap:12px;padding:3px}
+.flagList label {position:relative;width:42px;height:42px}
+.flagList input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.flagList i {display:block;height:100%;border-radius:13px;box-shadow:inset 0 0 0 1px #00000026}
+.flagList input:checked+i {outline:3px solid var(--honey);outline-offset:2px}
+.flagList input:focus-visible+i {outline:3px solid var(--accent);outline-offset:2px}
+
+/* Commission, warning and fall */
+.berat {width:min(460px,94%);padding:28px 26px 22px;text-align:center;border-color:var(--brass);box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 7px var(--brass),0 20px 80px #62451b33}
+.berat:is(.warn,.down) {border-color:var(--bad-line);box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 7px var(--bad-line),0 20px 80px #62451b33}
+.beratTop {display:flex;align-items:center;justify-content:center;gap:18px;margin:2px 0 16px}
+.beratPortrait {width:118px;height:118px;border-radius:20px;object-fit:cover;object-position:center 18%;border:2px solid #cfa343;background:#262018}
+.insignia.big {width:80px;height:114px;filter:drop-shadow(0 7px 9px #3a290a3d)}
+.beratKicker {display:block;font-size:13.5px;font-weight:700;color:var(--gold)}
+.berat:is(.warn,.down) .beratKicker {color:var(--danger)}
+.berat h2 {margin:5px 0 7px;font:650 34px/1.1 var(--serif);letter-spacing:-.03em;outline:none;overflow-wrap:anywhere}
+.beratLead {margin:0 auto;max-width:37ch;font-size:15px;line-height:1.5;color:var(--dim)}
+.beratNews {display:grid;gap:7px;margin-top:16px;padding:14px 15px;border-radius:15px;background:var(--butter);text-align:left}
+.beratNews strong {font-size:14.5px}
+.beratNews p {margin:0;font-size:14px;line-height:1.45}
+.beratWhy {display:grid;gap:7px;margin:16px 0 0;padding:13px 15px;border:1px solid var(--bad-line);border-radius:15px;background:var(--bad-soft);list-style:none;text-align:left;font-size:14px;line-height:1.4}
+.beratWhy b {margin-right:5px}
+.berat blockquote {margin:8px 0 18px;font:italic 550 19px/1.4 var(--serif);color:var(--accent);overflow-wrap:anywhere}
+.beratLetter {margin:0 0 18px;padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--paper);text-align:left}
+.beratLetter small {font-size:12.5px;font-weight:700;color:var(--gold)}
+.beratLetter p {margin:6px 0 0;font:550 16px/1.5 var(--serif);white-space:pre-line;overflow-wrap:anywhere}
+.berat .commandField {margin:4px 0 12px;text-align:left}
+.berat .wide {min-height:50px}
+.berat .hold {position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold i {position:absolute;inset:0;background:#fffbea9c;transform:scaleX(0);transform-origin:left}
+.hold.holding i {transform:none;transition:transform 1.3s linear}
+.hold span {position:relative}
+
+:root[data-theme="dark"] .berat {border-color:var(--brass);box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 7px var(--brass),0 24px 80px #000000aa}
+:root[data-theme="dark"] .berat:is(.warn,.down) {border-color:var(--bad-line);box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 7px var(--bad-line),0 24px 80px #000000aa}
+:root[data-theme="dark"] .commandField textarea {background:#24211c;border-color:#3f3a30}
+:root[data-theme="dark"] .recordStrip .old {background:#38332a}
+:root[data-theme="dark"] #character .redlineItem.warn :is(small,.redlineStatus) {color:#f0d08a}
+:root[data-theme="dark"] .redlineItem.neutral .redlineStatus {color:#9cc7dc}
+
+@media(prefers-reduced-motion:no-preference) {
+  .berat[open] .insignia.big {animation:pinned .7s cubic-bezier(.2,1.3,.4,1) both}
+  .berat.down[open] .insignia.big {animation:unpinned .7s ease-out both}
+}
+@keyframes pinned {
+  from {transform:translateY(-22px) scale(1.35);opacity:0}
+}
+@keyframes unpinned {
+  0% {transform:none}
+  35% {transform:rotate(7deg)}
+  100% {transform:none}
+}
+
+@media(max-width:650px) {
+  .commandLine {padding:9px 12px;gap:7px 11px}
+  .commandActions {grid-column:2/-1}
+  .rankPanel {padding:16px 14px;border-radius:20px}
+  .insignia {width:27px;height:38px}
+  .medals {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .berat {padding:24px 20px 18px}
+  .berat h2 {font-size:31px}
+  .beratPortrait {width:104px;height:104px}
+  .insignia.big {width:72px;height:103px}
+}
+
+/* Small phones: long rank names stay in one piece. */
+@media(max-width:360px) {
+  .napoleonHead .rankBadge {display:none}
+  #character .napoleonMeta {grid-template-columns:1fr 1.35fr 1fr}
+  .napoleonMeta .napChip {padding-inline:8px}
+  .napoleonMeta strong {font-size:13px;letter-spacing:-.01em}
+  .hqHead {flex-wrap:wrap}
+  .hqUnit {flex:1 1 160px}
+}

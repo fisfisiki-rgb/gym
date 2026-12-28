@@ -137,12 +137,15 @@ function dayGoal() {
   const need = required.length || streakTarget(pool.length,day);
   const doneInPool = pool.filter(isTaskSatisfied).length;
   const left = Math.max(0,need - doneInPool);
-  const skippedAll = !tasks.length && scheduledTodayCount() > 0;
+  const met = need > 0 && !left;
+  // A day on leave asks for nothing. A goal met on it still counts.
+  const away = !met && state.leave?.[day]?.why || '';
+  const skippedAll = !away && !tasks.length && scheduledTodayCount() > 0;
   return {
     left, need, doneInPool,
     required:required.length > 0,
-    met:need > 0 && !left,
-    free:state.tasks.length > 0 && !tasks.length && !skippedAll,
+    met, away,
+    free:Boolean(away) || state.tasks.length > 0 && !tasks.length && !skippedAll,
     skippedAll
   };
 }
@@ -183,7 +186,7 @@ function settleDays() {
   );
   if (finishedOnce.length) {
     for (const t of finishedOnce) {
-      state.archive[t.id] = {name:t.name, icon:t.icon, skill:t.skill, created:t.created || t.once, deleted:day};
+      state.archive[t.id] = {name:t.name, icon:t.icon, skill:t.skill, created:t.created || t.once, deleted:day, once:true};
     }
     const drop = new Set(finishedOnce.map(t=>t.id));
     state.tasks = state.tasks.filter(t=>!drop.has(t.id));
@@ -208,7 +211,7 @@ function settleDays() {
   while (state.seen < day) {
     const key = state.seen;
     if (!state.kept[key]) {
-      if (!state.days[key] && state.tasks.length && !state.tasks.some(t=>plannedOn(t,key))) state.kept[key] = 'free';
+      if (state.leave?.[key] || !state.days[key] && state.tasks.length && !state.tasks.some(t=>plannedOn(t,key))) state.kept[key] = 'free';
       else missed.push(key);
     }
     date.setDate(date.getDate()+1);
@@ -252,6 +255,7 @@ function taskStreak(task) {
     const k = calendarKey(date);
     if (k < floor) break;
     if (state.plans[k] ? !state.plans[k].includes(task.id) : !runsOn(task,k)) continue;
+    if (state.leave?.[k] && !satisfiedOn(k,task.id)) continue;
     if (task.weekly && !satisfiedOn(k,task.id) && (k >= monday(day) || weeklyCount(task,k) >= task.weekly)) continue;
     if (satisfiedOn(k,task.id)) count++;
     else if (state.kept[k] === 'frozen') continue;
@@ -316,7 +320,7 @@ function persistPassive(force = false) {
   const needRecord = (goal.met && state.kept[day] !== true) || (goal.free && state.kept[day] !== 'free');
   if (force || settled.changed || needRecord || !state.plans[day]) {
     recordDay();
-    if (settled.froze && state._cloud) state._cloud.pending = makeId();
+    if (settled.froze && state._cloud) state._cloud.froze = true;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
     if (settled.froze) toast('Seri koruma kullanıldı · serin bozulmadı!');
   }
@@ -571,16 +575,13 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
   row.classList.toggle('covered', covered);
   const redlineEl = row.querySelector('.redlineTag');
   if (redlineEl) {
-    const isRed = !off && (
-      (typeof isCreatineTask === 'function' && isCreatineTask(task)) ||
-      (typeof isTeethTask === 'function' && isTeethTask(task))
-    );
+    const isRed = !off && typeof isRedline === 'function' && isRedline(task);
     const isS60 = !off && typeof isStudy60Task === 'function' && isStudy60Task(task);
     const isS20 = !off && typeof isStudy20Task === 'function' && isStudy20Task(task);
     redlineEl.classList.remove('studyBoost', 'studyWarn', 'studyCovered');
     if (isRed) {
       redlineEl.hidden = false;
-      redlineEl.textContent = '−1 rütbe';
+      redlineEl.textContent = lineRisk(rankNow());
     } else if (isS60) {
       redlineEl.hidden = false;
       redlineEl.classList.add('studyBoost');
@@ -683,7 +684,8 @@ function priorityList(tasks, now) {
     .sort((a,b)=>a.deadline.localeCompare(b.deadline));
   const important = new Set([...planned,...required,...due]);
   // Several tasks may satisfy the same rank rule. Surface only one per rule.
-  const rules=[isCreatineTask,isTeethTask,isStudy20Task];
+  const seals = linesToday().filter(l=>l.seal).map(l=>l.id);
+  const rules=[isCreatineTask,isTeethTask,isStudy20Task,...seals.map(id=>t=>t.id===id)];
   for (const matches of rules) {
     if (matches===isStudy20Task && [...important].some(isStudy60Task)) continue;
     if (tasks.some(t=>matches(t) && (important.has(t) || isTaskSatisfied(t)))) continue;
@@ -794,7 +796,8 @@ function renderDayDetail(key) {
   const badge = bonus ? 'Tam gün · +' + bonus.gold + ' altın +' + bonus.xp + ' XP bonus' :
     verdict === true ? 'Seriye sayıldı' :
     verdict === 'frozen' ? 'Seri koruma kullanıldı' :
-    verdict === 'free' ? 'Boş gün (seri korundu)' : key===day ? 'Gün devam ediyor' : 'Seriye sayılmadı';
+    verdict === 'free' ? {sick:'Hastalık izni · seri korundu',rest:'Dinlenme günü · seri korundu'}[state.leave[key]?.why] || 'Boş gün (seri korundu)' :
+    key===day ? 'Gün devam ediyor' : 'Seriye sayılmadı';
   const head = document.createElement('div');
   head.className = 'detailHead';
   const title = document.createElement('strong');
@@ -809,7 +812,8 @@ function renderDayDetail(key) {
   list.className = 'detailList';
   if (!entries.length) {
     const empty = document.createElement('p');
-    empty.textContent = verdict === 'free' ? 'Bu gün için planlı görev yoktu.' : 'Bu gün tamamlanan görev yok.';
+    empty.textContent = verdict === 'free' && state.leave[key] ? 'Bu gün izinliydin.' :
+      verdict === 'free' ? 'Bu gün için planlı görev yoktu.' : 'Bu gün tamamlanan görev yok.';
     list.append(empty);
   } else {
     for (const [id,gold] of entries) {
@@ -911,11 +915,12 @@ function taskBucket(task, pickSet) {
 function render() {
   const settled = settleDays();
   if (settled.changed) {
-    if (settled.froze && state._cloud) state._cloud.pending = makeId();
+    if (settled.froze && state._cloud) state._cloud.froze = true;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
     if (settled.froze) toast('Seri koruma kullanıldı · serin bozulmadı!');
   }
   const {gold, totalXP, xp, level, need} = totals();
+  refreshRank();
   renderCharacter(level);
   $('wallet').textContent = gold;
   $('xp').textContent = xp + ' / ' + need + ' XP';
@@ -938,6 +943,7 @@ function render() {
   const freezeNote = state.freezes ? ' · ' + state.freezes + ' koruma' : '';
   $('goalText').textContent = (bonus && goal.met ? 'Tam gün bonusu kazanıldı! (+' + bonus.gold + ' altın · +' + bonus.xp + ' XP)' :
     goal.met ? 'Bugün seriye sayıldı' :
+    goal.away ? 'Bugün izinlisin, serin ve sicilin korunur' :
     goal.free ? 'Bugün boş gün, serin bozulmaz' :
     goal.skippedAll ? 'Bugünkü tüm görevleri atladın' :
     'Seri için bugün ' + goal.left + (goal.required ? ' zorunlu' : '') + ' görev daha') + freezeNote;
@@ -947,7 +953,7 @@ function render() {
     goalBar.value = pct;
     const goalMeta = $('goalMeta');
     if (goalMeta) {
-      goalMeta.textContent = goal.free ? 'Boş gün' :
+      goalMeta.textContent = goal.away ? 'İzinli' : goal.free ? 'Boş gün' :
         bonus && goal.met ? '' :
         goal.met && total >= 2 ? 'Tam gün için ' + (total - count) + ' daha' :
         goal.need ? goal.doneInPool + '/' + goal.need : '';
@@ -1381,7 +1387,7 @@ $('taskForm').onsubmit = event => {
 };
 // Deleting a task also returns today's award. Otherwise adding it again would pay twice.
 $('remove').onclick = () => {
-  const {id,name,icon,skill,created} = editing;
+  const {id,name,icon,skill,created,once} = editing;
   if (day!==dayKey()) { $('editor').close(); return refreshDay(); }
   if (state.days[day]?.[id] && isStudy20Task(editing) && study60DoneToday()) {
     return ask('Önce 1 saatlik dersi geri al','Bu görevlerin ödülü birlikte hesaplandı. İki dersi de korumak için silme işlemini yarına bırakabilirsin.','Tamam',()=>{});
@@ -1407,7 +1413,7 @@ $('remove').onclick = () => {
         if (!Object.keys(state.skipped[day]).length) delete state.skipped[day];
       }
       if (bonus) delete state.bonuses[day];
-      if (past) state.archive[id] = {name,icon,skill,created,deleted:day};
+      if (past) state.archive[id] = {name,icon,skill,created,deleted:day,...once && {once:true}};
       state.tasks = state.tasks.filter(t=>t.id!==id);
       $('editor').close();
       save();

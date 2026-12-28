@@ -59,6 +59,8 @@ function taskNameOf(id){
 // A saved plan wins over subsequent changes to a task's schedule. Before
 // snapshots were introduced we can only approximate schedules from live tasks.
 function plannedIds(k){
+  // A day on leave asks for nothing. What was done on it still counts.
+  if(state.leave?.[k]) return Object.keys(state.days[k]||{}).filter(id=>!id.startsWith(SIDE_PREFIX));
   if(k===day) return todayTasks().map(t=>t.id);
   if(state.plans[k]) return state.plans[k];
   const ids=new Set(Object.keys(state.days[k]||{}).filter(id=>!id.startsWith(SIDE_PREFIX)));

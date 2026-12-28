@@ -490,9 +490,10 @@ function questDay(date = new Date()) {
   if (d.getHours() < 4) d.setDate(d.getDate() - 1);
   return [d.getFullYear(),d.getMonth() + 1,d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
 }
-function questKept() {
-  try { return JSON.parse(localStorage.getItem('lifequest.v1'))?.kept || {}; } catch { return {}; }
+function questState() {
+  try { return JSON.parse(localStorage.getItem('lifequest.v1')) || {}; } catch { return {}; }
 }
+const questKept = () => questState().kept || {};
 const disciplined = () => questKept()[questDay()] === true;
 
 // Every day with a met goal counts for good, so a missed day never takes a card away.
@@ -518,6 +519,7 @@ const DEFAULT_META = () => ({
   europeHard: 0,
   bestRankIdx: 0,
   unlockedRanks: [0],
+  rights: [],
   endings: [],
   runs: 0,
   sound: true
@@ -802,6 +804,11 @@ function renderIntro() {
   $('cardNote').textContent = 'LifeQuest’te hedefini tuttuğun her gün yeni kartlara yaklaştırır. ' + (days ? days + ' disiplinli günün var. ' : 'Henüz disiplinli günün yok. ') +
     (next ? 'Sıradaki kart ' + Field.cards[next].name + ', ' + Field.cards[next].days + '. günde açılır. ' : 'Bütün kartlar açık. ') + 'Kaçırdığın gün kart kaybettirmez.';
   $('cardShelf').replaceChildren(...ids.map(id => cardFace(id,shelf.includes(id) ? '' : Field.cards[id].days + '. disiplinli günde açılır')));
+  const rank = Table.rankHere(), own = Rights.open(rank), at = i => Rights.list[i];
+  $('rightProgress').textContent = (own.length + Number(Rights.slots(rank) > 1)) + ' / ' + (Rights.list.length - 1);
+  $('rightNote').textContent = 'LifeQuest rütben ' + at(rank).rank + '. ' + (!rank ? 'Üsteğmen olunca Sefer, Uzun Yürüyüş ve Avrupa Harekâtı’nda muharebeye bir yetkiyle girersin.' :
+    'Sefer, Uzun Yürüyüş ve Avrupa Harekâtı’nda her muharebeye ' + (Rights.slots(rank) > 1 ? 'iki' : 'bir') + ' yetki götürürsün. Rütben düşerse o rütbenin yetkisi kapanır, geri alınca açılır.');
+  $('rightShelf').replaceChildren(...Rights.list.slice(1).map((r,i) => cardFace(r.game,i < rank ? '' : r.rank + ' olunca açılır')));
   const campaign = store.europe;
   $('europeBtn').querySelector('i').textContent = campaign && !campaign.outcome ? campaign.turn + '. hamle ›' : 'Haritayı aç';
   const march = store.march && store.march.phase !== 'over' ? store.march : null, record = store.meta.marchBest || 0;
@@ -1146,8 +1153,8 @@ function deckList(deck) {
   return box;
 }
 function cardFace(id, note = '') {
-  const card = Field.cards[id], face = document.createElement('div'), name = document.createElement('b'), text = document.createElement('span');
-  face.className = 'cardFace ' + card.kind + (note ? ' shut' : '');
+  const card = Field.cards[id] || id, face = document.createElement('div'), name = document.createElement('b'), text = document.createElement('span');
+  face.className = 'cardFace ' + (card.kind || '') + (note ? ' shut' : '');
   name.textContent = card.name;
   text.textContent = card.text;
   face.append(name,text);
@@ -1456,18 +1463,20 @@ function renderStage(r) {
       name.textContent = Field.officers[o].name;
       sm.textContent = o === r.tired ? 'Dinleniyor' : Field.officers[o].title;
       b.append(name,sm);
-      b.onclick = () => { lead = r.lead = o; saveStore(); paintStaff(); };
+      b.onclick = () => { lead = r.lead = o; saveStore(); paintStaff(); rights.refresh?.(); };
       return b;
     }));
     lore.textContent = lead ? Field.officers[lead].name + ': ' + Field.officers[lead].text : 'Bu muharebeyi yönetecek dinlenmiş subayın yok.';
   };
   paintStaff();
+  const rights = Table.privileges(() => lead);
   const command = document.createElement('button');
   command.className = 'btnPrimary leadBattle';
   command.textContent = 'Komutayı al · 3 tur';
   command.onclick = () => {
     if (r.phase !== 'step') return;
-    r.field = Field.begin(ch.id,r.hard,r,{ officer:lead, deck:Field.shuffled(r.deck,Field.random(r.seed + ':el:' + ch.id)),
+    const taken = Table.granted();
+    r.field = Field.begin(ch.id,r.hard,r,{ officer:lead, rights:taken, deck:Field.deal(r.deck,r.seed + ':el:' + ch.id,taken,openCards()),
       ...Field.deploy(ch.id,r.seed,PRESSURE[ch.id]) });
     r.phase = 'field';
     saveStore();
@@ -1511,7 +1520,7 @@ function renderStage(r) {
     list.append(btn);
   }
   quick.append(label,list);
-  card.replaceChildren(head, title, text, vs, ...(r.staff.length ? [staff,lore] : []), command, guide, deckList(r.deck), quick);
+  card.replaceChildren(head, title, text, vs, ...(r.staff.length ? [staff,lore] : []), rights, command, guide, deckList(r.deck), quick);
 }
 
 function renderChoices(card, step, kind, choose) {

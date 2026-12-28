@@ -69,6 +69,10 @@ function withSkills(data) {
   data.counts ??= {};
   data.skipped ??= {};
   data.headStart ??= headStart(data);
+  // Days on leave and the rank as an office. The record starts with the first day not yet settled.
+  data.leave ??= {};
+  data.command ??= {};
+  data.command.since ??= data.seen || dayKey();
   const assigned = {water:'health',walk:'health',creatine:'power',gym:'power',book:'mind'};
   const icons = {water:'health',shoes:'health',book:'mind',gym:'power',potion:'power'};
   for (const task of data.tasks) {
@@ -222,7 +226,7 @@ function renderCharacter(level) {
     dressed = look;
   }
   if (typeof renderNapoleon === 'function') renderNapoleon();
-  const nap = typeof napoleonStatus === 'function' ? napoleonStatus() : null;
+  const nap = typeof rankNow === 'function' ? rankNow() : null;
   $('armorLevel').textContent = nap
     ? 'Napolyon · ' + nap.rank.name + ' · Sv. ' + level
     : 'Seviye ' + level + ' · ' + title.name;

@@ -11,6 +11,7 @@ const NapoleonSave = (() => {
     endings: ['prague','elba','supreme','peace','exile','winter','revolt','collapse'],
     phases: ['step','field','cards','event','camp','result','ending'],
     cards: ['sungu','akin','baraj','siper','sahte','gedik','ihtiyat','casus','yuruyus','sancak','karsi','arazi','takip','batarya','hedef','muhafiz'],
+    rights: ['devriye','hucum','topcu','akinci','sancak','canta','taze','agirlik','ihtiyat','muhafiz','casus'],
     types: ['inf','cav','art'],
     pillars: ['army','treasury','people','prestige']
   };
@@ -31,6 +32,7 @@ const NapoleonSave = (() => {
       (f.reserve === null || whole(f.reserve,2)) && Array.isArray(f.history) && f.history.length <= 3 && f.history.length >= f.round &&
       f.history.every(h => object(h) && whole(h.points,4)) &&
       (f.officer == null || known.officers.includes(f.officer)) &&
+      (f.rights === undefined || Array.isArray(f.rights) && f.rights.length <= 2 && pick(f.rights,known.rights).length === f.rights.length) &&
       (f.hand === undefined || deck(f.hand) && (f.card == null || object(f.card) && known.cards.includes(f.card.id) && (f.card.at === null || whole(f.card.at,2)))) &&
       (f.waves === undefined || three(f.waves,w => object(w) && whole(w.objective,2) && three(w.enemy,u => object(u) && known.types.includes(u.type) && whole(u.power,99))) &&
         three(f.fog,g => object(g) && whole(g.front,2) && known.types.includes(g.decoy)) && Array.isArray(f.scouted));
@@ -63,7 +65,7 @@ const NapoleonSave = (() => {
       Array.isArray(g.log) && g.log.length === g.turn - Number(!g.outcome) && g.log.every(l => typeof l === 'string') &&
       (g.field === null ? g.target === null : !g.outcome && known.cities.includes(g.target) && !g.owned.includes(g.target) &&
         validField(g.field) && !!g.field.waves && deck(g.field.hand) && known.officers.includes(g.field.officer) &&
-        whole(g.field.scouts,2) && whole(g.field.extra,5) && g.field.history.length <= g.field.round+1 &&
+        whole(g.field.scouts,3) && whole(g.field.extra,6) && g.field.history.length <= g.field.round+1 &&
         g.field.history.every(h => three(h.order,t => known.types.includes(t)) && three(h.won,w => typeof w === 'boolean')));
   }
   function mergeEurope(a,b,last) {
@@ -91,7 +93,7 @@ const NapoleonSave = (() => {
     const sums = {};
     for (const k of numbers) sums[k] = whole(m[k],k === 'bestRankIdx' ? 12 : 1e6) ? m[k] : 0;
     return { ...sums, cardsPlayed:pick(m.cardsPlayed,known.cards), days, drills, unlockedRanks:pick(m.unlockedRanks,ranks), endings:pick(m.endings,known.endings),
-      officersWon:pick(m.officersWon,known.officers), hard:m.hard === true, sound:m.sound !== false };
+      officersWon:pick(m.officersWon,known.officers), rights:pick(m.rights,known.rights), hard:m.hard === true, sound:m.sound !== false };
   }
   // A damaged campaign is dropped, the records next to it survive.
   function clean(raw) {

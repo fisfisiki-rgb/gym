@@ -1,5 +1,5 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v56';
+const APP_CACHE = 'lifequest-app-v57';
 const SHELL = [
   './quest.html',
   './type.css?v=49',
@@ -7,28 +7,31 @@ const SHELL = [
   './study.css?v=48',
   './journey.css?v=52',
   './analytics.css?v=46',
+  './command.css?v=57',
   './dark.css?v=52',
   './theme.js?v=46',
   './art.js?v=56',
-  './character.js?v=46',
-  './napoleon.js?v=46',
+  './character.js?v=57',
+  './napoleon-rights.js?v=57',
+  './napoleon.js?v=57',
   './library.js?v=52',
   './battle-model.js?v=56',
   './battle-dragon.js?v=56',
   './battle-enemies.js?v=56',
   './battle-fx.js?v=56',
-  './adventure.js?v=55',
-  './insights.js?v=46',
+  './adventure.js?v=57',
+  './insights.js?v=57',
   './tale.js?v=42',
-  './ritual.js?v=52',
-  './quest.js?v=52',
+  './ritual.js?v=57',
+  './quest.js?v=57',
   './study.js?v=49',
   './camp.js?v=45',
-  './napoleon-save.js?v=42',
-  './cloud.js?v=46',
-  './alerts.js?v=46',
+  './napoleon-save.js?v=57',
+  './cloud.js?v=57',
+  './alerts.js?v=57',
   './journey.js?v=52',
-  './analytics.js?v=46',
+  './analytics.js?v=57',
+  './command.js?v=57',
   './assets/arenalar.webp?v=49',
   './assets/kul-daglari.webp?v=49',
   './assets/duellolar.webp?v=49',
@@ -187,7 +190,7 @@ self.addEventListener('push',event=>{
         const day = new Date(details.date+'T12:00Z');
         if (details.time < '04:00') day.setUTCDate(day.getUTCDate()-1);
         const key = day.toISOString().slice(0,10);
-        tasks = list.filter(t=>t.time===details.time && t.done!==key && !(key < t.rest) && (t.once ? t.once<=key : (t.extra===key || !t.days || t.days.includes(day.getUTCDay()))));
+        tasks = list.filter(t=>t.time===details.time && t.done!==key && !(key < t.rest) && !t.off?.includes(key) && (t.once ? t.once<=key : (t.extra===key || !t.days || t.days.includes(day.getUTCDay()))));
         known = true;
       } catch { /* A cleared cache still needs a visible reminder. */ }
       options.tag = 'lifequest-'+details.date+'-'+details.time;
