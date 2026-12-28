@@ -18,13 +18,18 @@ test('Sözler tam dakika sınırında değişir ve uzun uykunun ardından kaymaz
 
 test('60 dakikalık seansta her dakikanın farklı, kaynaklı bir sözü vardır', () => {
   const seen = new Set();
+  let dated = 0;
   for (let i=0;i<Study.count;i++) {
-    const {text,source} = Study.quote(0,i*60000);
+    const {text,source,date} = Study.quote(0,i*60000);
     assert.ok(text.trim() && source.trim());
+    assert.equal(typeof date,'string');
+    assert.ok(!/^[BM]\s+[IVXLCDM]+$/.test(source.trim()),'Kısaltma kaynakça olmamalı: '+source);
     assert.ok(!seen.has(text),text);
     seen.add(text);
+    if (date.trim()) dated++;
   }
-  assert.ok(seen.size>=60);
+  assert.ok(seen.size>=100,'En az 100 özgün kaynaklı söz olmalı, bulunan: '+seen.size);
+  assert.ok(dated>=30,'En az 30 sözün doğrulanmış tarihi olmalı, bulunan: '+dated);
 });
 
 test('Ders süreleri, özel süre ve bulut kaydının üst sınırı', () => {

@@ -97,7 +97,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   inset:auto 0 0;
   z-index:-1;
   aspect-ratio:4.08;
-  background:url('assets/ufuklar.webp?v=49') center bottom/100% auto no-repeat;
+  background:url('assets/ufuklar.webp?v=59') center bottom/100% auto no-repeat;
   mask-image:linear-gradient(transparent,#000);
   opacity:.23;
 }
@@ -811,7 +811,7 @@ dialog::backdrop { background: #34261161; backdrop-filter:blur(4px); }
   position:absolute;
   inset:0;
   z-index:-1;
-  background:url('assets/vadiler.webp?v=49') right 33.32%/100% 410% no-repeat;
+  background:url('assets/vadiler.webp?v=59') right 33.32%/100% 410% no-repeat;
   mask-image:linear-gradient(100deg,transparent 25%,#000 79%,transparent);
   opacity:.3;
 }

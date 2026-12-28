@@ -127,7 +127,7 @@ const QuestArt = (() => {
       const image=new Image();
       image.onload=()=>resolve(image);
       image.onerror=()=>{sheets.delete(id);resolve(null);};
-      image.src='assets/'+id+'.webp?v=49';
+      image.src='assets/'+id+'.webp?v=59';
     }));
     return sheets.get(id);
   }

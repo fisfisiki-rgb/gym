@@ -479,6 +479,12 @@
 :root[data-theme="dark"] #studyQuote {
   color: #e9dfc8;
 }
+:root[data-theme="dark"] .quoteSource {
+  color: #b4a58a;
+}
+:root[data-theme="dark"] .quoteSource .quoteDate {
+  color: #e4bc62;
+}
 :root[data-theme="dark"] .campChoices button {
   color: var(--dim);
   border-color: var(--line);

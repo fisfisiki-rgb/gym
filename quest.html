@@ -11,20 +11,20 @@
   <link rel="manifest" href="quest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LifeQuest">
-  <link rel="preload" href="assets/dm.woff2?v=49" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="type.css?v=49">
+  <link rel="preload" href="assets/dm.woff2?v=59" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="type.css?v=59">
   <link rel="stylesheet" href="quest.css?v=56">
-  <link rel="stylesheet" href="study.css?v=48">
+  <link rel="stylesheet" href="study.css?v=59">
   <link rel="stylesheet" href="journey.css?v=52">
   <link rel="stylesheet" href="analytics.css?v=46">
   <link rel="stylesheet" href="command.css?v=57">
-  <link rel="stylesheet" href="dark.css?v=52">
+  <link rel="stylesheet" href="dark.css?v=59">
   <script src="theme.js?v=46"></script>
 </head>
 <body>
   <header>
     <div class="wrap toolbar">
-      <div class="brand"><img src="assets/emblem.svg?v=49" alt="" width="42" height="42">Life<span>Quest</span></div>
+      <div class="brand"><img src="assets/emblem.svg?v=59" alt="" width="42" height="42">Life<span>Quest</span></div>
     <nav class="pages" aria-label="LifeQuest">
       <a href="#gorevler" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg>Bugün</a>
       <a href="#odak" id="campNav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m6 6 2-2m-8 8 3-4"/></svg>Odak</a>
@@ -222,7 +222,9 @@
       <div class="campGrid">
         <figure class="studyPortrait">
           <div class="painting">
-            <img id="studyArt" src="assets/napolyon-okuyor.webp?v=49" alt="Napolyon çalışma odasında açık bir kitabı incelerken not alıyor." width="1536" height="1024">
+            <img id="studyArtBg" class="paintingBg" src="napoleon/tegmen.webp?v=33" alt="" aria-hidden="true" width="512" height="512">
+            <img id="studyArt" src="napoleon/tegmen.webp?v=33" alt="Napolyon · Teğmen" width="512" height="512">
+            <span id="studyRankTag" class="paintingRank" aria-hidden="true">Teğmen · 1785</span>
           </div>
           <figcaption>
             <div class="quillRule" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M3 21 15 9M6 18c-1-5 0-9 4-12 4-3 9-3 11-3 0 5-1 9-4 12l-5 1 2 1c-3 2-5 2-8 1Z"/></svg><span></span></div>
@@ -232,6 +234,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></svg>
               </button>
             </div>
+            <p id="studySource" class="quoteSource"></p>
           </figcaption>
         </figure>
         <div class="campStation">
@@ -1024,10 +1027,10 @@
       };
     })();
   </script>
-  <script src="art.js?v=56"></script>
+  <script src="art.js?v=59"></script>
   <script src="character.js?v=57"></script>
   <script src="napoleon-rights.js?v=58"></script>
-  <script src="napoleon.js?v=58"></script>
+  <script src="napoleon.js?v=59"></script>
   <script src="library.js?v=52"></script>
   <script src="battle-model.js?v=56"></script>
   <script src="battle-dragon.js?v=56"></script>
@@ -1038,8 +1041,8 @@
   <script src="tale.js?v=42"></script>
   <script src="ritual.js?v=57"></script>
   <script src="quest.js?v=58"></script>
-  <script src="study.js?v=49"></script>
-  <script src="camp.js?v=45"></script>
+  <script src="study.js?v=59"></script>
+  <script src="camp.js?v=59"></script>
   <script src="napoleon-save.js?v=57"></script>
   <script src="cloud.js?v=57"></script>
   <script src="alerts.js?v=58"></script>

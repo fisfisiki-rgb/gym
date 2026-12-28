@@ -371,6 +371,23 @@ function renderNapoleon() {
     portraitEl.src = rankImg(st.rank);
     portraitEl.alt = 'Napolyon · ' + st.rank.name;
   }
+  // Focus Room rank portrait (#odak)
+  const studySrc = rankImg(st.rank);
+  const studyArtEl = by('studyArt');
+  if (studyArtEl) {
+    if (studyArtEl.getAttribute('src') !== studySrc) studyArtEl.src = studySrc;
+    studyArtEl.alt = 'Napolyon · ' + st.rank.name + ' — ' + st.rank.look;
+  }
+  const studyArtBgEl = by('studyArtBg');
+  if (studyArtBgEl && studyArtBgEl.getAttribute('src') !== studySrc) {
+    studyArtBgEl.src = studySrc;
+  }
+  const studyRankTagEl = by('studyRankTag');
+  if (studyRankTagEl) {
+    const eraHead = st.rank.era ? st.rank.era.split(' · ')[0] : '';
+    studyRankTagEl.textContent = eraHead ? st.rank.name + ' · ' + eraHead : st.rank.name;
+    studyRankTagEl.classList.toggle('emperor', st.index === total - 1);
+  }
   const portraitBtn = by('napoleonPortraitBtn');
   if (portraitBtn) {
     portraitBtn.classList.toggle('emperor', st.index === total - 1);

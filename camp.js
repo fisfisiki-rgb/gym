@@ -54,13 +54,27 @@
     clearTimeout(quoteTimer);
     if ($('camp').hidden || document.hidden || pinned) return;
     epoch ??= Date.now();
-    const {text,source,delay}=Study.quote(epoch);
+    const {text,source,date,delay}=Study.quote(epoch);
     const quotation='“'+text+'”';
     const line=$('studyQuote');
+    const srcEl=$('studySource');
+    const fullCredit=date ? date+' · '+source : source;
     if (line.textContent!==quotation) {
       if (line.textContent && !reduce.matches) line.animate?.([{opacity:.45},{opacity:1}],{duration:500});
       line.textContent=quotation;
-      line.title=source.replace(/^B /,'Napoleon in His Own Words · ').replace(/^M /,'Maxims of War · ');
+      line.title=fullCredit;
+    }
+    if (srcEl && srcEl.dataset.credit!==fullCredit) {
+      srcEl.dataset.credit=fullCredit;
+      srcEl.replaceChildren();
+      if (date) {
+        const d=document.createElement('span');
+        d.className='quoteDate';
+        d.textContent=date;
+        srcEl.append(d,' · ',source);
+      } else {
+        srcEl.textContent=source;
+      }
     }
     quoteTimer=setTimeout(showQuote,delay);
   }
