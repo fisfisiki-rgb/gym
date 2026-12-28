@@ -1304,11 +1304,11 @@ header {background:#ffffffeb}
 #arenaSolid {z-index:1}
 #arenaView {transform-origin:center}
 .arena[data-sky=ember] #arenaSky {transform:scaleX(-1)}
-.arena[data-sky=ember] #arenaView::after {
+.arena:is([data-sky=ember],[data-sky=spring]) #arenaView::after {
   content:"";position:absolute;inset:0;pointer-events:none;
   background:
-    radial-gradient(ellipse 10% 3% at 54% var(--far-paw),#160904dc,transparent),
-    radial-gradient(ellipse 12% 4% at 79% var(--near-paw),#180706ed,transparent),
+    radial-gradient(ellipse 10% 3% at var(--far-x) var(--far-paw),#160904dc,transparent),
+    radial-gradient(ellipse 12% 4% at var(--near-x) var(--near-paw),#180706ed,transparent),
     radial-gradient(ellipse 34% 9% at 82% var(--far-paw),#230c06a8,transparent);
 }
 .rangeEntry {display:flex;gap:14px;align-items:center;background:linear-gradient(105deg,#241b14,#37291f);padding:10px 16px;color:#efe6d8}

@@ -186,36 +186,20 @@ const QuestArt = (() => {
       drawKnight(ctx,knights,w*hero.x-size*.48,h*.07,size,hero.tier,{...(hero.equip||{}),sky:scene,heroCrop:true});
     });
   }
-  // The volcano is a clean environment. Other opponents use painted duels,
-  // relative to each panel (excluding the seams between adjacent paintings).
-  const duels={
-    ember: {file:'arenalar', y:0, w:1120,h:629},
-    night: {file:'duellolar',   y:0,   w:1122,h:464, target:[791,94]},
-    spring:{file:'duellolar',   y:470, w:1122,h:461, target:[745,113]},
-    snow:  {file:'duellolar',   y:937, w:1122,h:465, target:[744,149]}
-  };
+  // The arena atlas contains four empty backgrounds in weekly rotation order.
   function arena(canvas,scene) {
-    const {file,y,w,h}=duels[scene];
-    prepare(canvas,w,h,[file],(ctx,image)=>{
-      if (image) ctx.drawImage(image,0,y,w,h,0,0,w,h);
+    const row=['ember','night','spring','snow'].indexOf(scene);
+    prepare(canvas,1120,629,['arenalar'],(ctx,image)=>{
+      if(image)ctx.drawImage(image,0,row*630,1120,629,0,0,1120,629);
     });
   }
-  // Keep the painted swordsman outside both views. The opponent, reticle
-  // and hit zones share this crop while the player moves in the foreground.
   function arenaAim(scene,width,height) {
-    const {w,h,target}=duels[scene];
-    if(scene==='ember'){
-      // Keep the lava behind the claws, including on tall phones.
-      const ground=BattleDragon.ground(width,height);
-      const scale=Math.max(width/w,height/h,(height-ground)/(h*.245));
-      const sw=w*scale,sh=h*scale;
-      return {sw,sh,left:(width-sw)*.5,top:Math.max(height-sh,Math.min(0,ground-sh*.79))};
-    }
-    const scale=Math.max(width/(w*.46),height/h);
-    const sw=w*scale,sh=h*scale;
-    const left=Math.max(width-sw,Math.min(-sw*.41,width*.595-target[0]*scale));
-    const top=Math.max(height-sh,Math.min(0,height*.34-target[1]*scale));
-    return {sw,sh,left,top,tx:left+target[0]*scale,ty:top+target[1]*scale};
+    const ground=BattleEnemies.ground(width,height);
+    const planted=scene==='ember'||scene==='spring';
+    const scale=Math.max(width/1120,height/629,planted?(height-ground)/(629*.245):0);
+    const sw=1120*scale,sh=629*scale;
+    const top=planted?Math.max(height-sh,Math.min(0,ground-sh*.79)):(height-sh)*.32;
+    return {sw,sh,left:(width-sw)*.5,top};
   }
   const preview=(canvas,scene)=>landscape(canvas,scene,null,true);
 

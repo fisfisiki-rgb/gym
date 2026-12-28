@@ -3,37 +3,16 @@
 // Local training simulation. No access to task completion, saves, XP or weekly HP.
 const BattlePhysics=(()=>{
   const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
-  // Points in the remaining paintings, expressed as fractions of their uncut width/height.
-  const marks={
-    night:[[.70,.178],[.674,.292],[.77,.28],[.804,.52]],
-    spring:[[.663,.217],[.73,.405],[.636,.405],[.775,.265]],
-    snow:[[.66,.312],[.699,.38],[.648,.235],[.753,.508]]
-  };
-  const bodies={
-    night:[[.71,.217,.055,.164],[.798,.32,.134,.247],[.615,.34,.116,.086],[.83,.51,.063,.115]],
-    spring:[[.666,.258,.081,.19],[.8,.38,.154,.28],[.771,.71,.108,.17],[.49,.63,.097,.17],[.595,.426,.087,.13]],
-    snow:[[.665,.334,.065,.149],[.73,.236,.09,.165],[.75,.53,.054,.16],[.598,.435,.056,.13],[.493,.105,.17,.125],[.86,.16,.12,.17]]
-  };
   function target(sky,frame,cam,sequence){
     const r=clamp(cam.f*.048,16,42);
-    if(sky==='ember'){
-      const dragon=frame.dragon ||= BattleDragon.rig(cam);
-      const [x,y]=cam.project(dragon.spots[sequence%dragon.spots.length]);
-      return {x,y,r,sequence};
-    }
-    const spots=marks[sky].map(([x,y])=>[frame.left+frame.sw*x,frame.top+frame.sh*y])
-      .filter(([x,y])=>x>=r && x<=cam.w-r && y>=Math.max(r,cam.h*.14) && y<=cam.h*.78 && y<=cam.h-r);
-    const [x,y]=spots[sequence%spots.length] || [frame.tx,frame.ty];
+    const enemy=frame.enemy ||= BattleEnemies.rig(sky,cam);
+    const [x,y]=cam.project(enemy.spots[sequence%enemy.spots.length]);
     return {x,y,r,sequence};
   }
   function grade(sky,frame,mark,x,y,ms,contact){
     if(Math.hypot(x-mark.x,y-mark.y)<=mark.r) return golden(ms)?'perfect':'critical';
-    if(sky==='ember'){
-      if(contact===undefined)contact=BattleDragon.trace(frame.dragon,x,y);
-      return contact?'hit':'miss';
-    }
-    const u=(x-frame.left)/frame.sw,v=(y-frame.top)/frame.sh;
-    return bodies[sky].some(([cx,cy,w,h])=>((u-cx)/w)**2+((v-cy)/h)**2<=1)?'hit':'miss';
+    if(contact===undefined)contact=BattleEnemies.trace(frame.enemy,x,y);
+    return contact?'hit':'miss';
   }
   const golden=t=>t>=560 && t<=900;
   function path(p,t){
@@ -100,11 +79,14 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     scene=name;immersive=expanded;
     cam=BattleModel.camera(w,h);
     frame=QuestArt.arenaAim(scene,w,h);
-    if(scene==='ember'){
-      frame.dragon=BattleDragon.rig(cam);
-      const {feet,span}=frame.dragon;
-      view.style.setProperty('--far-paw',feet[0][1]+span*.093+'px');
-      view.style.setProperty('--near-paw',feet[1][1]+span*.12+'px');
+    frame.enemy=BattleEnemies.rig(scene,cam);
+    if(frame.enemy.feet){
+      const {feet,span}=frame.enemy;
+      const offset=scene==='ember'?span:0;
+      view.style.setProperty('--far-paw',feet[0][1]+offset*.093+'px');
+      view.style.setProperty('--near-paw',feet[1][1]+offset*.12+'px');
+      view.style.setProperty('--far-x',feet[0][0]-span*.025+'px');
+      view.style.setProperty('--near-x',feet[1][0]-span*.025+'px');
     }
     const dpr=Math.min(2,window.devicePixelRatio||1,1900/Math.max(w,h));
     for(const canvas of [fx,solid]){
@@ -164,12 +146,12 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     startEngine();
     const now=performance.now(),spot=mark(),p=point||spot;
     const a=ammo(),power=special?1.45:golden(ms)?1.16:clamp(ms/650)*.83;
-    const contact=frame.dragon?BattleDragon.trace(frame.dragon,p.x,p.y):null;
+    const contact=BattleEnemies.trace(frame.enemy,p.x,p.y);
     const result=special?'special':grade(scene,frame,spot,p.x,p.y,ms,contact);
     const tension=clamp(ms/560);
     const origin=pose(tracking||p,tension,now).nock;
     shotAim=p;releaseDraw=tension;
-    const anchor=contact?BattleDragon.follow(frame.dragon,contact):null;
+    const anchor=contact?BattleEnemies.follow(frame.enemy,contact):null;
     const depth=anchor?anchor[2]:7.4;
     const volley={result,power,ammo:a,done:false,spot};
     const count=special?7:a.pattern==='cataclysm'?2:a.count||1;
@@ -212,7 +194,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     if(first||big){
       sound(miss?'miss':'impact',a,power);
       if(!miss && !reduce.matches){
-        if(frame.dragon)reaction={time:now,strength:clamp(.47+power*.53,0,1.53)};
+        reaction={time:now,strength:clamp(.47+power*.53,0,1.53)};
         shake=Math.max(shake,power);
         pauseUntil=now+Math.min(78,26+power*29);
       }
@@ -370,10 +352,8 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
     const ms=hold ? Math.max(0,now-hold.time) : 0;
     const power=clamp(ms/560),age=now-shotTime;
-    if(frame.dragon){
-      if(reaction && (reduce.matches || now-reaction.time>=540))reaction=null;
-      frame.dragon=BattleDragon.rig(cam,reduce.matches?0:now,reaction,knight);
-    }
+    if(reaction && (reduce.matches || now-reaction.time>=540))reaction=null;
+    frame.enemy=BattleEnemies.rig(scene,cam,reduce.matches?0:now,reaction,knight);
     const point=hold?.auto?mark():hold?.point||aim||(age<160 && shotAim)||mark();
     if(hold && golden(ms) && !goldCue){
       goldCue=true;chargeCue('Şimdi bırak');sound('ready',ammo(),1);
@@ -397,11 +377,23 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     const model=pose(tracking,power,now);
     const loaded=reduce.matches?1:clamp((age-155)/(140+70*releaseDraw));
     knight=model.head;
-    if(frame.dragon)engine.dragon(frame.dragon);
+    engine.enemy(frame.enemy);
     engine.weapon(model,ammo(),power,loaded);
     ctx.globalCompositeOperation='lighter';
-    if(frame.dragon){
-      const {heat,span,mouth,spots}=frame.dragon;
+    if(scene!=='ember'){
+      const {eyes,span,glowColor}=frame.enemy;
+      for(const eye of eyes)glow(...cam.project(eye),span*.058,glowColor,.47);
+      if(scene==='night'){
+        const [x,y]=cam.project(frame.enemy.spots[1]);
+        glow(x,y,span*.16,'#7143dd',.29);
+        if(!reduce.matches)for(let i=0;i<13;i++){
+          const u=(now*.00041+i*.618)%1;
+          glow(x+span*(.31*Math.cos(i*4+.78*u)+u*.15),
+            y+span*(.27-.59*u),span*(.004+.006*u),'#c49aff',Math.sin(u*Math.PI)*.77);
+        }
+      }
+    }else{
+      const {heat,span,mouth,spots}=frame.enemy;
       const [x,y]=cam.project(mouth);
       glow(x,y,span*(.073+.092*heat),'#ff590c',heat*.78);
       glow(...cam.project(spots[0]),span*.04,'#ff9b0a',.38);
@@ -456,7 +448,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     shots=shots.filter(s=>{
       const t=(now-s.start)/s.duration;
       if(t<0)return true;
-      if(s.contact)s.to=add(BattleDragon.follow(frame.dragon,s.contact),s.offset);
+      if(s.contact)s.to=add(BattleEnemies.follow(frame.enemy,s.contact),s.offset);
       if(t>=1){impact(s,now);return false;}
       if(!reduce.matches)projectile(s,t);
       return true;
@@ -466,7 +458,7 @@ function createBattleFx({arena,ammo,hit,sound,reduce,chargeCue}) {
     sparks=sparks.filter(p=>{p.age+=dt*scale;particle(p);return p.age<p.life;});
     engine?.finish?.();
     reticle(now,point,ms);
-    if(shots.length||bursts.length||sparks.length||feedback||flash||hold||shake||reaction||(following && (!frame.dragon||aim))||age<540)wake();
+    if(shots.length||bursts.length||sparks.length||feedback||flash||hold||shake||reaction||(following && aim)||age<540)wake();
     else if(visible && !reduce.matches && window.setTimeout){
       // Lower idle cadence. Input cancels this delay and requests the next frame.
       idleTimer=window.setTimeout(wake,engine.software?76:32);

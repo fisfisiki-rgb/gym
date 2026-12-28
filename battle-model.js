@@ -321,7 +321,7 @@ const BattleModel=(()=>{
   }
 
   function meshFor(key){
-    if(key.startsWith('drake'))return BattleDragon.mesh(key);
+    if(BattleEnemies.isEnemy(key))return BattleEnemies.mesh(key);
     if(key.startsWith('knight'))return armor(key);
     if(key==='bow')return arbalest();
     if(key!=='line')return ammunition(key);
@@ -347,7 +347,7 @@ const BattleModel=(()=>{
     function draw(key,o,[a,b,c],tint,power){
       if(!cache.has(key))cache.set(key,meshFor(key));
       const v=cache.get(key),buf=image.data;
-      const xy=new Float32Array(9),color=[0,0,0],dragon=key.startsWith('drake');
+      const xy=new Float32Array(9),color=[0,0,0],enemy=BattleEnemies.isEnemy(key);
       dirty=true;
       for(let i=0;i<v.length;i+=30){
         for(let j=0;j<3;j++){
@@ -366,7 +366,7 @@ const BattleModel=(()=>{
         const ny=a[1]*v[i+3]+b[1]*v[i+4]+c[1]*v[i+5];
         const nx=a[0]*v[i+3]+b[0]*v[i+4]+c[0]*v[i+5];
         const nz=a[2]*v[i+3]+b[2]*v[i+4]+c[2]*v[i+5];
-        const shade=dragon
+        const shade=enemy
           ? .47+Math.abs(ny-.44*nx+.28*nz)/Math.max(.001,Math.hypot(nx,ny,nz))*.96
           :Math.min(1.5,.52+Math.abs(ny-.47*nx)*.78);
         for(let j=0;j<3;j++)color[j]=255*(v[i+9]>2?tint[j]*(.82+power*.4):v[i+6+j]*shade*light[j]+tint[j]*power*.08);
@@ -453,10 +453,10 @@ const BattleModel=(()=>{
       }
       if(loaded>0)shot(ammo,local(nock,axes,[0,.095*(1-loaded),.057-.22*(1-loaded)]),axes[2],.033*loaded,0,power);
     }
-    function dragon(model){
-      for(const [key,p,axes] of model.parts)draw(key,p,axes,[1,.57,.075],.38+model.flash);
+    function enemy(model){
+      for(const [key,p,axes] of model.parts)draw(key,p,axes,model.tint,.38+model.flash);
     }
-    return {start,shot,weapon,dragon,finish};
+    return {start,shot,weapon,enemy,finish};
   }
   // Third-person rig. Shoulder socket, hands and projectile share one stock transform.
   function pose(cam,x,y,draw=0,kick=0,time=0,reload=0){

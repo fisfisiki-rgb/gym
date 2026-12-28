@@ -6,17 +6,6 @@ const BattleDragon=(()=>{
   const crimson=[.64,.075,.052,0],ridge=[.86,.145,.074,1],hide=[.39,.038,.044,0],
     wine=[.215,.025,.035,0],soot=[.073,.025,.034,0],bone=[.85,.56,.33,1],
     fang=[1,.84,.59,1],horn=[.31,.15,.113,1],belly=[.92,.39,.12,1],fire=[1,.6,.1,3];
-  const shapes=new Map(),bounds=new Map();
-  function mesh(key){
-    if(!shapes.has(key)){
-      const data=build(key),extent=[0,0,0];
-      for(let i=0;i<data.length;i+=10)for(let j=0;j<3;j++)
-        extent[j]=Math.max(extent[j],Math.abs(data[i+j]));
-      bounds.set(key,extent);
-      shapes.set(key,data);
-    }
-    return shapes.get(key);
-  }
   function build(key){
     const m=builder(),{tri,quad,shaft,ball}=m;
     // Section rows along local Z: distance, width, bottom, crown.
@@ -159,18 +148,9 @@ const BattleDragon=(()=>{
     return m.data();
   }
 
-  function stage(w,h){
-    const span=Math.min(h,w*.93);
-    const portrait=Math.min(1,Math.max(0,(1.65-w/h)*1.23));
-    return {span,portrait,horizon:h*(.358-.076*portrait)};
-  }
-  function ground(w,h){
-    const {span,horizon}=stage(w,h);
-    return horizon+span*.46;
-  }
   function rig(cam,time=0,impact=null,knight=null){
     const {w,h,f}=cam,parts=[];
-    const {span,portrait,horizon}=stage(w,h);
+    const {span,portrait,horizon}=BattleEnemies.stage(w,h);
     const t=time*.001,size=span*7.55/f;
     const age=impact?Math.max(0,time-impact.time):1000;
     const recoil=age>=540?0:Math.sin(Math.PI*Math.sqrt(age/540))*Math.exp(-age*.0035)*impact.strength;
@@ -230,41 +210,5 @@ const BattleDragon=(()=>{
     return {cam,parts,spots,feet,mouth,span,heat:.28+.11*breath+.6*snarl,flash:impact?Math.max(0,1-age/160)*impact.strength:0};
   }
 
-  // Intersect the shot ray with the rendered triangles once at release.
-  // A local contact point then follows that part while the projectile flies.
-  function trace(model,x,y){
-    const {cam,parts}=model,dx=(x-cam.w/2)/cam.f,dy=(cam.h/2-y)/cam.f;
-    let depth=Infinity,contact=null;
-    const px=[],py=[],z=[];
-    for(let index=0;index<parts.length;index++){
-      const [key,o,[a,b,c]]=parts[index],data=mesh(key);
-      // Reject entire limbs outside the ray before testing their triangles.
-      const [rx,ry,rz]=bounds.get(key);
-      const outside=(axis,d)=>Math.abs(o[axis]-d*o[2])>
-        rx*Math.abs(a[axis]-d*a[2])+ry*Math.abs(b[axis]-d*b[2])+rz*Math.abs(c[axis]-d*c[2]);
-      if(outside(0,dx)||outside(1,dy))continue;
-      for(let i=0;i<data.length;i+=30){
-        for(let j=0;j<3;j++){
-          const k=i+j*10,u=data[k],v=data[k+1],w=data[k+2];
-          z[j]=o[2]+a[2]*u+b[2]*v+c[2]*w;
-          px[j]=o[0]+a[0]*u+b[0]*v+c[0]*w-dx*z[j];
-          py[j]=o[1]+a[1]*u+b[1]*v+c[1]*w-dy*z[j];
-        }
-        const A=px[1]*py[2]-px[2]*py[1],B=px[2]*py[0]-px[0]*py[2],C=px[0]*py[1]-px[1]*py[0];
-        if(Math.min(A,B,C)<0 && Math.max(A,B,C)>0)continue;
-        const area=A+B+C;
-        if(Math.abs(area)<1e-10)continue;
-        const d=(A*z[0]+B*z[1]+C*z[2])/area;
-        if(d<=0||d>=depth)continue;
-        depth=d;
-        contact={index,point:[0,1,2].map(k=>(A*data[i+k]+B*data[i+10+k]+C*data[i+20+k])/area)};
-      }
-    }
-    return contact;
-  }
-  function follow(model,contact){
-    const [,o,axes]=model.parts[contact.index];
-    return local(o,axes,contact.point);
-  }
-  return {mesh,rig,ground,trace,follow};
+  return {build,rig};
 })();

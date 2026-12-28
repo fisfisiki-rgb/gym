@@ -4,16 +4,15 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8');
-const {camera,pose,arenaAim,grade,target,path,dragon}=vm.runInNewContext(
-  ['art','battle-model','battle-dragon','battle-fx'].map(source).join('\n')+
-  '\n({...BattlePhysics,...BattleModel,...QuestArt,dragon:BattleDragon})',
+const {camera,pose,arenaAim,grade,target,path,enemies}=vm.runInNewContext(
+  ['art','battle-model','battle-dragon','battle-enemies','battle-fx'].map(source).join('\n')+
+  '\n({...BattlePhysics,...BattleModel,...QuestArt,enemies:BattleEnemies})',
   {document:{querySelectorAll:()=>[]}}
 );
 test('Dört rakipte hedefler büyütülmüş ve normal kadraja sığar, şarj penceresi sınırlıdır',()=>{
   for(const scene of ['ember','snow','spring','night']){
     for(const [w,h,expanded] of [[292,136,false],[1018,424,false],[320,650,true],[390,844,true],[844,390,true],[1440,800,true]]){
       const cam=camera(w,h),frame=arenaAim(scene,w,h);
-      if(scene!=='ember')assert.ok(-frame.left/frame.sw>=.4099);
       assert.ok(frame.left<=.01 && frame.top<=.01 && frame.sw+frame.left>=w-.01 && frame.sh+frame.top>=h-.01);
       const positions=new Set();
       for(let n=0;n<4;n++){
@@ -34,24 +33,24 @@ test('Dört rakipte hedefler büyütülmüş ve normal kadraja sığar, şarj pe
 });
 test('Ejderhanın hedefleri gövdeyi takip eder, darbe anında çene ve kanatlar hareket eder',()=>{
   for(const [w,h] of [[292,136],[390,844],[1018,424],[760,760]]){
-    const cam=camera(w,h),rest=dragon.rig(cam,900);
-    const hit=dragon.rig(cam,900,{time:800,strength:1});
+    const cam=camera(w,h),rest=enemies.rig('ember',cam,900);
+    const hit=enemies.rig('ember',cam,900,{time:800,strength:1});
     const part=(m,k)=>m.parts.find(([name])=>name===k);
     const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
     assert.deepEqual(rest.feet,hit.feet);
     assert.ok(distance(rest.spots[0],hit.spots[0])>.1);
     for(const key of ['drakeWing','drakeJaw']){
       assert.ok(distance(part(rest,key)[2].flat(),part(hit,key)[2].flat())>.05);
-      assert.ok(distance(part(rest,key)[2].flat(),part(dragon.rig(cam,2300),key)[2].flat())>.05);
+      assert.ok(distance(part(rest,key)[2].flat(),part(enemies.rig('ember',cam,2300),key)[2].flat())>.05);
     }
     assert.ok(hit.flash>0 && rest.flash===0);
-    assert.equal(dragon.trace(rest,w*.08,h*.86),null);
+    assert.equal(enemies.trace(rest,w*.08,h*.86),null);
     for(const spot of rest.spots){
-      const [x,y]=cam.project(spot),anchor=dragon.trace(rest,x,y);
+      const [x,y]=cam.project(spot),anchor=enemies.trace(rest,x,y);
       assert.ok(anchor);
-      const pos=dragon.follow(rest,anchor);
+      const pos=enemies.follow(rest,anchor);
       assert.ok(distance(cam.project(pos),[x,y])<.001);
-      assert.ok(distance(pos,dragon.follow(hit,anchor))>.001);
+      assert.ok(distance(pos,enemies.follow(hit,anchor))>.001);
     }
   }
 });
@@ -97,10 +96,10 @@ test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır.
   const canvas={style:{setProperty(){}},getContext:k=>k==='2d'?ctx:null,removeAttribute(){},addEventListener(){}};
   const arena={clientWidth:390,clientHeight:844,dataset:{sky:'ember'},querySelector:()=>canvas};
   const state=Object.freeze({hits:Object.freeze({}),chests:Object.freeze({})});
-  const {weapons,fx,select}=vm.runInNewContext(['art','battle-model','battle-dragon','battle-fx'].map(source).join('\n')+
+  const {weapons,fx,select}=vm.runInNewContext(['art','battle-model','battle-dragon','battle-enemies','battle-fx'].map(source).join('\n')+
     source('adventure').match(/const arsenal=\[[\s\S]*?\n\];/)[0]+
     `\nlet weapon=arsenal[0];
-    BattleModel.renderer=()=>({start(){},dragon(d){flash(d.flash);},weapon(p){record(p);},shot(){}});
+    BattleModel.renderer=()=>({start(){},enemy(d){flash(d.flash);},weapon(p){record(p);},shot(){}});
     ({weapons:arsenal,select:a=>weapon=a,fx:createBattleFx({arena,ammo:()=>weapon,hit,sound,reduce:{matches:false},chargeCue(){}})})`,
     {document:{querySelectorAll:()=>[]},arena,state,window:{devicePixelRatio:1},performance:{now:()=>now},
       requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame:()=>{frame=null;},
@@ -142,4 +141,31 @@ test('Her silah için atış başlangıç, uçuş ve isabet olayları ayrıdır.
   assert.equal(fx.release(),false);
   fx.shoot();fx.clear();run(500);
   assert.deepEqual(impacts,['special']);
+});
+
+test('Hayalet, dev ve yarasanın vuruşları hareketli modelde aynı parçaya bağlı kalır',()=>{
+  for(const [scene,limb] of [['night','foeClaw'],['spring','foeBoulder'],['snow','foeWing']]){
+    for(const [w,h] of [[390,844],[1018,424]]){
+      const cam=camera(w,h);
+      const pose=t=>enemies.rig(scene,cam,t);
+      const idle=pose(670),moving=pose(1310);
+      const hit=enemies.rig(scene,cam,670,{time:600,strength:1});
+      const joint=m=>m.parts.find(([key])=>key===limb);
+      assert.notDeepEqual(joint(idle),joint(moving));
+      assert.notDeepEqual(joint(idle),joint(hit));
+      assert.ok(hit.flash>0);
+      assert.deepEqual(enemies.rig(scene,cam,670,{time:0,strength:1}),idle);
+      if(scene==='spring')assert.deepEqual(hit.feet,idle.feet);
+      assert.equal(enemies.trace(idle,w*.09,h*.88),null);
+      for(const spot of idle.spots){
+        const [x,y]=cam.project(spot);
+        const anchor=enemies.trace(idle,x,y);
+        assert.ok(anchor,scene);
+        const [u,v]=cam.project(enemies.follow(idle,anchor));
+        assert.ok(Math.hypot(x-u,y-v)<.001);
+        assert.equal(idle.parts[anchor.index][0],moving.parts[anchor.index][0]);
+        assert.ok(enemies.follow(moving,anchor).every(Number.isFinite));
+      }
+    }
+  }
 });
