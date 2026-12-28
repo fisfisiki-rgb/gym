@@ -3,8 +3,9 @@
 // Napolyon Bonaparte discipline & rank progression.
 // Derived from the saved days alone, so cloud sync and old backups need no extra bookkeeping.
 // Points lift the rank and never take it away. The record of the last 30 days does: a day is clean
-// when its goal was met and no red line was missed. Too many incomplete days, or one missed red line,
+// when its goal was met and no red line was missed. Too many incomplete days, or one missed seal,
 // open a seven-day defence. Losing it costs one rank. Sick days and planned rest are not judged.
+// Kreatin and teeth know no defence: each one missed costs a rank that night, also on a day of rest.
 const NAPOLEON_IMG_VER = '33';
 const NAPOLEON_RANKS = [
   {id:'tegmen',name:'Teğmen',fr:'Sous-Lieutenant',era:'1785 · Topçu Okulu',min:0,uniform:0,look:'Sade lacivert topçu okulu ceketi, tek omuzda ince altın apolet ve omuza inen gençlik saçları.',motto:'Her imparatorluk ilk disiplinli günle başlar.'},
@@ -100,8 +101,8 @@ function redLines() {
   const gone = Object.entries(state.archive || {}).map(([id, t]) => ({...t, id, gone:true}));
   const all = [...(state.tasks || []), ...gone].filter(t => !t.once);
   const lines = [
-    {id:'creatine', name:'Kreatin', tasks:all.filter(isCreatineTask)},
-    {id:'teeth', name:'Diş fırçalama', tasks:all.filter(isTeethTask)}
+    {id:'creatine', name:'Kreatin', hard:true, tasks:all.filter(isCreatineTask)},
+    {id:'teeth', name:'Diş fırçalama', hard:true, tasks:all.filter(isTeethTask)}
   ];
   for (const seal of state.command?.seals || []) {
     const task = all.find(t => t.id === seal.id);
@@ -139,7 +140,7 @@ function napoleonStatus() {
   const awayOn = k => state.leave?.[k] || null;
 
   let score = 0, run = 0, missed = 0, lastDelta = 0, todayGain = 0, lastPenalty = null;
-  let held = 0, bestIndex = 0, judged = false, slips = [], cleanRun = 0, trial = null, todayOpen = [];
+  let held = 0, bestIndex = 0, judged = false, slips = [], cleanRun = 0, trial = null, todayOpen = [], todayHard = [];
   const timeline = {}, events = [];
 
   if (known) {
@@ -193,10 +194,23 @@ function napoleonStatus() {
         held = rankForScore(score).index;
       } else {
         slips = slips.filter(d => d > shifted(k, -RECORD_DAYS));
-        const open = away ? [] : activeLines(lines, k, held).filter(l => redlineMissedOn(l.tasks, k));
-        if (live) todayOpen = open.map(l => l.name);
+        const open = away?.why === 'sick' ? [] : activeLines(lines, k, held).filter(l => (l.hard || !away) && redlineMissedOn(l.tasks, k));
+        const hard = open.filter(l => l.hard);
+        if (live) {
+          todayOpen = open.map(l => l.name);
+          todayHard = hard.map(l => l.name);
+        }
         const clean = v === true && !open.length;
-        mark = clean ? 'clean' : live ? null : v === 'free' || away && v !== true ? 'off' : 'slip';
+        mark = clean ? 'clean' : live ? null : !open.length && (v === 'free' || away) ? 'off' : 'slip';
+        const fell = !live && held > 0 && hard.length > 0;
+        if (!live && hard.length) {
+          for (const line of hard) {
+            reasons.push(line.name + ' kaçtı' + (held ? ' (−1 rütbe)' : ''));
+            if (held) events.push({date:k, type:'down', index:--held, why:[line.name + ' kaçtı'], line:true});
+          }
+          // The way back is earned again from the floor of the rank that is left.
+          score = Math.min(score, NAPOLEON_RANKS[held].min);
+        }
         let risen = false;
         // One step a day, and only while nothing is being defended.
         const rise = () => {
@@ -209,7 +223,7 @@ function napoleonStatus() {
           const {allowed} = rankTier(held);
           trial = held > 0 ? {from:k, why, clean:0, slips:0, allowed, need:TRIAL_DAYS - allowed} : null;
         };
-        if (v === true) rise();
+        if (v === true && !fell) rise();
         if (mark === 'clean') {
           cleanRun++;
           if (trial && ++trial.clean >= trial.need) {
@@ -222,7 +236,9 @@ function napoleonStatus() {
           cleanRun = 0;
           slips.push(k);
           const why = [...(v === true ? [] : ['Günün hedefi tutmadı']), ...open.map(l => l.name + ' kaçtı')];
-          if (trial && ++trial.slips > trial.allowed) {
+          if (fell) {
+            if (trial) defend('fall');
+          } else if (trial && ++trial.slips > trial.allowed) {
             held--;
             defend('fall');
             reasons.push(...why);
@@ -259,7 +275,7 @@ function napoleonStatus() {
   return {
     score, rank, index:held, next, earned, waits,
     bestIndex, bestRank:NAPOLEON_RANKS[bestIndex],
-    todayGain, todayMet, todayOpen, lastDelta,
+    todayGain, todayMet, todayOpen, todayHard, lastDelta,
     streakDays:run, missedDays:missed,
     progressPct:!next || waits ? 100 : Math.max(0, Math.min(100, Math.round((score - rank.min) / (next.min - rank.min) * 100))),
     tier:rankTier(held), slips, trial, cleanRun, since, tenure, events,
@@ -279,7 +295,7 @@ const linesToday = () => lineCache ||= activeLines(redLines(), day, rankNow().in
 const isRedline = task => linesToday().some(l => l.tasks.includes(task));
 
 // What missing a red line today would lead to.
-const lineRisk = st => !st.since || st.trial && st.trial.slips >= st.trial.allowed ? '−1 rütbe' : 'Kırmızı çizgi';
+const lineRisk = (st, hard) => hard ? st.index ? '−1 rütbe' : 'Puan sıfırlanır' : !st.since || st.trial && st.trial.slips >= st.trial.allowed ? '−1 rütbe' : 'Kırmızı çizgi';
 
 // Words of the two daily reminders. They travel to the phone's notification labels.
 function rankNudge(kind) {
@@ -408,7 +424,7 @@ function renderNapoleon() {
     ['teeth', 'Diş fırçalama', 'Bugün fırçalandı ✓', 'Bugün fırçalanmadı']
   ].map(([key, label, done, todo]) => {
     const info = st.redlines[key];
-    if (info.exists) return info.scheduled ? card(label, lineRisk(st), info.doneToday ? 'ok' : 'warn', info.doneToday ? done : todo) : null;
+    if (info.exists) return info.scheduled ? card(label, lineRisk(st, true), info.doneToday ? 'ok' : 'warn', info.doneToday ? done : todo) : null;
     const item = card(label, 'Listende yok', 'missing'), btn = make('button', 'redlineAdd', '+ Görevlere ekle');
     btn.type = 'button';
     btn.onclick = () => ensureRedlineTask(key);

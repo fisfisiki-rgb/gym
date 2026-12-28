@@ -581,7 +581,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
     redlineEl.classList.remove('studyBoost', 'studyWarn', 'studyCovered');
     if (isRed) {
       redlineEl.hidden = false;
-      redlineEl.textContent = lineRisk(rankNow());
+      redlineEl.textContent = lineRisk(rankNow(), isCreatineTask(task) || isTeethTask(task));
     } else if (isS60) {
       redlineEl.hidden = false;
       redlineEl.classList.add('studyBoost');
@@ -1311,7 +1311,8 @@ function openEditor(task,skill='focus') {
   setTaskMode(task?.once ? 'once' : 'repeat');
   syncTimeFields();
   $('remove').hidden = !task;
-  const canSkip = Boolean(task && todayTasks().includes(task) && !isTaskSatisfied(task));
+  // Kreatin and teeth cannot be put off: a day without them costs a rank.
+  const canSkip = Boolean(task && todayTasks().includes(task) && !isTaskSatisfied(task) && (task.once || !isCreatineTask(task) && !isTeethTask(task)));
   $('skipToday').hidden = !canSkip;
   $('defer').hidden = !canSkip || gymRestDay(task,tomorrowKey());
   $('repeat').textContent = task && state.days[day]?.[task.id]

@@ -25,9 +25,10 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 
 Rütbe, son 30 günde ne kadar düzenli olduğunu gösterir. Puan seni yükseltir, sicil o rütbede tutar. 13 basamak vardır: Teğmen’den İmparator’a.
 
-- **Puan.** Seri hedefini tuttuğun gün 10–16, tam gün 5, 1 saat ders 22, 20 dakika ders 8 puan getirir. Hedefin tutmadığı gün 35–95, yapılmayan 20 dakikalık ders 12 puan götürür. Puan, rütbenin taban puanının altına inmez ve tek başına rütbe düşürmez.
+- **Puan.** Seri hedefini tuttuğun gün 10–16, tam gün 5, 1 saat ders 22, 20 dakika ders 8 puan getirir. Hedefin tutmadığı gün 35–95, yapılmayan 20 dakikalık ders 12 puan götürür. Kaçan hedef puanı rütbenin taban puanının altına indirmez ve tek başına rütbe düşürmez.
+- **Kreatin ve diş.** Biri bir gün bile kaçarsa bir rütbe, ikisi birden kaçarsa iki rütbe düşersin, puanın yeni rütbenin tabanına iner. Dinlenme günü de buna dahildir, yalnızca hastalık izni korur. İşaretlemediğin gün yapılmamış sayılır. Bu iki görev atlanamaz ve ertelenemez.
 - **Sicil.** Hedefin tutmuş ve kırmızı çizgin kaçmamışsa gün temizdir. Kreatin, diş fırçalama ve mühürlediğin görevler kırmızı çizgidir. Terfi için puan yetmez, son 30 gündeki eksik gün sayın da yeni rütbenin sınırını aşmamalı. Günde en fazla bir basamak yükselirsin.
-- **İhtar ve savunma.** Kırmızı çizgi kaçarsa ya da eksik günler sınırı aşarsa rütben hemen düşmez, 7 günlük savunma başlar. Toparlarsan kalırsın, toparlayamazsan bir basamak inersin. 14 gün üst üste temiz geçersen sicil silinir.
+- **İhtar ve savunma.** Mühürlü görevin kaçarsa ya da eksik günler sınırı aşarsa rütben hemen düşmez, 7 günlük savunma başlar. Toparlarsan kalırsın, toparlayamazsan bir basamak inersin. 14 gün üst üste temiz geçersen sicil silinir.
 
   | Rütbe | 30 günde en çok eksik gün | Savunmada temiz gün | 30 günde dinlenme |
   | --- | --- | --- | --- |
@@ -36,7 +37,7 @@ Rütbe, son 30 günde ne kadar düzenli olduğunu gösterir. Puan seni yükselti
   | Tuğgeneral – Orgeneral | 6 | 6 / 7 | 2 gün |
   | Mareşal – İmparator | 3 | 7 / 7 | 3 gün |
 
-- **İzin.** Karakter sayfasındaki **İzin bildir** ile son 30 günde hasta olduğun günleri sonradan da yazabilirsin. Dinlenme emrini yarın için ya da saat 12.00’ye kadar bugün için verirsin. Seri, sicil ve bildirimler izinli günleri saymaz. Hastalık izninde harcanan Seri Koruma geri gelir.
+- **İzin.** Karakter sayfasındaki **İzin bildir** ile son 30 günde hasta olduğun günleri sonradan da yazabilirsin. Dinlenme emrini yarın için ya da saat 12.00’ye kadar bugün için verirsin. Seri ve sicil izinli günleri saymaz, bildirim gelmez. Dinlenme gününde kreatin ve diş yine istenir ve hatırlatılır. Hastalık izninde harcanan Seri Koruma geri gelir.
 - **Terfi beratı.** Her yeni rütbe kendi sayfasıyla gelir: emrindeki kişi sayısı, yeni yetkin, sorumluluğun ve daha önce yazdıysan kendine ödülün. Binbaşı, Tuğgeneral, Mareşal ve İmparator olurken istersen yemin edersin. İhtar ve düşüş de hangi günlerin buna yol açtığını yazar.
 - **Karargâh.** Her rütbe LifeQuest’te bir yetki açar: Birlik adı, Sancak, Demir Mühür, Dinlenme emri, Kurmay raporu, Haftanın emri, İkinci mühür, Günlük emir, Kişisel sefer, Nişan, Mühürlü mektup, Kanunname, Taç. Rütben düşerse yetki askıya alınır, yazdıkların silinmez. Rütbe altın vermez, eskiden açık olan hiçbir özelliği kilitlemez.
 - **Teftiş.** Tuğgeneral’den itibaren haftada bir akşam, o gün işaretlediğin bir görevin gerçekten yapılıp yapılmadığı sorulur. Yapılmadıysa işareti oradan geri alırsın.

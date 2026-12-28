@@ -22,7 +22,9 @@ const check = body => vm.runInNewContext(rules + `
   const skillTotals = () => ({power:0, mind:0}), xpOf = () => 10;
   const state = {tasks:[], days:{}, skipped:{}, kept:{}, plans:{}, archive:{}, bonuses:{}, rituals:{}, counts:{}, subticks:{},
     hits:{}, chests:{}, equip:{}, inventory:[], bossHP:{}, freezes:0, seen:day, leave:{}, command:{since:day}};
-  const all = ['creatine','teeth','walk','read'], lines = ['creatine','teeth'];
+  const all = ['creatine','teeth','walk','read'], lines = ['creatine','teeth'], unsealed = ['creatine','teeth','read'];
+  // A missed seal warns first, kreatin and teeth cost a rank at once.
+  const seal = () => { state.command.seals = [{id:'walk',from:day}]; };
   for (const id of all) state.tasks.push({id, name:{creatine:'Kreatin al',teeth:'Dişlerini fırçala',walk:'Yürü',read:'Oku'}[id], skill:'mind', effort:'mid', gold:10, created:day});
   // Every day says what was done on it. The page then closes it the way it does in real life.
   const live = (n, done = () => all) => {
@@ -53,14 +55,15 @@ test('Puan rütbeyi basamak basamak yükseltir ve kaçan hedef tek başına rüt
   assert.ok(after.score < before.score);
 `));
 
-test('Kırmızı çizgi kaçınca önce ihtar gelir, savunma kazanılırsa rütbe kalır', () => check(`
+test('Mühürlü görev kaçınca önce ihtar gelir, savunma kazanılırsa rütbe kalır', () => check(`
   riseTo(6);
-  let st = live(1,() => ['teeth','walk','read']);
+  seal();
+  let st = live(1,() => unsealed);
   assert.equal(st.index, 6);
   assert.deepEqual({why:st.trial.why, clean:st.trial.clean, need:st.trial.need, allowed:st.trial.allowed}, {why:'line', clean:0, need:6, allowed:1});
-  assert.deepEqual([...st.events.at(-1).why], ['Kreatin kaçtı']);
+  assert.deepEqual([...st.events.at(-1).why], ['Yürü kaçtı']);
   // One more slip is still allowed for a general.
-  st = live(3,i => i === 1 ? lines : all);
+  st = live(3,i => i === 1 ? unsealed : all);
   assert.equal(st.trial.slips, 1);
   st = live(4);
   assert.equal(st.trial, null);
@@ -68,10 +71,53 @@ test('Kırmızı çizgi kaçınca önce ihtar gelir, savunma kazanılırsa rütb
   assert.ok(st.index >= 6);
 `));
 
+test('Kreatin veya diş kaçınca rütbe o gün düşer, ikisi kaçarsa iki düşer', () => check(`
+  riseTo(6);
+  let st = live(1,() => ['teeth','walk','read']);
+  assert.equal(st.index, 5);
+  assert.equal(st.score, NAPOLEON_RANKS[5].min);
+  assert.equal(st.trial, null);
+  assert.deepEqual([...st.events.at(-1).why], ['Kreatin kaçtı']);
+  // The rank has to be earned again, a clean day does not hand it back.
+  assert.equal(live(1).index, 5);
+  riseTo(6);
+  st = live(1,() => ['walk','read']);
+  assert.equal(st.index, 4);
+  assert.equal(st.score, NAPOLEON_RANKS[4].min);
+  assert.deepEqual(st.events.slice(-2).map(e => e.type + e.index), ['down5','down4']);
+  // Half the brushing is none, and the open day itself is not judged yet.
+  state.days[day] = {walk:10, read:10};
+  assert.equal(napoleonStatus().index, 4);
+  assert.deepEqual([...napoleonStatus().todayHard], ['Kreatin','Diş fırçalama']);
+  delete state.days[day];
+  st = live(4,() => []);
+  assert.equal(st.index, 0);
+  assert.equal(st.score, 0);
+`));
+
+test('Dinlenme günü kreatini ve dişi affetmez, savunma sürerken düşen yeni savunmaya geçer', () => check(`
+  riseTo(6);
+  state.leave[day] = {why:'rest'};
+  let st = live(1,() => lines);
+  assert.equal(st.index, 6);
+  assert.equal(st.timeline[shifted(day,-1)].mark, 'off');
+  state.leave[day] = {why:'rest'};
+  assert.deepEqual([...napoleonStatus().todayHard], ['Kreatin','Diş fırçalama']);
+  st = live(1,() => ['teeth']);
+  assert.equal(st.index, 5);
+  assert.equal(st.timeline[shifted(day,-1)].mark, 'slip');
+  seal();
+  live(1,() => unsealed);
+  st = live(1,() => ['teeth','walk','read']);
+  assert.equal(st.index, 4);
+  assert.deepEqual({why:st.trial.why, slips:st.trial.slips, clean:st.trial.clean}, {why:'fall', slips:0, clean:0});
+`));
+
 test('Savunma kaybedilirse bir rütbe düşer, puan silinmez ve rütbe geri kazanılır', () => check(`
   riseTo(6);
+  seal();
   const top = napoleonStatus();
-  let st = live(3,() => ['teeth','walk','read']);
+  let st = live(3,() => unsealed);
   assert.equal(st.index, 5);
   assert.equal(st.events.at(-1).type, 'down');
   assert.equal(st.trial.why, 'fall');
@@ -119,11 +165,12 @@ test('Teğmenin kaybedecek rütbesi yoktur, dolu sicil terfiyi bekletir, boşal�
 test('Savunmada terfi olmaz, savunma kazanılınca rütbe geri gelir', () => check(`
   riseTo(6);
   live(50);
+  seal();
   const top = napoleonStatus().index;
   assert.ok(top >= 9);
   // Two lost defences in a row, while the points stay.
   let st = napoleonStatus();
-  for (let i = 0; st.index > top - 2; i++) { assert.ok(i < 30); st = live(1,() => ['teeth','walk','read']); }
+  for (let i = 0; st.index > top - 2; i++) { assert.ok(i < 30); st = live(1,() => unsealed); }
   assert.ok(st.earned >= top);
   assert.ok(st.trial);
   while (st.trial) { assert.equal(st.index, top - 2); st = live(1); }
@@ -170,9 +217,9 @@ test('Hastalık izni seriyi, puanı ve sicili korur, donmuş gün ise sicile eks
   assert.equal(napoleonStatus().trial, null);
   state.kept[shifted(day,-1)] = 'free';
   st = live(1,() => ['teeth','walk','read']);
-  assert.equal(st.trial.why, 'line');
+  assert.equal(st.index, held.index - 1);
   state.leave[shifted(day,-1)] = {why:'sick'};
-  assert.equal(napoleonStatus().trial, null);
+  assert.equal(napoleonStatus().index, held.index);
   // A freeze saves the streak, but the day was still not done.
   state.freezes = 1;
   live(1,() => lines);

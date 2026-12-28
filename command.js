@@ -105,7 +105,7 @@
       const quota = rankNow().tier.rest, left = restLeft();
       note.textContent = sick ? 'Hasta olduğun günleri seç. Seri ve sicil bu günleri saymaz. Harcanan Seri Koruma geri gelir.' :
         !quota ? 'Dinlenme emri Binbaşı rütbesinde açılır. Hastalık izni her rütbede açık.' :
-        '30 günde ' + quota + ' dinlenme hakkın var, ' + left + ' tane kaldı. Bugün için saat ' + REST_UNTIL + '.00’ye kadar alınır.';
+        '30 günde ' + quota + ' dinlenme hakkın var, ' + left + ' tane kaldı. Kreatin ve diş o gün de şart. Bugün için saat ' + REST_UNTIL + '.00’ye kadar alınır.';
       const allowed = sick || left > 0;
       // Coming back after an illness, the days in a row that were just lost are what the user came for.
       const run = open.filter(k => k < day), gap = run.findIndex((k, i) => k !== shifted(day,-i - 1));
@@ -352,7 +352,7 @@
     line.hidden = !state.tasks.length;
     if (line.hidden) return;
     const clean = goal.met && !st.todayOpen.length, spare = st.trial ? st.trial.allowed - st.trial.slips : 0;
-    const missing = [...st.todayOpen,goal.met || goal.free ? '' : goal.left + ' görev'].filter(Boolean).join(', ');
+    const missing = [...st.todayOpen.map(name => name + (st.index && st.todayHard.includes(name) ? ' (−1 rütbe)' : '')),goal.met || goal.free ? '' : goal.left + ' görev'].filter(Boolean).join(', ');
     const order = has('order') ? orderState() : null, asked = !away && inspection();
     const h = new Date().getHours(), hello = h < DAY_START ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < EVENING ? 'İyi günler' : 'İyi akşamlar';
     const law = has('law') && c.law?.length ? c.law[Math.round(new Date(day + 'T12:00') / 864e5) % c.law.length] : '';
@@ -360,7 +360,7 @@
     if (away) {
       cls = 'away';
       title = away === 'sick' ? 'Bugün hastalık iznindesin' : 'Bugün dinlenme günün';
-      text = clean ? 'Yine de hedefi tuttun, gün sayıldı.' : 'Seri ve sicil bugünü saymaz.';
+      text = st.todayHard.length ? 'Bunlar bugün de şart: ' + st.todayHard.join(', ') + '.' : clean ? 'Yine de hedefi tuttun, gün sayıldı.' : 'Seri ve sicil bugünü saymaz.';
       actions = [['İzni kaldır',() => dropLeave(day)]];
     } else if (st.trial) {
       cls = clean ? 'good' : 'risk';
@@ -428,7 +428,7 @@
       steps.setAttribute('aria-label',clean + ' / ' + need + ' temiz gün');
       steps.append(...Array.from({length:need},(_, i) => node('i',i < clean ? 'on' : '')));
       trial.replaceChildren(box('trialHead',node('strong','','7 günlük savunma'),node('span','',clean + ' / ' + need)),steps,
-        node('p','',(spare ? spare + ' eksik gün hakkın var. ' : 'Eksik gün hakkın yok. ') + 'Kazanırsan ' + rankName(st.index) + ' kalırsın, kaybedersen ' + rankName(st.index - 1) + ' olursun.'));
+        node('p','',(spare ? spare + ' eksik gün hakkın var. ' : 'Eksik gün hakkın yok. ') + 'Kreatin veya diş kaçarsa hemen düşersin. Kazanırsan ' + rankName(st.index) + ' kalırsın, kaybedersen ' + rankName(st.index - 1) + ' olursun.'));
     }
   }
 
@@ -678,7 +678,7 @@
     ];
     const news = first && box('beratNews',node('strong','','Rütbede ne değişti?'),...[
       'Puan rütbeyi yükseltir, artık düşürmez. Rütbeyi son 30 günün sicili korur.',
-      'Kreatin veya diş fırçalama kaçınca rütbe hemen düşmez. Önce ihtar gelir, 7 günde toparlarsan kalırsın.',
+      'Kreatin veya diş fırçalama bir gün bile kaçarsa bir rütbe düşersin. İkisi birden kaçarsa iki rütbe.',
       'Hastaysan izin bildirirsin. Seri ve sicil o günleri saymaz.'
     ].map(text => node('p','',text)));
     const accept = text => {
@@ -716,8 +716,9 @@
     };
     const actions = [button('primary wide',falls.length ? 'Toparlıyorum' : 'Savunmaya geç',told),
       sick && button('textBtn center','O günlerde hastaydım',() => {told();openLeave('sick',true);})];
-    const way = trial ? fact(falls.length ? 'Dönüş yolu' : 'Kalmak için','7 günün ' + ofSeven[trial.need] + ' temiz geçsin',
-      falls.length ? 'Puanların duruyor. Savunma bitip sicilin izin verince rütben geri gelir.' :
+    const next = st.next && !trial && falls.some(e => e.line);
+    const way = next ? fact('Dönüş yolu',(st.next.min - st.score > 0 ? st.next.min - st.score + ' puan' : 'Temiz günler'),'Puanın ' + rankName(st.index) + ' tabanına indi. ' + st.next.name + ' rütbesini yeniden kazanman gerekiyor.') : trial ? fact(falls.length ? 'Dönüş yolu' : 'Kalmak için','7 günün ' + ofSeven[trial.need] + ' temiz geçsin',
+      falls.length ? (falls.some(e => e.line) ? 'Puanın yeni rütbenin tabanından başlar. ' : 'Puanların duruyor. ') + 'Savunma bitmeden terfi yok.' :
         'Hasta olursan izin bildir, o gün sayılmaz. Toparlayamazsan ' + rankName(st.index - 1) + ' olursun.') :
       fact('Dönüş yolu','Temiz günler','Puanların duruyor. Temiz geçen günlerde rütben basamak basamak geri gelir.');
     if (!falls.length) return openBerat('warn',[...title('İhtar · ' + rankName(st.index),'7 günlük savunma','Rütben hâlâ sende. Ama kaydına şu düştü:'),

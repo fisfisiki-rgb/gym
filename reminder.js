@@ -1,5 +1,5 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v57';
+const APP_CACHE = 'lifequest-app-v58';
 const SHELL = [
   './quest.html',
   './type.css?v=49',
@@ -12,8 +12,8 @@ const SHELL = [
   './theme.js?v=46',
   './art.js?v=56',
   './character.js?v=57',
-  './napoleon-rights.js?v=57',
-  './napoleon.js?v=57',
+  './napoleon-rights.js?v=58',
+  './napoleon.js?v=58',
   './library.js?v=52',
   './battle-model.js?v=56',
   './battle-dragon.js?v=56',
@@ -23,15 +23,15 @@ const SHELL = [
   './insights.js?v=57',
   './tale.js?v=42',
   './ritual.js?v=57',
-  './quest.js?v=57',
+  './quest.js?v=58',
   './study.js?v=49',
   './camp.js?v=45',
   './napoleon-save.js?v=57',
   './cloud.js?v=57',
-  './alerts.js?v=57',
+  './alerts.js?v=58',
   './journey.js?v=52',
   './analytics.js?v=57',
-  './command.js?v=57',
+  './command.js?v=58',
   './assets/arenalar.webp?v=49',
   './assets/kul-daglari.webp?v=49',
   './assets/duellolar.webp?v=49',
