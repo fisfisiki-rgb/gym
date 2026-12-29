@@ -149,16 +149,22 @@ const ArmyModel = (() => {
       c = mix(c,dark,f.age * .55 * (bell(y,.40 + .02 * Math.cos(X * 6),.013) + bell(y,.49 + .02 * Math.cos(X * 5),.013)) * smooth(.62,.2,X));
       c = mix(c,dark,f.age * .6 * bell(X,.19 + (-.24 - y) * .55,.022) * smooth(-.56,-.44,y) * smooth(-.2,-.28,y));
       c = mix(c,dark,.75 * bell(X,.075,.035) * bell(y,-.285,.016));
-      const half = .265, upper = -.435 + .018 * bell(X,.075,.05) - .012 * bell(X,0,.03);
-      if (X < half) {
-        const edge = smooth(half,half - .08,X);
-        c = mix(c,mul(lip,.88),edge * smooth(upper + .036,upper + .018,y) * smooth(-.492,-.482,y));
-        c = mix(c,lip,edge * f.lips * smooth(-.482,-.492,y) * smooth(-.595,-.565,y));
-        c = mix(c,[.16,.05,.045],.88 * edge * bell(y,-.484,.0095));
-      }
+      // Only a breath of colour here, the lips are a skin of their own below.
+      c = mix(c,lip,.3 * f.lips * bell(X,0,.16) * bell(y,-.495,.05));
       return mix(c,dark,.35 * smooth(-.82,-1,y));
     };
     m.surface(72,64,(u, v) => skinAt(faceGrid(u,v),f),paint,SKIN,[0,0,-.01]);
+    // Lips: a fine patch with a bow on top, so their edge stays round from close by.
+    const half = .255, middle = -.487;
+    m.surface(26,14,(u, v) => {
+      const x = (u * 2 - 1) * half, X = Math.abs(x) / half, round = Math.sqrt(Math.max(0,1 - X ** 2.2)), w = v * 2 - 1;
+      const top = (.046 + .012 * bell(X,.3,.16) - .006 * bell(X,0,.1)) * round, low = (.068 + .022 * f.lips) * round;
+      const y = middle + .010 * X * X + (w > 0 ? w * top : w * low), rim = Math.max(Math.abs(w),X);
+      return add(skinAt(unit([x,y,Math.sqrt(1 - x * x - y * y)]),f),[0,0,.0014 * f.lips * smooth(1,.7,rim) - .0013 * smooth(.86,1,rim)]);
+    },(u, v) => {
+      const X = Math.abs(u * 2 - 1), w = v * 2 - 1, c = mix(w > 0 ? mul(lip,.86) : mix(lip,mul(lip,1.2),bell(w,-.45,.3) * bell(X,0,.5)),skin,.55 * smooth(.62,1,Math.max(Math.abs(w),X)));
+      return mix(c,[.16,.05,.045],.85 * bell(w,0,.075) * smooth(1,.8,X));
+    },SKIN,[0,0,-.01]);
     for (const s of [-1,1]) m.blob([s * .076,-.004,-.006],[.011,.027,.017],(u, v) => mix(skin,red,v < .4 ? .35 : .12),SKIN,10);
     m.tube([[0,-.06,-.028],[0,-.12,-.022],[0,-.18,-.02]],[.05,.048,.054],mul(skin,.82),16,SKIN);
     hair(m,look,f);
