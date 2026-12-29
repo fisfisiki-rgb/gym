@@ -453,6 +453,18 @@ const ArmyView = (() => {
       return list;
     }
 
+    // From where nobody stands right behind the shoulders of the one who talks.
+    function sideOf(p) {
+      const blocked = side => people.reduce((sum, q) => {
+        const a = p.yaw + side, back = [-Math.sin(a),-Math.cos(a)], dx = q.x - p.x, dz = q.z - p.z, deep = dx * back[0] + dz * back[1] + 1.42;
+        if (q === p || deep < .6) return sum;
+        const off = Math.abs(dx * back[1] - dz * back[0]) / deep;
+        return sum + Math.max(0,.26 + .4 / deep - off) * 3 / deep;
+      },0) + Math.abs(side - .3) * .12;
+      // A musket in the hand would cross the face from the other side.
+      const sides = (p.props || []).some(([name]) => name === 'musket') ? [.3,.4,.5] : [.3,.4,.5,.2,.1,-.2,-.3,-.4,-.5];
+      return sides.reduce((best, side) => blocked(side) < blocked(best) - 1e-6 ? side : best);
+    }
     function lookFrom(now) {
       const w = canvas.width, h = canvas.height, wide = w / h;
       const base = {eye:[pan * .92,1.78 + .04 * Math.sin(now * .21),-4.5], aim:[pan,1.30,3.2], f:wide < 1.1 ? 2.35 : 2.55, shift:wide < 1.1 ? -.2 : -.12};
@@ -460,7 +472,7 @@ const ArmyView = (() => {
       if (!p && !zoom) return finish(base,w,h);
       if (p) {
         // The visitor stands a step away and a little to the side.
-        const a = p.yaw + (p.side || .30), tall = (p.tall || 1) * 1.625, away = 1.42;
+        const a = p.yaw + (p.side ??= sideOf(p)), tall = (p.tall || 1) * 1.625, away = 1.42;
         shown = {eye:[p.x + Math.sin(a) * away,p.y + tall + .02 + .006 * Math.sin(now * .5),p.z + Math.cos(a) * away], aim:[p.x,p.y + tall - .03,p.z], f:wide < .8 ? 3.75 : 3.4, shift:wide < .8 ? .36 : .2};
       }
       const t = zoom * zoom * (3 - 2 * zoom), target = shown.eye ? shown : base;

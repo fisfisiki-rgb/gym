@@ -1,5 +1,5 @@
 'use strict';
-const APP_CACHE = 'lifequest-app-v61';
+const APP_CACHE = 'lifequest-app-v62';
 const SHELL = [
   './quest.html',
   './type.css?v=59',
@@ -29,7 +29,7 @@ const SHELL = [
   './camp.js?v=59',
   './napoleon-save.js?v=57',
   './army-model.js?v=61',
-  './army-view.js?v=61',
+  './army-view.js?v=62',
   './army-cast.js?v=61',
   './army-words.js?v=61',
   './army-talk.js?v=61',
