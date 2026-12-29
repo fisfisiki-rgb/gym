@@ -388,7 +388,7 @@
     } else {
       cls = 'plain';
       title = hello + ', ' + Rights.at(st.index).call;
-      text = law || (order ? 'Haftanın emri ' + order.name + ': ' + order.done + ' / ' + order.total : Rights.people(st.index) + ' emrinde');
+      text = window.armyNote?.() || law || (order ? 'Haftanın emri ' + order.name + ': ' + order.done + ' / ' + order.total : Rights.people(st.index) + ' emrinde');
     }
     const flag = node('a','commandFlag'), body = box('commandText',node('strong','',title),node('small','',text));
     flag.href = '#karakter';
@@ -668,13 +668,14 @@
     portrait.src = rankImg(NAPOLEON_RANKS[index]);
     portrait.alt = '';
     const top = box('beratTop',portrait,insignia(index,'insignia big'));
-    const opened = Rights.list.slice(0,index + 1);
+    const opened = Rights.list.slice(0,index + 1), joined = first ? [] : ArmyTalk.camp(index).filter(p => p.from === index);
     const facts = [
       fact('Emrindeki kişi',countUp(old,men)),
       first && index ? fact('Açık yetkilerin',opened.map(r => r.app.name).join(' · ')) : fact('Yeni yetkin',app.name,app.text),
       game && fact('Napolyon’un savaş masasında',game.name,game.text),
       fact('Sorumluluğun','',duty(index)),
-      prize && fact('Kendine ödülün',prize)
+      prize && fact('Kendine ödülün',prize),
+      joined.length && fact('Ordugâhına katılan',joined.map(p => p.name).join(', '),joined.map(p => p.role).join(', ') + '. Ordu sayfasında seni bekliyor.')
     ];
     const news = first && box('beratNews',node('strong','','Rütbede ne değişti?'),...[
       'Puan rütbeyi yükseltir, artık düşürmez. Rütbeyi son 30 günün sicili korur.',

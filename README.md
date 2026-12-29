@@ -45,6 +45,20 @@ Rütbe, son 30 günde ne kadar düzenli olduğunu gösterir. Puan seni yükselti
 
 Bu düzen geldiğinde mevcut rütbeler korundu, sicil o gün boş başladı. Kurallar `napoleon.js`, ekranlar `command.js`, yetkilerin listesi `napoleon-rights.js` dosyasındadır. İzinler `lifequest.v1` kaydında `leave`, yazdıkların `command` alanında saklanır, ikisi de buluta ve JSON yedeğine girer. Kuralları doğrulamak için `node --test rank.test.js` çalıştır.
 
+## Ordu
+
+**Ordu** sayfası, rütbene denk gelen birliğin ordugâhıdır. Teğmenken 30 kişilik bir takımın vardır, Tümgeneralken 10.000 kişilik bir tümenin, İmparatorken 600.000 kişilik bir ordun. Rütbe düşerse birlik de küçülür.
+
+- **Sahne** üç boyutlu çizilir. Parmağınla sağa sola kaydır, konuşmak için birine veya listedeki adına dokun. Günün saati, mevsim ve sancağının rengi sahneye yansır. Büyük birliklerde bir figür birden çok askeri temsil eder, oranı köşede yazar. Üç boyutlu çizim desteklenmiyorsa liste ve konuşmalar yine çalışır.
+- **Karargâhın.** 13 kişi rütben yükseldikçe katılır: Teğmenken Başçavuş Morel, trampetçi Luc ve er Dupin, sonra kantinci, cerrah, levazımcı, kurmay ve diğerleri. Ayrıca her gün ateşin başına bir derdi olan üç farklı er gelir.
+- **Neye göre konuşurlar?** Dünkü kreatinine, dişine, temiz veya eksik gününe, serine, savunmana, terfine, düşüşüne, iznine, yokluğuna, haftalık oranına, altınına, seviyelerine, saatine ve yeminine bakarlar. Bilmedikleri şeyi söylemezler.
+- **Kişiliğin** verdiğin cevaplardan çıkar: dürüst, kararlı, sert, merhametli, gururlu, esprili, bahaneci veya alçakgönüllü. Askerler sana ona göre davranır, söylediğin söz başka birinin ağzından geri gelebilir.
+- **Güven** herkeste ayrıdır. Asıl iş kazandırır: temiz gün artırır, eksik gün azaltır. Bir kişiden konuşarak günde en çok 7 puan gelir. Güven 25, 40 ve 58 olunca kişinin hikâyesinin yeni bölümü açılır.
+- **Söz vermek.** Birine bugünkü bir görevin için söz verebilirsin. Yaparsan güveni 8 artar, yapmazsan 10 azalır, izinli günde söz düşer. Süresi dolmamış söz Bugün sayfasında yazar.
+- **Yetenek sınaması.** Bazı cevapların yanında yetenek seviyen ve başarı ihtimalin yazar. Seviyen yetiyorsa kesin başarırsın.
+
+Konuşmalar yapay zekâyla üretilmez, hazır yazılmıştır ve kayıttaki bilgilerle dolar. Bu yüzden internetsiz çalışır ve verilerin bir yere gönderilmez. Konuşmak altın veya XP vermez. Sahne `army-view.js` ve `army-model.js`, kişiler `army-cast.js`, metinler `army-words.js`, kurallar `army-talk.js`, sayfa `army.js` dosyasındadır. Hafıza `lifequest.v1` kaydının `army` alanında saklanır, buluta ve JSON yedeğine girer. Kuralları doğrulamak için `node --test army.test.js` çalıştır.
+
 ## Napolyon · İmparatorluk Yolu
 
 [Seferi aç](https://fisfisiki-rgb.github.io/gym/napoleon.html) veya [Talim Meydanı’nda](https://fisfisiki-rgb.github.io/gym/napoleon.html#talim) doğrudan bir muharebe seç. Oyun 1785–1815 döneminden esinlenen 10 bölüm, 7 muharebe ve 8 farklı son içerir. Kararların tarihin akışını değiştirebilir. Sol üstteki taç ana menüyü açar.

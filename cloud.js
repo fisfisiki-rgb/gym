@@ -541,6 +541,8 @@
     }
     const napoleon = NapoleonSave.clean(raw.napoleon);
     if (napoleon) data.napoleon = napoleon;
+    const army = ArmyTalk.clean(raw.army);
+    if (army) data.army = army;
     return withSkills(data);
   }
   function snapshotJson() {

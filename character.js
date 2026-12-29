@@ -275,13 +275,14 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market'].includes(location.hash) ? location.hash : '#gorevler';
+  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market','#ordu'].includes(location.hash) ? location.hash : '#gorevler';
   document.querySelectorAll('.pages a,#cloudLink').forEach(a=>{
     if (a.hash===tab) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
   document.getElementById('battle').hidden=tab!=='#savas';
   document.getElementById('shop').hidden=tab!=='#market';
+  document.getElementById('army').hidden=tab!=='#ordu';
   document.querySelector('.hero').hidden=tab!=='#gorevler';
   document.getElementById('character').hidden = tab!=='#karakter';
   document.getElementById('historyPage').hidden = tab!=='#gecmis';
