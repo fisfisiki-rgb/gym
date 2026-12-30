@@ -63,8 +63,11 @@
       method:'POST',headers:{Authorization:'Bearer '+auth.token,'Content-Type':'application/json'},
       body:json,keepalive:json.length<60000,signal:AbortSignal.timeout(15000)
     });
+    // Read every answer to its end. The browser counts an unread one as still running, and after a few
+    // of them the 64 KB allowed for keepalive requests is used up: no further upload would start.
+    const answer = await res.text();
     if (!res.ok) throw new Error(String(res.status));
-    return res.json();
+    return JSON.parse(answer);
   }
 
   const dateText = stamp=>new Date(stamp).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'});
