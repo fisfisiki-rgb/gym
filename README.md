@@ -181,16 +181,19 @@ Dosyalar: `english-words.js` kalıpları, `english-art.js` çizimleri, `english-
 
 Oyun verilerin varsayılan olarak yalnızca tarayıcında saklanır. Eşitlemeyi açmadan site verilerini silersen ilerlemeni kaybedersin.
 
-1. İlerlemenin bulunduğu cihazda [Bulut](https://fisfisiki-rgb.github.io/gym/quest.html#bulut) simgesini açıp **Bulut kaydını aç** düğmesine dokun. Son yedek tarihini kontrol et.
+1. İlerlemenin bulunduğu cihazda [Bulut](https://fisfisiki-rgb.github.io/gym/quest.html#bulut) simgesini açıp **Bulut kaydını aç** düğmesine dokun. **Son eşitleme** saatini kontrol et.
 2. Kurtarma kodunu güvenli bir yere kaydet. Kodu bilen herkes kaydı okuyabilir, değiştirebilir ve silebilir. Kodu paylaşma. Kaybolursa bağlı cihazdan yeniden görüntüleyebilirsin. Bağlı cihazın da yoksa kurtarılamaz.
 3. Diğer cihazda **Mevcut kaydı aç** alanına aynı kodu yapıştır. Onayladığında o cihazın yerel oyun verileri buluttakiyle değişir. Bildirim izinleri ve abonelikler eşitlenmez.
-4. Açık uygulama değişikliklerini anında göndermeyi dener. Bağlantı geri geldiğinde, uygulamaya döndüğünde ve görünürken 30 saniyede bir yeniden kontrol eder. İki cihaz çevrimdışıyken değişiklik yaptıysa **Kayıtları karşılaştır** ile birini seç. Hangisini seçersen seç, iki cihazın odak seansları birleşir. Bulutta son iki sürüm tutulur.
+4. Açık uygulama değişikliklerini anında göndermeyi dener. Bağlantı geri geldiğinde, uygulamaya döndüğünde ve görünürken 30 saniyede bir yeniden kontrol eder.
+5. **Şimdi eşitle** düğmesine istediğin an basabilirsin. Bekleyen değişikliği gönderir, buluttaki yenisini alır ve sonucu yazar. Diğer cihaz değişikliğini henüz gönderemediyse (kapalı veya internetsizse) düğme onu getiremez.
+
+İki cihaz ayrı ayrı değiştiyse kayıtlar kendiliğinden birleşir (`merge.js`). Bunun için her cihaz buluttaki son kaydın bir kopyasını `lifequest.cloud.v1` anahtarında tutar ve kimin neyi değiştirdiğini ona bakarak anlar: tikler, görevler, alışverişler, dersler ve odak seansları iki cihazdan da gelir, geri alınan tik geri gelmez. Aynı alanı iki cihazda farklı değiştirdiysen (örneğin bir görevin saatini) son birleştiren cihazınki kalır. **Kayıtları karşılaştır** sorusu yalnızca bu kopya yoksa çıkar. Bulutta yalnızca son iki sürüm tutulur, yani **Önceki yedeğe dön** tek bir değişiklik geriye gider. Daha eskiye dönebilmek için ara sıra JSON yedeği indir.
 
 **Bu cihazı ayır** yerel ilerlemeyi koruyup eşitlemeyi durdurur. **Buluttan sil** iki uzak sürümü de siler. Veriler tarayıcıda Web Crypto ile AES-GCM kullanılarak şifrelenir. Şifreleme anahtarı kurtarma kodudur ve sunucuya iletilmez. Bulut sunucusu ayrı bir Cloudflare Worker'dır. Kod ve dağıtım yapılandırması `cloud/` dizininde.
 
 Bulut kullanmak istemezsen veya kalıcı bir arşiv almak istersen aynı sekmedeki **Yerel yedek (JSON)** kartından ilerlemeni dosya/metin olarak dışa aktarabilir ve başka bir cihaza geri yükleyebilirsin. Kurtarma kodu yerel JSON yedeğine dahil edilmez.
 
-**Napolyon oyunu** da bulut kaydına ve JSON yedeğine girer. Oyundaki hamlelerin LifeQuest'i bir sonraki açışında buluta gider. İki cihazda ayrı ayrı oynarsan kayıtlar birleşir: rekorların, sonların, madalyaların ve günlük sonuçların iyisi kalır, süren sefer en son oynadığın cihazdan gelir. Yalnızca Napolyon oynamak **Kayıtları karşılaştır** sorusunu çıkarmaz. Eski bir yedeğe dönersen sefer yedektekine döner, rekorların silinmez. Napolyon verisi içermeyen eski yedekler oyundaki ilerlemene dokunmaz.
+**Napolyon oyunu** da bulut kaydına ve JSON yedeğine girer. Oyundaki hamlelerin LifeQuest'i bir sonraki açışında buluta gider. İki cihazda ayrı ayrı oynarsan kayıtlar birleşir: rekorların, sonların, madalyaların ve günlük sonuçların iyisi kalır, süren sefer en son oynadığın cihazdan gelir. Eski bir yedeğe dönersen sefer yedektekine döner, rekorların silinmez. Napolyon verisi içermeyen eski yedekler oyundaki ilerlemene dokunmaz.
 
 
 ## Geliştirme

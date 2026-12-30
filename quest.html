@@ -772,10 +772,6 @@
         <h1 id="cloudTitle">Bulut kaydı</h1>
         <p id="cloudMessage" role="status"></p>
       </div>
-      <div class="saveOverview"><div><b>Bu cihazdaki kayıt</b><p id="saveSummary"></p></div>
-        <button id="saveShortcut" class="secondary">Yedek al</button>
-      </div>
-      <div id="storageHealth" class="storageHealth" aria-label="Depolama durumu"></div>
       <div id="offlineProfile" class="cloudGrid">
         <div class="box">
           <h2>Bu cihazı yedekle</h2>
@@ -792,8 +788,9 @@
       <div id="onlineProfile" class="cloudGrid" hidden>
         <div class="box">
           <h2 id="profileState">Otomatik kayıt açık</h2>
-          <p id="lastSave"></p>
           <button id="syncNow" class="primary">Şimdi eşitle</button>
+          <p id="lastCheck"></p>
+          <p id="lastSave"></p>
           <button id="previous" class="secondary">Önceki yedeğe dön</button>
         </div>
         <div class="box">
@@ -810,6 +807,10 @@
           <button id="erase">Buluttan sil</button>
         </div>
       </div>
+      <div class="saveOverview"><div><b>Bu cihazdaki kayıt</b><p id="saveSummary"></p></div>
+        <button id="saveShortcut" class="secondary">Yedek al</button>
+      </div>
+      <div id="storageHealth" class="storageHealth" aria-label="Depolama durumu"></div>
       <div class="box localBackup">
         <h2>Yerel yedek (JSON)</h2>
         <p>Bulut kullanmadan ilerlemeni, Napolyon oyunu dahil, dosya olarak sakla veya eski bir JSON yedeğini bu cihaza geri yükle. Kurtarma kodu ve özel odak notları bu dosyaya girmez. Notlarını Odak odasından ayrıca indirebilirsin.</p>
@@ -1163,7 +1164,8 @@
   <script src="english-words.js?v=65"></script>
   <script src="english-art.js?v=65"></script>
   <script src="english-plan.js?v=66"></script>
-  <script src="cloud.js?v=68"></script>
+  <script src="merge.js?v=69"></script>
+  <script src="cloud.js?v=69"></script>
   <script src="alerts.js?v=66"></script>
   <script src="journey.js?v=67"></script>
   <script src="analytics.js?v=65"></script>

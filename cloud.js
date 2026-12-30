@@ -5,6 +5,9 @@
   const label = $('cloudMessage');
   const encoder = new TextEncoder();
   let busy = false, again = false, conflict = false, issue = '', asked = false;
+  // next: a job pressed while the automatic check runs. waiting: a record that arrived behind an open dialog.
+  // gone: the profile was deleted from the cloud. pressed: the user asked for this round and gets an answer.
+  let next = null, waiting = false, gone = false, pressed = false, silent = false, checked = 0, moved = {}, note = '';
   function encode(bytes) {
     let s = '';
     for (let i=0;i<bytes.length;i+=8192) s+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -29,6 +32,27 @@
     const mark = NapoleonSave.mark();
     return Boolean(state._cloud?.froze || state._cloud?.studied) || Boolean(mark) && mark!==state._cloud?.sim;
   };
+  // The record as the cloud last had it. When two devices changed it, this copy shows who changed what.
+  const BASE = 'lifequest.cloud.v1';
+  let held = '';
+  const mark = c=>c.rev+':'+c.stamp;
+  function remember(row,data) {
+    // Without room for a copy the old question remains. Do not fetch the record again every time.
+    held = mark(row);
+    try {
+      const json = JSON.stringify({mark:held,data});
+      if (json.length>700000) throw new Error('size');
+      localStorage.setItem(BASE,json);
+    } catch {localStorage.removeItem(BASE);}
+  }
+  function base(c) {
+    try {
+      const copy = JSON.parse(localStorage.getItem(BASE));
+      if (copy?.mark!==mark(c)) return null;
+      held = copy.mark;
+      return copy.data;
+    } catch {return null;}
+  }
   // The random recovery code stays on this device. Send only a separate derived
   // bearer credential and the authenticated ciphertext to the storage Worker.
   async function credentials(code) {
@@ -67,27 +91,29 @@
     // of them the 64 KB allowed for keepalive requests is used up: no further upload would start.
     const answer = await res.text();
     if (!res.ok) throw new Error(String(res.status));
+    checked = Date.now();
     return JSON.parse(answer);
   }
 
   const dateText = stamp=>new Date(stamp).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'});
   function refresh() {
-    const c = state._cloud;
+    const c = state._cloud, working = busy && !silent;
     $('onlineProfile').hidden = !c;
     $('offlineProfile').hidden = !!c;
     $('cloudDot').hidden = !c;
-    $('cloudDot').classList.toggle('warn',Boolean(c?.pending || c?.studied || issue || conflict));
+    $('cloudDot').classList.toggle('warn',Boolean(c?.pending || c?.studied || issue || conflict || gone));
     $('secretCode').textContent = $('secretCode').hidden ? '' : c?.code || '';
-    $('profileState').textContent = conflict ? 'İki farklı kayıt var' :
+    $('profileState').textContent = conflict ? 'İki farklı kayıt var' : gone ? 'Bulut kaydı yok' :
       c?.pending || c?.studied ? 'Yükleme bekliyor' : 'Otomatik kayıt açık';
-    $('lastSave').textContent = c?.stamp ? 'Son yedek · '+dateText(c.stamp) : 'İlk yedek henüz yüklenmedi.';
-    $('syncNow').textContent = conflict ? 'Kayıtları karşılaştır' : 'Şimdi eşitle';
-    label.textContent = busy ? 'Bağlanıyor…' : conflict ?
+    $('lastCheck').textContent = checked ? 'Son eşitleme · '+new Date(checked).toLocaleTimeString('tr-TR') : 'Bu açılışta henüz eşitlenmedi.';
+    $('lastSave').textContent = c?.stamp ? 'Buluttaki son değişiklik · '+dateText(c.stamp) : 'İlk yedek henüz yüklenmedi.';
+    $('syncNow').textContent = conflict ? 'Kayıtları karşılaştır' : gone ? 'Buluta yeniden yükle' : working ? 'Eşitleniyor…' : 'Şimdi eşitle';
+    label.textContent = working ? 'Bağlanıyor…' : conflict ?
       'İki cihazda da değişiklik yapıldı. Devam etmek için hangi kaydı kullanacağını seç.' :
-      issue || (c ? 'Görevlerin, karakterin, odak süren ve Napolyon oyunun bu profile bağlı.' : 'Tek profil ile tüm cihazlarında kaldığın yerden devam et.');
-    for (const b of document.querySelectorAll('#cloudPage button')) b.disabled = busy;
-    $('previous').disabled = busy || conflict || !!c?.pending || !(c?.rev>1);
-    $('erase').disabled = busy || !c?.rev;
+      issue || note || (c ? 'Görevlerin, karakterin, odak süren ve Napolyon oyunun bu profile bağlı.' : 'Tek profil ile tüm cihazlarında kaldığın yerden devam et.');
+    for (const b of document.querySelectorAll('#cloudPage button')) b.disabled = working;
+    $('previous').disabled = working || conflict || gone || !!c?.pending || !(c?.rev>1);
+    $('erase').disabled = working || gone || !c?.rev;
   }
   function persist(data,notify=false) {
     localStorage.setItem(KEY,JSON.stringify(data));
@@ -107,37 +133,87 @@
   const join = (data,other)=>Study.join(data,other,focusReward,goldOf);
   function install(data,code,row) {
     issue = '';
-    conflict = false;
+    conflict = gone = false;
+    moved.got = true;
     $('codeIn').value = '';
     const {napoleon,...quest} = data;
+    remember(row,quest);
     NapoleonSave.absorb(napoleon);
     const sim = NapoleonSave.same(napoleon,NapoleonSave.read()) ? NapoleonSave.mark() : 0;
     const studied = join(quest,state) ? makeId() : undefined;
     persist({...quest,_cloud:{code,rev:row.rev,stamp:row.stamp,sim,studied}},true);
     if (played()) sync();
   }
+  // Both devices changed the record. Put their changes together and send the result.
+  function combine(from,data,code,row) {
+    const {napoleon,...quest} = data, own = game();
+    const {data:merged,dates} = Merge.records(from,own,quest,MAX_FREEZES);
+    NapoleonSave.absorb(napoleon);
+    const sim = NapoleonSave.same(napoleon,NapoleonSave.read()) ? NapoleonSave.mark() : 0;
+    join(merged,own);
+    state = merged;
+    // Ticks of two devices can complete a day only together.
+    const today = dayKey();
+    for (const date of dates) {
+      day = date;
+      if (date>=today || state.kept[date]===true || !dayGoal().met) continue;
+      if (state.kept[date]==='frozen') state.freezes = Math.min(MAX_FREEZES,state.freezes+1);
+      state.kept[date] = true;
+    }
+    day = today;
+    if (!state.bonuses[day] && fullDayEligible()) state.bonuses[day] = {gold:FULL_DAY_GOLD, xp:FULL_DAY_XP};
+    recordDay();
+    remember(row,quest);
+    moved.got = true;
+    persist({...merged,_cloud:{code,rev:row.rev,stamp:row.stamp,sim,pending:Merge.same(merged,quest) ? null : makeId()}},true);
+    if (played()) sync();
+  }
   function fail(error) {
     if (error.message==='409') {conflict = true; if (location.hash!=='#bulut') toast('İki kayıt var. Bulut sekmesinde seçim yap.');}
-    if (error.message==='404' && state._cloud && conflict) conflict=false;
-    issue = ({
-      '404':'Kayıt bulunamadı. Kodu kontrol et. Buluttan silindiyse bu cihazdaki ilerlemen korunur.',
+    if (error.message==='404' && state._cloud) {
+      conflict = false;
+      gone = true;
+      if (location.hash!=='#bulut') toast('Bulut kaydın bulunamadı. Bulut sekmesine bak.');
+    }
+    issue = gone ? 'Bu kayıt bulutta yok, silinmiş olabilir. Bu cihazdaki ilerlemen duruyor.' : ({
+      '404':'Kayıt bulunamadı. Kodu kontrol et.',
+      none:'Bulutta daha eski bir sürüm yok.',
       '413':'Bu kayıt bulut sınırını aşıyor. Yerel kopyan korunuyor.',
       invalid:'Kurtarma kodu geçersiz. Kodun tamamını kopyala.',
       quota:'Yerel depolama alanı yetersiz.'
     })[error.name==='QuotaExceededError'?'quota':error.message] ||
       'Buluta bağlanılamadı. Yerel kaydın korunuyor. Bağlantın gelince yeniden dene.';
   }
-  async function run(job) {
-    if (busy) {again = true;return;}
+  function report() {
+    if (!pressed) return;
+    pressed = false;
+    if (conflict || gone) return;
+    note = issue ? '' : moved.sent && moved.got ? 'Eşitlendi. İki cihazın değişiklikleri birleşti.' :
+      moved.sent ? 'Eşitlendi. Bu cihazdaki değişiklikler buluta gitti.' :
+      moved.got ? 'Eşitlendi. Diğer cihazdaki değişiklikler geldi.' : 'Eşitlendi. Yeni değişiklik yok, bu cihaz güncel.';
+    toast(issue.startsWith('Buluta bağ') ? 'Eşitlenemedi. İnternet bağlantını kontrol et.' : issue || note);
+  }
+  // quiet: the automatic check. It neither blocks the buttons nor swallows what is pressed meanwhile.
+  async function run(job,quiet=false) {
+    if (busy) {
+      if (quiet) again = true;
+      else {next = job;silent = false;refresh();}
+      return;
+    }
     busy=true;
+    silent=quiet;
     issue='';
     refresh();
     try {await job();} catch (e) {fail(e);}
     finally {
       busy=false;
-      refresh();
-      if (again) {again=false;sync();}
-      if (!busy) window.dispatchEvent(new Event('cloudidle'));
+      if (next) {const job = next;next = null;run(job);}
+      else if (again) {again=false;sync();}
+      if (!busy) {
+        report();
+        refresh();
+        window.dispatchEvent(new Event('cloudidle'));
+      }
     }
   }
   // Until the cloud has answered, the days another device recorded may be missing here.
@@ -146,40 +222,72 @@
     const snapshot = backup(), sim = NapoleonSave.mark();
     const auth = await credentials(c.code);
     const blob = await encrypt(snapshot,auth.key);
-    const row = await request('save',auth,{rev:c.rev,change:c.pending,blob});
+    const row = await request('save',auth,{rev:c.rev,change:c.pending,blob}).catch(e=>{
+      // The answer got lost, the record may have arrived. This id shows later that the newer record is our own.
+      if (!/^4\d\d$/.test(e.message) && state._cloud?.code===c.code)
+        persist({...state,_cloud:{...state._cloud,lost:[...(state._cloud.lost || []).filter(id=>id!==c.pending),c.pending].slice(-6)}});
+      throw e;
+    });
     if (state._cloud?.code!==c.code || state._cloud.rev!==c.rev) return;
     const pending = state._cloud.pending===c.pending ? null : state._cloud.pending;
     const studied = state._cloud.studied===c.studied ? undefined : state._cloud.studied;
+    const {napoleon,...quest} = snapshot;
+    remember(row,quest);
+    moved.sent = true;
     persist({...state,_cloud:{code:c.code,rev:row.rev,stamp:row.stamp,pending,sim,studied}});
     if (pending || studied) again=true;
   }
+  const open = ()=>Boolean(document.querySelector('dialog[open]'));
   function sync() {
     asked = true;
-    if (!state._cloud || conflict) return;
+    if (!state._cloud || conflict || gone) return;
+    if (!busy) moved = {};
     return run(async()=>{
       const c = {...state._cloud};
-      if (c.pending) return upload(c);
-      // Send focus sessions at once: the phone may be locked next. If another device saved
-      // in the meantime, take that record below and join the sessions into it.
-      if (c.studied) {
-        try {return await upload({...c,pending:c.studied});}
+      // Send at once: the phone may be locked next. If another device saved in the meantime,
+      // take that record below and put both together.
+      if (c.pending || c.studied) {
+        try {return await upload({...c,pending:c.pending || c.studied});}
         catch (e) {if (e.message!=='409') throw e;}
       }
-      if (document.querySelector('dialog[open]')) return;
+      if (open()) {waiting = true;return;}
       const auth = await credentials(c.code);
-      const row = await request('read',auth,{rev:c.rev});
+      let row = await request('read',auth,{rev:c.rev});
       if (!row.blob) {
+        const now = state._cloud, still = ()=>state._cloud?.code===c.code && state._cloud.rev===c.rev;
+        const copy = (pressed || held!==mark(c)) && base(c);
         // These changes never ask which record to keep. If another device saved
         // in the meantime, the next round takes that record first and merges this one into it.
-        if (played() && state._cloud.code===c.code && state._cloud.rev===c.rev)
-          await upload({...c,pending:state._cloud.pending || makeId()}).catch(e=>{if (e.message!=='409') throw e;});
+        if (still() && (played() || pressed && copy && !Merge.same(copy,game())))
+          return upload({...c,pending:now.pending || makeId()}).catch(e=>{if (e.message!=='409') throw e;});
+        if (copy || held===mark(c)) return;
+        // A device that was connected before this copy existed fetches it once.
+        row = await request('read',auth,{rev:0});
+        if (row.rev!==c.rev) {again = true;return;}
+        const {napoleon,...quest} = await decrypt(row.blob,auth.key);
+        if (still()) remember(row,quest);
         return;
       }
-      const data = await decrypt(row.blob,auth.key);
-      if (state._cloud?.code!==c.code || state._cloud.rev!==c.rev || state._cloud.pending ||
-          document.querySelector('dialog[open]')) return;
-      install(data,c.code,row);
-    });
+      const data = await decrypt(row.blob,auth.key), lost = state._cloud?.lost || [];
+      let from = lost.includes(row.change) ? data : null;
+      if (!from && lost.length) {
+        // Another device may have saved on top of the record whose answer never came.
+        const before = await request('previous',auth,{rev:0}).catch(()=>null);
+        if (lost.includes(before?.change)) from = await decrypt(before.blob,auth.key);
+      }
+      if (state._cloud?.code!==c.code || state._cloud.rev!==c.rev) return;
+      if (open()) {waiting = true;return;}
+      if (!state._cloud.pending) return install(data,c.code,row);
+      from ??= base(state._cloud);
+      if (!from) throw new Error('409');
+      const {napoleon,...start} = from;
+      combine(start,data,c.code,row);
+    },!pressed);
+  }
+  // The automatic check. Several events can announce the same return to the app.
+  function glance() {
+    const c = state._cloud;
+    if (c?.pending || c?.studied || Math.abs(Date.now()-checked)>3000) sync();
   }
 
   function goldOf(data) {
@@ -209,7 +317,8 @@
     run(async()=>{
       const key=fingerprint();
       const auth=await credentials(code);
-      const row=await request(mode==='previous'?'previous':'read',auth,{rev:0});
+      const row=await request(mode==='previous'?'previous':'read',auth,{rev:0})
+        .catch(e=>{throw mode==='previous' && e.message==='404' ? new Error('none') : e;});
       const data=await decrypt(row.blob,auth.key);
       const {napoleon,...quest} = data, sim = NapoleonSave.clean(napoleon);
       const summary = dateText(row.stamp)+'\n'+describe(data,sim)+'\n\nBu cihazda\n'+describe(state,NapoleonSave.read())+'\n\n';
@@ -223,6 +332,7 @@
         local.onclick=guard(key,()=>{
           $('confirm').close();
           conflict=false;
+          remember(row,quest);
           NapoleonSave.absorb(napoleon);
           join(state,quest);
           persist({...state,_cloud:{code,rev:row.rev,stamp:row.stamp,pending:makeId()}});
@@ -256,7 +366,16 @@
     try {await navigator.clipboard.writeText(state._cloud.code);toast('Kurtarma kodu kopyalandı');}
     catch {if ($('secretCode').hidden) $('reveal').click();toast('Kodu seçip kopyala');}
   };
-  $('syncNow').onclick = ()=>conflict ? showRecord('conflict',state._cloud.code) : sync();
+  $('syncNow').onclick = ()=>{
+    if (conflict) return showRecord('conflict',state._cloud.code);
+    if (gone) {
+      gone = false;
+      persist({...state,_cloud:{code:state._cloud.code,rev:0,pending:makeId()}});
+    }
+    pressed = true;
+    note = '';
+    sync();
+  };
   $('previous').onclick = ()=>showRecord('previous',state._cloud.code);
   window.addEventListener('pagehide',()=>{
     $('secretCode').textContent='';
@@ -264,8 +383,9 @@
     $('reveal').textContent='Kodu göster';
   });
   function detach() {
-    issue='';
-    conflict=false;
+    issue=note='';
+    conflict=gone=false;
+    localStorage.removeItem(BASE);
     $('secretCode').hidden=true;
     $('reveal').textContent='Kodu göster';
     persist(game());
@@ -275,8 +395,10 @@
   $('erase').onclick = ()=>ask('Tüm bulut yedekleri silinsin mi?',
     'Bu işlem geri alınamaz. Bu cihazdaki ilerlemen kalacak.','Kalıcı olarak sil',
     guard(fingerprint(),()=>run(async()=>{
-      const c=state._cloud;
-      await request('delete',await credentials(c.code),{rev:c.rev});
+      const c=state._cloud, auth=await credentials(c.code);
+      // Another device may have saved since. Its record is to go as well.
+      const {rev}=await request('read',auth,{rev:0});
+      await request('delete',auth,{rev});
       if (state._cloud?.code===c.code) detach();
     })));
   const backupStatus = $('backupStatus');
@@ -647,16 +769,19 @@
 
   window.addEventListener('questsave',()=>{if (state._cloud?.pending || state._cloud?.studied) sync();});
   window.addEventListener('online',sync);
-  window.addEventListener('pageshow',sync);
+  window.addEventListener('pageshow',glance);
+  window.addEventListener('focus',glance);
+  document.addEventListener('close',()=>{if (waiting && !open()) {waiting = false;sync();}},true);
   window.addEventListener('storage',e=>{
-    if (e.key===KEY || e.key===null) {conflict=false;issue='';refresh();}
+    if (e.key===KEY || e.key===null) {conflict=gone=false;issue=held='';refresh();}
   });
   window.addEventListener('hashchange',()=>{
+    note='';
     if (location.hash==='#bulut') {refresh();sync();}
     else {$('jsonIn').value='';backupStatus.textContent='';}
   });
-  document.addEventListener('visibilitychange',()=>{if (!document.hidden || state._cloud?.pending || state._cloud?.studied) sync();});
-  setInterval(()=>{if (!document.hidden && navigator.onLine && !busy) sync();},30000);
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden || state._cloud?.pending || state._cloud?.studied) glance();});
+  setInterval(()=>{if (!document.hidden && navigator.onLine && !busy) glance();},30000);
   // A tab still running the previous version keeps a downloaded Napoleon save inside the quest record.
   if (state.napoleon) {
     NapoleonSave.absorb(state.napoleon);
