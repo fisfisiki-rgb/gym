@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Cast = require('./army-cast.js');
-const Words = require('./army-words.js');
+const Words = require('./army-words-more.js');
 const Talk = require('./army-talk.js');
 const Model = require('./army-model.js');
 const Rights = require('./napoleon-rights.js');
@@ -18,6 +18,7 @@ const facts = (more = {}) => {
     ydone:3, yplan:8, weekDone:30, weekPlan:50, rate:60, cleanDays:4, slipDays:2, strong:'Güç', worst:'Zekâ', apart:true, skip:'Kitap oku', skipN:6, skipOf:9, top:'Kreatin al', gold:220, goldWeek:80, spentWeek:0,
     level:9, levels:{power:12, mind:5, health:8, focus:9, money:3, charm:2}, lvPower:12, lvMind:5, boss:'Erteleme Devi', gymWeek:2, study:1, focus:40, healthDone:5, healthPlan:9, creatineWeek:'6 / 7', teethWeek:'7 / 7',
     linesFull:false, vow:'Düzenimi korurum.', badDay:'Salı', badDayRate:40, badDayOn:'Salı günü', badDayOr:'salı günü', spareless:false, days:90, falls:1, tip:'Puan hazır.', todayClean:false, creatineToday:false, teethToday:true,
+    wd:3, season:'winter', phase:'day', near:false, nextRank:'Tümgeneral', record:false, back:false, badToday:false,
     tasks:[{id:'creatine', name:'Kreatin al', due:day},{id:'read', name:'Kitap oku', due:day}], did:() => false, off:() => false, ...more};
 };
 const texts = x => typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(texts) : x && typeof x === 'object' ? Object.values(x).flatMap(texts) : [];
@@ -26,8 +27,11 @@ const talkOnce = (id, a, f, picks) => {
   for (const text of picks) {
     let step = talk.step();
     while (step.choices.length === 1 && step.choices[0].next && step.choices[0].text !== text) step = talk.pick(0);
-    const i = step.choices.findIndex(c => c.text === text);
-    assert.ok(i >= 0,'Seçenek yok: ' + text + ' / ' + step.choices.map(c => c.text).join(' | '));
+    // Answers have many wordings, so a pick may name the kind of answer. Questions come three at a time.
+    const at = () => step.choices.findIndex(c => typeof text === 'string' ? c.text === text : c.tone === text.tone);
+    for (let k = 0; k < 6 && at() < 0 && step.choices.some(c => c.more); k++) step = talk.pick(step.choices.findIndex(c => c.more));
+    const i = at();
+    assert.ok(i >= 0,'Seçenek yok: ' + JSON.stringify(text) + ' / ' + step.choices.map(c => c.text).join(' | '));
     talk.pick(i);
   }
   return talk;
@@ -43,19 +47,30 @@ test('Her rütbenin birliği kişi sayısıyla tutar ve her kişi bir rütbede k
 });
 
 test('Herkesin her konuda sözü var ve her cümlenin bilgisi dolu', () => {
-  const f = {...facts(), promise:'Kitap oku', morale:'iyi', kept:1, broken:1, promises:2, name:'x', home:'x', trade:'x'};
-  const topics = ['up','down','away','sick','rest','both','creatine','teeth','trial','streak','bad','good','done','night','kept','broken','small'];
+  const f = {...facts(), promise:'Kitap oku', morale:'iyi', kept:1, broken:1, promises:2, since:9, name:'x', home:'x', trade:'x'};
+  const topics = ['up','down','away','sick','rest','both','creatine','teeth','trial','streak','bad','good','done','night','kept','broken','small','edge','near','record','back','long','skip','badday','monday','sunday'];
   for (const {id} of Cast.people) {
     const w = Words[id];
-    for (const key of ['word','like','first','on','did','didnt','to','hub','bye','ask','story','quiz','me','trait','gossip']) assert.ok(w[key],id + '.' + key);
-    for (const topic of topics) assert.ok(w.on[topic]?.length,id + '.on.' + topic);
+    for (const key of ['word','like','first','on','did','didnt','to','hub','bye','ask','story','quiz','me','trait','gossip','what','asks','tip','tale','view','chat','air','echo']) assert.ok(w[key],id + '.' + key);
+    for (const topic of topics) assert.ok(w.on[topic]?.length >= 2,id + '.on.' + topic);
     for (const tag of ['honest','excuse','firm','lie','joke','grim','proud','humble','cut','kind','hard']) assert.ok(w.to[tag]?.length,id + '.to.' + tag);
     for (const nature of Object.keys(Talk.natures)) assert.ok(w.trait[nature],id + '.trait.' + nature);
     assert.equal(w.story.length,Talk.STORY.length);
-    assert.equal(w.quiz.length,2);
-    for (const more of [{},{trial:{}, spareless:true, slips:9, streak:0, best:0, gymWeek:0, study:0, skip:null, badDay:null, linesFull:true, vow:null, worst:null, falls:0, spentWeek:200},{slips:0, gymWeek:4, study:6, spentWeek:10}])
-      for (const line of texts(w.ask[1]({...f,...more}))) assert.ok(Talk.fill(line,{...f,...more}));
+    assert.equal(w.quiz.length,4);
+    for (const {id:quiz, pick} of w.quiz) for (const [key] of pick) assert.ok(w.echo[quiz][key],id + '.echo.' + quiz + '.' + key);
+    for (const key of ['winter','spring','summer','autumn','dawn','night']) assert.ok(w.air[key]?.length,id + '.air.' + key);
+    for (const other of Cast.people) if (other.id !== id) assert.ok(w.view[other.id]?.length,id + '.view.' + other.id);
+    for (const [key, least] of Object.entries({did:3, didnt:3, hub:5, bye:5, gossip:7, tip:4, tale:4, chat:6})) assert.ok(w[key].length >= least,id + '.' + key);
+    assert.equal(new Set(w.chat.map(c => c.id)).size,w.chat.length,id);
+    for (const {id:key, say, pick} of [...w.chat,...w.story,...w.quiz]) assert.ok(say.length && pick.length === 3,id + '.' + key);
+    for (const more of [{},{trial:{}, spareless:true, slips:9, streak:0, best:0, gymWeek:0, study:0, skip:null, badDay:null, linesFull:true, vow:null, apart:false, worst:'henüz belli değil', falls:0, spentWeek:200},{slips:0, gymWeek:4, study:6, spentWeek:10}])
+      for (const [, tell] of [w.ask,...w.asks]) for (const line of texts(tell({...f,...more}))) assert.ok(Talk.fill(line,{...f,...more}));
   }
+  for (const {id, pick, then} of Words.ranks.matters) {
+    assert.equal(then?.length,3,id);
+    pick.forEach(([, , own], i) => assert.equal(Array.isArray(then[i]) && then[i].length === 2,Boolean(own.skill),id + ' ' + i));
+  }
+  assert.ok(texts(Words).length > 6000);
   for (const text of texts(Words)) {
     const said = Talk.fill(text,f);
     assert.ok(!/undefined|null|NaN|[{}]/.test(said),said);
@@ -72,12 +87,13 @@ test('Rastgele binlerce konuşma takılmadan yürür ve hafıza yedekten aynen d
   for (let game = 0; game < 40; game++) {
     let a = Talk.blank(), index = Math.floor(rnd() * 13), day = '2026-0' + (1 + game % 9) + '-03';
     for (let d = 0; d < 28; d++) {
-      day = plus(day,1);
+      day = plus(day,bit(.08) ? 9 : 1);
       index = Math.max(0,Math.min(12,index + any([0,0,0,0,1,-1])));
       const known = bit(.9), creatine = any([true,true,true,false,null]), teeth = any([true,true,true,false,null]), lines = Number(creatine === false) + Number(teeth === false), trial = bit(.12);
       const clean = !lines && bit(.7), has = bit(.8);
-      const f = facts({day, index, late:bit(.2), leave:any([null,null,null,null,null,'sick','rest']), gone:bit(.08) ? 4 : 0, trial:trial ? {} : null, clean7:2, need:5, spare:1, streak:Math.floor(rnd() * 40), gold:Math.floor(rnd() * 900),
+      const f = facts({day, index, late:bit(.2), leave:any([null,null,null,null,null,'sick','rest']), gone:bit(.08) ? 4 : 0, trial:trial ? {} : null, clean7:2, need:5, spare:1, streak:Math.floor(rnd() * 40), gold:any([10,Math.floor(rnd() * 900)]),
         y:{known, clean, creatine, teeth, lines, gym:any([null,true,false]), study:any([null,true,false])}, vow:has ? 'Söz.' : undefined, boss:has ? 'Dev' : null, skip:has ? 'Oku' : null, badDay:has ? 'Salı' : null,
+        wd:new Date(day + 'T12:00Z').getUTCDay(), season:any(['winter','spring','summer','autumn']), phase:any(['dawn','day','dusk','night']), near:bit(.2), nextRank:index < 12 ? 'Paşa' : null, record:bit(.2), back:clean && bit(.3), badToday:has && bit(.2), spareless:bit(.1),
         open:bit(.5) ? 'Diş fırçalama' : '', left:Math.floor(rnd() * 4), todayClean:bit(.3), did:() => bit(.6), off:() => bit(.1), levels:{power:any([1,30,90]), mind:any([1,30,90]), health:5, focus:20, money:any([1,60]), charm:any([1,30,90])}});
       for (let n = 0; n < 4; n++) {
         const id = bit(.25) ? any(['er1','er2','er3']) : any(Talk.camp(index)).id, talk = Talk.open(id,a,f);
@@ -95,14 +111,14 @@ test('Rastgele binlerce konuşma takılmadan yürür ve hafıza yedekten aynen d
         }
       }
       for (const p of Object.values(a.met)) assert.ok(Number.isInteger(p.t) && p.t >= 0 && p.t <= 100);
-      assert.ok(a.heard.length <= 12 && a.promises.length <= 14);
+      assert.ok(a.heard.length <= 12 && a.promises.length <= 14 && a.past.length <= 12);
       const saved = JSON.parse(JSON.stringify(a));
       assert.deepEqual(JSON.parse(JSON.stringify(Talk.clean(saved))),saved);
       if (bit(.2)) a = Talk.clean(saved);
     }
   }
   assert.ok(steps > 20000);
-  for (const topic of ['first','up','down','kept','broken','away','sick','rest','both','creatine','teeth','trial','streak','gym','nogym','study','nostudy','rich','poor','boss','vow','done','night','good','bad','small']) assert.ok(topics.has(topic),'Hiç açılmayan konu: ' + topic);
+  for (const topic of ['first','up','down','kept','broken','away','sick','rest','both','creatine','teeth','trial','streak','gym','nogym','study','nostudy','rich','poor','boss','vow','done','night','good','bad','small','edge','near','record','back','long','skip','badday','monday','sunday','echo','chat']) assert.ok(topics.has(topic),'Hiç açılmayan konu: ' + topic);
 });
 
 test('Konuşmanın konusu yapılanlara göre seçilir', () => {
@@ -110,7 +126,7 @@ test('Konuşmanın konusu yapılanlara göre seçilir', () => {
   assert.equal(Talk.calls(morel,a,facts()),'first');
   talkOnce('morel',a,facts(),['O sayı artmayacak.']);
   const next = (more, day = '2026-12-29') => {
-    const b = JSON.parse(JSON.stringify(a)), f = facts({day, ...more});
+    const b = JSON.parse(JSON.stringify(a)), f = facts({day, skip:null, boss:null, vow:undefined, ...more});
     Talk.dawn(b,f);
     return Talk.subject(morel,b,f);
   };
@@ -127,6 +143,86 @@ test('Konuşmanın konusu yapılanlara göre seçilir', () => {
   assert.equal(next({late:true}),'night');
   assert.equal(next({y:y(true,true)}),'bad');
   assert.equal(next({}),'good');
+  assert.equal(next({spareless:true}),'edge');
+  // What can wait comes up on some of the days only.
+  const often = more => Array.from({length:200},(_, i) => next(more,plus('2027-02-01',i)));
+  for (const [topic, more] of Object.entries({near:{near:true}, record:{record:true}, back:{back:true}, skip:{skip:'Kitap oku'}, badday:{badToday:true}, monday:{wd:1}, sunday:{wd:0}, vow:{vow:'Söz.'}, boss:{boss:'Dev'}})) {
+    const n = often(more).filter(x => x === topic).length;
+    assert.ok(n > 30 && n < 100,topic + ' ' + n);
+  }
+  assert.ok(often({}).includes('long'));
+});
+
+test('Kimse, söyleyecek başka sözü varken aynı sözü tekrar etmez', () => {
+  for (const {id} of Cast.people) {
+    const a = Talk.blank(), w = Words[id], heard = {bye:[], small:[]};
+    for (let i = 0; i < 24; i++) {
+      const f = facts({day:plus('2026-03-02',i), index:12, y:{known:false}, streak:3, skip:null, boss:null, vow:undefined, badDay:null, wd:3});
+      const talk = Talk.open(id,a,f), first = talk.step();
+      if (i) heard.small.push(first.lines.map(l => l.text).join('|'));
+      talk.pick(0);
+      for (let k = 0; k < 4 && !talk.step().choices.some(c => c.leave); k++) talk.pick(0);
+      talk.pick(talk.step().choices.findIndex(c => c.leave));
+      heard.bye.push(talk.step().lines.map(l => l.text).join('|'));
+    }
+    // The goodbyes and the openings that came twice did so only after the whole round.
+    const n = w.bye.length;
+    for (let i = 0; i + n <= 24; i += n) assert.equal(new Set(heard.bye.slice(i,i + n)).size,n,id + ' veda');
+    heard.bye.forEach((x, i) => assert.ok(!i || x !== heard.bye[i - 1],id + ' arka arkaya'));
+    assert.ok(new Set(heard.small).size >= 15,id + ' açılış ' + new Set(heard.small).size);
+  }
+});
+
+test('Dert anlatan er birkaç gün sonra sonucunu söylemeye gelir', () => {
+  let came = 0;
+  for (let game = 0; game < 30; game++) {
+    const a = Talk.blank(), start = plus('2026-04-01',game * 9);
+    let told;
+    for (const {id, matter} of Talk.guests(facts({day:start}))) {
+      const talk = Talk.open(id,a,facts({day:start}));
+      talk.pick(0);
+      talk.pick(game % 3);
+      told = {...told,[matter.id]:{pick:game % 3, said:talk.step().lines}};
+    }
+    assert.equal(a.past.length,3);
+    for (let i = 1; i <= 14; i++) {
+      const f = facts({day:plus(start,i)});
+      Talk.dawn(a,f);
+      const list = Talk.guests(f,a), g = list.find(x => x.back);
+      assert.equal(new Set(list.map(x => x.name)).size,3);
+      if (!g) continue;
+      assert.ok(i >= 3 && i <= 12);
+      came++;
+      const {pick} = told[g.matter.id], then = Words.ranks.matters.find(m => m.id === g.matter.id).then[pick], ok = [then].flat().map(x => x.split('|').at(-1));
+      const talk = Talk.open(g.id,a,f), said = talk.step().lines.at(-1).text;
+      assert.ok(ok.some(x => Talk.fill(x,{...f, name:g.name, home:g.home, trade:g.trade}) === said),said);
+      talk.pick(0);
+      const again = Talk.guests(f,a);
+      assert.deepEqual(again.map(x => x.name),list.map(x => x.name),'Gün içinde aynı kişiler kalır');
+      assert.ok(Talk.open(g.id,a,f).step().lines.length);
+      assert.deepEqual(JSON.parse(JSON.stringify(Talk.clean(JSON.parse(JSON.stringify(a))))).past,JSON.parse(JSON.stringify(a.past)));
+    }
+  }
+  assert.ok(came >= 40,String(came));
+});
+
+test('Kimse daha katılmamış birinden söz etmez', () => {
+  const later = index => Cast.people.filter(p => p.from > index).map(p => p.id === 'renaud' ? 'Doktor' : p.id === 'jacques' ? 'Jacques' : p.short);
+  let seed = 11;
+  const rnd = n => (seed = seed * 16807 % 2147483647) % n;
+  for (let index = 0; index < 12; index++) for (const {id} of Talk.camp(index)) {
+    const a = Talk.blank(), names = later(index);
+    for (let i = 0; i < 25; i++) {
+      const talk = Talk.open(id,a,facts({day:plus('2026-03-02',i), index, y:{known:Boolean(i % 2), clean:i % 3 > 0, creatine:true, teeth:true, lines:0, gym:true, study:false}}));
+      a.met[id].t = 90;
+      for (let k = 0; k < 25; k++) {
+        const step = talk.step();
+        for (const x of [...step.lines,...step.choices]) assert.ok(!names.some(name => x.text.includes(name)),id + ' ' + index + ': ' + x.text);
+        if (step.end) break;
+        talk.pick(rnd(step.choices.length));
+      }
+    }
+  }
 });
 
 test('Verilen söz güne göre tutulur, bozulur veya izinle düşer', () => {
@@ -143,7 +239,7 @@ test('Verilen söz güne göre tutulur, bozulur veya izinle düşer', () => {
   Talk.dawn(a,facts({did:(task, k) => task === 'creatine' && k === day}));
   assert.equal(a.promises[0].res,'kept');
   assert.equal(a.met.morel.t,before + 8);
-  assert.match(Talk.open('morel',a,facts()).step().lines[0].text,/Kreatin al.*demiştiniz/);
+  assert.match(Talk.open('morel',a,facts()).step().lines.map(l => l.text).join(' '),/“Kreatin al”/);
 
   a = start();
   Talk.dawn(a,facts({day:'2026-12-29', y:{known:false}}));
@@ -174,24 +270,31 @@ test('Güveni iş kazandırır: lafla günde en çok yedi puan gelir, kötü gü
 test('“Yapacağım” ertesi gün sorulur', () => {
   const a = Talk.blank(), miss = {known:true, clean:false, creatine:false, teeth:true, lines:1};
   talkOnce('morel',a,facts(),['O sayı artmayacak.']);
-  talkOnce('morel',a,facts({day:'2026-12-29', y:miss}),['Bugün önce onu yapacağım.']);
+  talkOnce('morel',a,facts({day:'2026-12-29', y:miss}),[{tone:'firm'}]);
   const done = JSON.parse(JSON.stringify(a)), not = JSON.parse(JSON.stringify(a));
-  assert.equal(Talk.open('morel',done,facts({day:'2026-12-30'})).step().lines[0].text,Words.morel.did.split('|')[1]);
-  assert.equal(Talk.open('morel',not,facts({day:'2026-12-30', y:miss})).step().lines[0].text,Words.morel.didnt.split('|')[1]);
+  const says = (list, a, f) => {
+    const {text} = Talk.open('morel',a,f).step().lines[0];
+    assert.ok(list.some(x => x.split('|').some(part => Talk.fill(part,f) === text)),text);
+  };
+  says(Words.morel.did,JSON.parse(JSON.stringify(done)),facts({day:'2026-12-30'}));
+  says(Words.morel.didnt,JSON.parse(JSON.stringify(not)),facts({day:'2026-12-30', y:miss}));
 });
 
 test('Söylenen söz ordugâhta dolaşır ve kişilik cevaplardan çıkar', () => {
   const a = Talk.blank(), miss = {known:true, clean:false, creatine:false, teeth:true, lines:1};
   talkOnce('morel',a,facts(),['O sayı artmayacak.']);
-  talkOnce('morel',a,facts({y:miss}),['Bir günden bir şey olmaz.']);
+  talkOnce('morel',a,facts({y:miss}),[{tone:'excuse'}]);
+  const {text:told} = a.heard[0];
   const talk = talkOnce('dupin',a,facts({y:miss}),['Öncekine ne oldu?','Ordugâhta ne konuşuluyor?']);
-  assert.match(talk.step().lines[0].text,/Morel anlattı.*Bir günden bir şey olmaz/);
+  const said = talk.step().lines.map(l => l.text).join(' ');
+  assert.ok(said.includes('Morel') && said.includes('“' + told + '”'),said);
   assert.equal(Talk.character(a).main,null,'Üç cevap kimseyi tanıtmaz');
   a.me = {slick:6, honest:2};
   assert.equal(Talk.character(a).main,'slick');
   a.met.dupin.n = 3;
   const view = talkOnce('dupin',a,facts({day:'2027-01-02', late:false}),[]);
-  view.pick(0);
+  while (!view.step().choices.some(c => c.leave)) view.pick(0);
+  while (!view.step().choices.some(c => c.text === 'Benim hakkımda ne düşünüyorsun?')) view.pick(view.step().choices.findIndex(c => c.more));
   const step = view.pick(view.step().choices.findIndex(c => c.text === 'Benim hakkımda ne düşünüyorsun?'));
   assert.ok(step.lines.some(l => l.text === Words.dupin.trait.slick));
 });
@@ -228,7 +331,18 @@ test('Her gün üç farklı er gelir', () => {
       assert.equal(new Set(said).size,3,said.join(' / '));
     }
   }
-  assert.ok(seen.size > 20);
+  assert.equal(seen.size,Words.ranks.matters.length);
+  // The same matter stays away for days, and none names someone who has not joined.
+  for (let index = 0; index < 13; index++) {
+    const absent = Cast.people.filter(p => p.from > index).map(p => p.id === 'renaud' ? 'Doktor' : p.id === 'jacques' ? 'Jacques' : p.short), last = {};
+    for (let i = 0; i < 200; i++) for (const {matter, name} of Talk.guests(facts({day:plus('2026-03-01',i), index}))) {
+      assert.ok(!absent.some(x => JSON.stringify(matter).includes(x)),index + ' ' + matter.id);
+      for (const key of [matter.id,name]) {
+        assert.ok(!(i - last[key] < 6),index + ' ' + key + ' ' + (i - last[key]));
+        last[key] = i;
+      }
+    }
+  }
 });
 
 test('Bozuk yedek konuşmaları bozmaz', () => {

@@ -89,6 +89,8 @@
       gymWeek:week.filter(k => kept(t => t && isGymTask({id:'',...t}),k)).length, study:week.filter(k => kept(t => isStudy60Task(t) || isStudy20Task(t),k)).length, focus:week.reduce((n, k) => n + focusMinutes(k),0),
       healthDone:bySkill.health.done, healthPlan:bySkill.health.total, creatineWeek:creatine[1] ? creatine.join(' / ') : 'kayıtta yok', teethWeek:teeth[1] ? teeth.join(' / ') : 'kayıtta yok', linesFull:creatine[0] === creatine[1] && teeth[0] === teeth[1],
       vow, badDay, badDayRate:badDay && Math.round(low.rate * 100), badDayOn:badDay && badDay + ' günü', badDayOr:badDay ? badDay.toLocaleLowerCase('tr-TR') + ' günü' : 'her gün başka yerden',
+      wd:weekday(day), season:season(), phase:phase(), near:Boolean(st.next && !st.trial && st.progressPct >= 85), nextRank:st.next?.name || null,
+      record:best > 4 && streak() === best, back:y.clean && st.timeline[shifted(day,-2)]?.mark === 'slip', badToday:Boolean(badDay) && low.d === weekday(day) && !(goal.met && !st.todayOpen.length),
       spareless:st.trial ? st.trial.allowed === st.trial.slips : st.slips.length >= st.tier.limit,
       days:Math.max(1,st.since ? Math.round((new Date(day + 'T12:00') - new Date(st.since + 'T12:00')) / 864e5) + 1 : 1), falls:st.events.filter(e => e.type === 'down').length, news,
       tip:st.trial ? 'Savunma sürüyor, terfi ondan sonra.' : !st.next ? 'Üstünüzde rütbe kalmadı.' : next > 0 ? st.next.name + ' için ' + next + ' puan daha.' : st.next.name + ' için puan hazır, temiz gün bekliyor.',
@@ -210,7 +212,7 @@
 
   /* The page. */
   const subjects = {first:'Seninle tanışmak istiyor', up:'Terfini duydu', down:'Rütbeni duydu', kept:'Sözünü tuttuğunu biliyor', broken:'Tutmadığın sözü konuşacak', away:'Yokluğunu sordu', sick:'Hastalığını duydu',
-    both:'Dünü konuşmak istiyor', creatine:'Dünkü kreatini soracak', teeth:'Dünkü dişi soracak', trial:'Savunma için sözü var', streak:'Serin için sözü var'};
+    both:'Dünü konuşmak istiyor', creatine:'Dünkü kreatini soracak', teeth:'Dünkü dişi soracak', trial:'Savunma için sözü var', edge:'Seni uyarmak istiyor', streak:'Serin için sözü var'};
   function row(p, title, sub, badge, meter) {
     const face = node('img'), kind = kindOf(p), url = portraits.get(kind + phase()), b = node('button','armyRow');
     b.type = 'button';
@@ -231,7 +233,7 @@
     const a = memory(), f = facts();
     if (T.dawn(a,f)) persistPassive(true);
     crowd = T.camp(f.index);
-    guests = T.guests(f);
+    guests = T.guests(f,a);
     const spirit = T.morale(a,f), wanted = [];
     $('armyUnit').textContent = f.unit + ' · ' + Rights.people(f.index);
     $('armyMorale').replaceChildren(node('small','','Moral'),node('strong','',spirit.word[0].toLocaleUpperCase('tr-TR') + spirit.word.slice(1)));
@@ -252,7 +254,7 @@
     $('armyCalls').textContent = wanted.length ? wanted.length + ' kişi seni bekliyor' : '';
     const next = ArmyCast.people.find(p => p.from > f.index);
     $('armyNext').textContent = next ? 'Sıradaki kişi: ' + next.name + ', ' + next.role + '. ' + Rights.at(next.from).rank + ' olunca katılır.' : 'Ordugâhın kadrosu tamam.';
-    $('armyGuests').replaceChildren(...guests.map(g => row(g,g.name,g.home + ', ' + g.trade + '.',a.day.met.includes(g.id) ? 'Bugün konuştunuz' : '',null)));
+    $('armyGuests').replaceChildren(...guests.map(g => row(g,g.name,g.home + ', ' + g.trade + '.',a.day.met.includes(g.id) ? 'Bugün konuştunuz' : g.back ? 'Sonucunu anlatmaya geldi' : '',null)));
 
     const c = T.character(a);
     $('armySelf').replaceChildren(...(c.all < 4 ? [node('p','recordHint','Daha seni tanımıyorlar. Konuşmalarda verdiğin cevaplar burada birikir, askerler de sana ona göre davranır.')] :
