@@ -326,15 +326,24 @@ function persistPassive(force = false) {
   }
 }
 persistPassive(loaded.migrated);
-function save() {
+// pending: the cloud asks which record to keep when another device saved too. studied: focus sessions join by themselves.
+function store(mark) {
   recordDay();
-  if (state._cloud) state._cloud.pending = makeId();
+  if (state._cloud) state._cloud[mark] = makeId();
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     $('storageError').hidden = true;
   } catch {
     $('storageError').hidden = false;
   }
+}
+function save() {
+  store('pending');
+  render();
+  window.dispatchEvent(new Event("questsave"));
+}
+function saveFocus() {
+  store('studied');
   render();
   window.dispatchEvent(new Event("questsave"));
 }

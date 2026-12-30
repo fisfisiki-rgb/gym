@@ -23,10 +23,11 @@
     const napoleon = NapoleonSave.read();
     return napoleon ? {...game(),napoleon} : game();
   }
-  // Changes nobody decided on: a Napoleon game played here, a freeze spent while settling the past days.
+  // Changes nobody has to choose between: a Napoleon game played here, a freeze spent while settling the past days,
+  // focus sessions, which are joined.
   const played = ()=>{
     const mark = NapoleonSave.mark();
-    return Boolean(state._cloud?.froze) || Boolean(mark) && mark!==state._cloud?.sim;
+    return Boolean(state._cloud?.froze || state._cloud?.studied) || Boolean(mark) && mark!==state._cloud?.sim;
   };
   // The random recovery code stays on this device. Send only a separate derived
   // bearer credential and the authenticated ciphertext to the storage Worker.
@@ -72,15 +73,15 @@
     $('onlineProfile').hidden = !c;
     $('offlineProfile').hidden = !!c;
     $('cloudDot').hidden = !c;
-    $('cloudDot').classList.toggle('warn',Boolean(c?.pending || issue || conflict));
+    $('cloudDot').classList.toggle('warn',Boolean(c?.pending || c?.studied || issue || conflict));
     $('secretCode').textContent = $('secretCode').hidden ? '' : c?.code || '';
     $('profileState').textContent = conflict ? 'İki farklı kayıt var' :
-      c?.pending ? 'Yükleme bekliyor' : 'Otomatik kayıt açık';
+      c?.pending || c?.studied ? 'Yükleme bekliyor' : 'Otomatik kayıt açık';
     $('lastSave').textContent = c?.stamp ? 'Son yedek · '+dateText(c.stamp) : 'İlk yedek henüz yüklenmedi.';
     $('syncNow').textContent = conflict ? 'Kayıtları karşılaştır' : 'Şimdi eşitle';
     label.textContent = busy ? 'Bağlanıyor…' : conflict ?
       'İki cihazda da değişiklik yapıldı. Devam etmek için hangi kaydı kullanacağını seç.' :
-      issue || (c ? 'Görevlerin, karakterin ve Napolyon oyunun bu profile bağlı.' : 'Tek profil ile tüm cihazlarında kaldığın yerden devam et.');
+      issue || (c ? 'Görevlerin, karakterin, odak süren ve Napolyon oyunun bu profile bağlı.' : 'Tek profil ile tüm cihazlarında kaldığın yerden devam et.');
     for (const b of document.querySelectorAll('#cloudPage button')) b.disabled = busy;
     $('previous').disabled = busy || conflict || !!c?.pending || !(c?.rev>1);
     $('erase').disabled = busy || !c?.rev;
@@ -99,6 +100,8 @@
     const c = state._cloud;
     return [c?.code,c?.rev,c?.pending].join(':');
   }
+  // The session that is only in one of the two records is kept in any case.
+  const join = (data,other)=>Study.join(data,other,focusReward,goldOf);
   function install(data,code,row) {
     issue = '';
     conflict = false;
@@ -106,7 +109,8 @@
     const {napoleon,...quest} = data;
     NapoleonSave.absorb(napoleon);
     const sim = NapoleonSave.same(napoleon,NapoleonSave.read()) ? NapoleonSave.mark() : 0;
-    persist({...quest,_cloud:{code,rev:row.rev,stamp:row.stamp,sim}},true);
+    const studied = join(quest,state) ? makeId() : undefined;
+    persist({...quest,_cloud:{code,rev:row.rev,stamp:row.stamp,sim,studied}},true);
     if (played()) sync();
   }
   function fail(error) {
@@ -142,8 +146,9 @@
     const row = await request('save',auth,{rev:c.rev,change:c.pending,blob});
     if (state._cloud?.code!==c.code || state._cloud.rev!==c.rev) return;
     const pending = state._cloud.pending===c.pending ? null : state._cloud.pending;
-    persist({...state,_cloud:{code:c.code,rev:row.rev,stamp:row.stamp,pending,sim}});
-    if (pending) again=true;
+    const studied = state._cloud.studied===c.studied ? undefined : state._cloud.studied;
+    persist({...state,_cloud:{code:c.code,rev:row.rev,stamp:row.stamp,pending,sim,studied}});
+    if (pending || studied) again=true;
   }
   function sync() {
     asked = true;
@@ -151,6 +156,12 @@
     return run(async()=>{
       const c = {...state._cloud};
       if (c.pending) return upload(c);
+      // Send focus sessions at once: the phone may be locked next. If another device saved
+      // in the meantime, take that record below and join the sessions into it.
+      if (c.studied) {
+        try {return await upload({...c,pending:c.studied});}
+        catch (e) {if (e.message!=='409') throw e;}
+      }
       if (document.querySelector('dialog[open]')) return;
       const auth = await credentials(c.code);
       const row = await request('read',auth,{rev:c.rev});
@@ -168,19 +179,22 @@
     });
   }
 
-  function describe(data,sim) {
-    const count = Object.values(data.days).reduce((n,d)=>n+Object.keys(d).length,0);
-    const today = data.tasks.filter(t=>data.days[dayKey()]?.[t.id]).map(t=>t.name);
+  function goldOf(data) {
     const earned = Object.values(data.days).reduce((n,d)=>n+Object.values(d).reduce((a,b)=>a+b,0),0) +
       Object.values(data.bonuses||{}).reduce((n,b)=>n+(b?.gold||0),0);
     const lootGold=Object.values(data.chests||{}).reduce((n,c)=>n+c.gold,0) +
       Object.values(data.rituals||{}).reduce((n,r)=>n+(r.chest||0),0) +
       Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0) + EnglishPlan.earned(data.english).gold;
-    const gold = data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
+    return data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
+  }
+  function describe(data,sim) {
+    const count = Object.values(data.days).reduce((n,d)=>n+Object.keys(d).length,0);
+    const today = data.tasks.filter(t=>data.days[dayKey()]?.[t.id]).map(t=>t.name);
     const completed = today.length ? 'Bugün tamamlananlar · '+today.slice(0,4).join(', ')+(today.length>4?'…':'') : 'Bugün tamamlanan görev yok';
-    return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.' +
+    return data.tasks.length+' görev · '+count+' tik · '+goldOf(data)+' altın · '+Math.floor(Study.total(data.focus||{})/60)+' dk odak. '+completed+'.' +
       (sim ? '\n'+NapoleonSave.describe(sim) : '');
   }
+  const kept = ' Odak süreleri birleşir.';
   const restored = ' Napolyon seferin de yedektekine döner, rekorların silinmez.';
   function guard(key,fn) {
     return ()=>{
@@ -199,7 +213,7 @@
       const joined = sim ? ' Napolyon rekorların birleşir, süren sefer en son oynadığın cihazdan gelir.' : '';
       if (key!==fingerprint()) return;
       if (mode==='conflict') {
-        ask('Hangi kayıt kullanılsın?', 'Bulutta · '+summary+' Seçtiğin kayıt iki cihazda da kullanılacak.'+joined,
+        ask('Hangi kayıt kullanılsın?', 'Bulutta · '+summary+' Seçtiğin kayıt iki cihazda da kullanılacak.'+kept+joined,
           'Bulutu kullan',guard(key,()=>install(data,code,row)));
         const local = $('localChoice');
         local.hidden=false;
@@ -207,14 +221,15 @@
           $('confirm').close();
           conflict=false;
           NapoleonSave.absorb(napoleon);
+          join(state,quest);
           persist({...state,_cloud:{code,rev:row.rev,stamp:row.stamp,pending:makeId()}});
           sync();
         });
       } else if (mode==='previous') {
-        ask('Önceki yedeğe dönülsün mü?',summary+' Bu yedek yeni kayıt olarak eşitlenecek.'+(sim ? restored : ''),
-          'Geri yükle',guard(key,()=>{NapoleonSave.absorb(napoleon,true);state={...quest,_cloud:state._cloud};save();}));
+        ask('Önceki yedeğe dönülsün mü?',summary+' Bu yedek yeni kayıt olarak eşitlenecek.'+kept+(sim ? restored : ''),
+          'Geri yükle',guard(key,()=>{NapoleonSave.absorb(napoleon,true);join(quest,state);state={...quest,_cloud:state._cloud};save();}));
       } else {
-        ask('Bulut kaydı açılsın mı?', 'Bulutta · '+summary+' Yerel oyun verilerin bu kayıtla değişecek.'+joined,
+        ask('Bulut kaydı açılsın mı?', 'Bulutta · '+summary+' Yerel oyun verilerin bu kayıtla değişecek.'+kept+joined,
           'Kaydı aç',guard(key,()=>install(data,code,row)));
       }
     });
@@ -470,10 +485,12 @@
     data.focus={};
     for (const [date,list] of Object.entries(isObject(raw.focus)?raw.focus:{})) {
       if (!validDate(date) || !Array.isArray(list)) continue;
-      const entries = list.filter(f=>isObject(f) && safeId(f.id) && whole(f.m,60) && f.m>0 && whole(f.g,12) && whole(f.x,24) &&
-        Object.hasOwn(skills,String(f.s))).map(({id,m,s,g,x,t})=>safeId(t) ? {id,m,s,g,x,t} : {id,m,s,g,x});
+      const entries = list.filter(f=>isObject(f) && safeId(f.id) && whole(f.m,60) && (f.m>0 || whole(f.sec,3600)) && whole(f.g,12) && whole(f.x,24) &&
+        Object.hasOwn(skills,String(f.s))).map(({id,m,sec,s,g,x,t})=>({id,m,...whole(sec,3600) && {sec},s,g,x,...safeId(t) && {t}}));
       if (entries.length) data.focus[date] = entries;
     }
+    const gone = Array.isArray(raw.focusGone) ? [...new Set(raw.focusGone.filter(safeId))] : [];
+    if (gone.length) data.focusGone = gone;
     data.rituals={};
     for (const [date,r] of Object.entries(isObject(raw.rituals)?raw.rituals:{})) {
       if (!validDate(date) || !isObject(r)) continue;
@@ -590,10 +607,11 @@
     const key = fingerprint();
     const {napoleon,...quest} = data;
     const hint = 'Yedekte\n' + describe(data,napoleon) + '\n\nBu cihazda\n' + describe(state,NapoleonSave.read()) +
-      '\n\nBu cihazdaki ilerleme seçtiğin yedekle değişecek.' + (napoleon ? restored : '') +
+      '\n\nBu cihazdaki ilerleme seçtiğin yedekle değişecek.' + kept + (napoleon ? restored : '') +
       (state._cloud ? ' Bulut kaydın da bu yedekle güncellenecek.' : '');
     ask('Yerel yedek geri yüklensin mi?', hint, 'Geri yükle', guard(key, () => {
       NapoleonSave.absorb(napoleon,true);
+      join(quest,state);
       state = state._cloud ? {...quest, _cloud:state._cloud} : quest;
       day = dayKey();
       save();
@@ -624,7 +642,7 @@
   };
   $('applyJson').onclick = () => confirmRestore($('jsonIn').value);
 
-  window.addEventListener('questsave',()=>{if (state._cloud?.pending) sync();});
+  window.addEventListener('questsave',()=>{if (state._cloud?.pending || state._cloud?.studied) sync();});
   window.addEventListener('online',sync);
   window.addEventListener('pageshow',sync);
   window.addEventListener('storage',e=>{
@@ -634,7 +652,7 @@
     if (location.hash==='#bulut') {refresh();sync();}
     else {$('jsonIn').value='';backupStatus.textContent='';}
   });
-  document.addEventListener('visibilitychange',()=>{if (!document.hidden || state._cloud?.pending) sync();});
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden || state._cloud?.pending || state._cloud?.studied) sync();});
   setInterval(()=>{if (!document.hidden && navigator.onLine && !busy) sync();},30000);
   // A tab still running the previous version keeps a downloaded Napoleon save inside the quest record.
   if (state.napoleon) {

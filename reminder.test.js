@@ -106,8 +106,8 @@ test('Hiç kopya yoksa karanlık ekran yerine açıklama gelir',async () => {
 
 test('Odak resmi, çizimler ve yazı tipleri çevrimdışı sürümde bulunur',() => {
   const files = fs.readdirSync(path.join(__dirname,'assets')).filter(name=>/\.(woff2|svg|webp)$/.test(name));
-  const html = source('quest.html');
-  const version = html.match(/study\.js\?v=(\d+)/)[1];
+  // The pictures are drawn by art.js. Their version there is the one the page asks for.
+  const version = source('art.js').match(/'\.webp\?v=(\d+)'/)[1];
   assert.ok(files.includes('napolyon-okuyor.webp'));
   for (const file of files) {
     assert.ok(source('reminder.js').includes("'./assets/"+file+'?v='+version+"'"),file);

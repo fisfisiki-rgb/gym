@@ -160,6 +160,39 @@ const Study = (() => {
     const [text,source,date='']=lines[Math.floor(ms/minute)%lines.length];
     return {text,source,date,delay:minute-ms%minute};
   }
-  return { minute,minutes,elapsed,quote,count:lines.length,facts };
+  // One ledger for all devices: state.focus lists the sessions of each day. sec is the exact length, m the whole
+  // minutes that count for the story and the award, 0 below five minutes. Records from before had no sec.
+  const seconds = f => f.sec ?? f.m*60;
+  const total = focus => Object.values(focus).flat().reduce((n,f) => n+seconds(f),0);
+  // Takes the sessions that only other knows into data and tells whether data changed. state.focusGone names
+  // the deleted ones, so no device brings them back. award keeps the daily limit across devices.
+  function join(data,other,award,gold) {
+    let changed = false;
+    const gone = new Set(data.focusGone), known = new Map();
+    for (const id of other.focusGone || []) if (!gone.has(id)) {gone.add(id);changed = true;}
+    data.focus ??= {};
+    for (const f of Object.values(data.focus).flat()) known.set(f.id,f);
+    for (const [date,list] of Object.entries(other.focus || {})) for (const f of list) {
+      const here = known.get(f.id);
+      if (here && !gone.has(f.id) && f.sec>(here.sec ?? -1)) {here.sec = f.sec;changed = true;}
+      if (here || gone.has(f.id)) continue;
+      const day = data.focus[date] ??= [], due = award(day,f.m);
+      day.push({...f,g:Math.min(f.g,due.g),x:Math.min(f.x,due.x)});
+      changed = true;
+    }
+    for (const [date,list] of Object.entries(data.focus)) for (const f of list.filter(f => gone.has(f.id))) {
+      // Gold that another device has spent by now stays paid. Only the time goes.
+      if (f.g>gold(data)) {
+        if (seconds(f)) {f.m = f.sec = 0;changed = true;}
+        continue;
+      }
+      data.focus[date] = data.focus[date].filter(x => x!==f);
+      if (!data.focus[date].length) delete data.focus[date];
+      changed = true;
+    }
+    if (gone.size) data.focusGone = [...gone];
+    return changed;
+  }
+  return { minute,minutes,elapsed,quote,count:lines.length,facts,seconds,total,join };
 })();
 if (typeof module!=='undefined') module.exports=Study;

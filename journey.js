@@ -112,7 +112,7 @@
   function renderPanels() {
     paths();
     renderSavings();
-    $('saveSummary').textContent=state.tasks.length+' görev · '+Object.keys(state.days).filter(k=>Object.keys(state.days[k]).length).length+' aktif gün · '+totalFocus()+' dk odak';
+    $('saveSummary').textContent=state.tasks.length+' görev · '+Object.keys(state.days).filter(k=>Object.keys(state.days[k]).length).length+' aktif gün · '+Math.floor(Study.total(state.focus)/60)+' dk odak';
   }
   for (const [id,scene] of [['marketScene','paris'],['historyScene','sakura'],['cloudScene','snow']])
     QuestArt.landscape($(id),scene);

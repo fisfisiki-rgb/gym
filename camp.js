@@ -24,8 +24,8 @@
     ]}
   };
 
-  // Private drafts and timers stay on the device. Only normal quest actions
-  // use the game save, so typing or ticking the clock never starts cloud sync.
+  // Notes, drafts and timers stay on the device, so typing or ticking the clock never starts
+  // cloud sync. The length of every saved session goes into state.focus, shared by all devices.
   const key = 'lifequest.camp.v1';
   function loadCamp() {
     try {
@@ -44,6 +44,31 @@
     } catch {
       toast('Odak kaydı saklanamadı. Tarayıcı depolamasını kontrol et.');
     }
+  }
+  // Sessions saved here before the time was shared are written into the common ledger once.
+  function adopt() {
+    const known = new Map(Object.values(state.focus).flat().map(f=>[f.id,f])), gone = new Set(state.focusGone);
+    let changed = false;
+    for (const e of data.entries) {
+      e.id ??= makeId();
+      const here = known.get(e.id);
+      if (gone.has(e.id) || here?.sec!=null || !Number.isInteger(e.seconds) || !/^\d{4}-\d\d-\d\d$/.test(e.date)) continue;
+      const sec = Math.min(3600,Math.max(0,e.seconds));
+      if (here) here.sec = Math.max(sec,here.m*60);
+      else (state.focus[e.date] ??= []).push({id:e.id,m:wholeMinutes(sec),sec,s:'focus',g:0,x:0});
+      changed = true;
+    }
+    if (!changed) return;
+    persist();
+    store('studied');
+  }
+  adopt();
+  // A session deleted on another device takes its notes here with it.
+  function forget() {
+    const gone = new Set(state.focusGone), left = data.entries.filter(e=>!gone.has(e.id));
+    if (left.length===data.entries.length) return;
+    data.entries = left;
+    persist();
   }
   // Use wall time rather than counting ticks. Sleeping tabs do not lose time.
   const {elapsed,minute}=Study;
@@ -102,7 +127,10 @@
     return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
   const duration = seconds => seconds && seconds<60 ? seconds+' sn' : Math.floor(seconds/60)+' dk';
-  const total = date => data.entries.reduce((sum,e)=>sum+(e.date===date?e.seconds:0),0);
+  const longer = seconds => seconds<3600 ? duration(seconds) :
+    Math.floor(seconds/3600)+' sa'+(seconds%3600>=60 ? ' '+Math.floor(seconds%3600/60)+' dk' : '');
+  const sessions = date => (state.focus[date] || []).filter(f=>!state.focusGone?.includes(f.id));
+  const total = date => sessions(date).reduce((sum,f)=>sum+Study.seconds(f),0);
   function session(limit) {
     return {since:Date.now(),spent:0,limit,date:day,id:makeId()};
   }
@@ -631,16 +659,16 @@
     const dates=Array.from({length:7},(_,i)=>shifted(rangeEnd,i-6));
     if (!dates.includes(selectedDate)) selectedDate=rangeEnd;
     $('campRange').textContent=rangeEnd===day?'Son 7 gün':shortDate(dates[0])+' – '+shortDate(rangeEnd);
-    $('campEarlier').disabled=!data.entries.some(e=>e.date<dates[0]);
+    $('campEarlier').disabled=!Object.keys(state.focus).some(date=>date<dates[0]);
     $('campLater').disabled=rangeEnd===day;
     const values=dates.map(total), max=Math.max(...values,data.goal*60);
-    const weekEntries=data.entries.filter(e=>dates.includes(e.date));
+    const weekCount=dates.reduce((n,date)=>n+sessions(date).length,0), weekTotal=values.reduce((a,b)=>a+b,0);
     const goalDays=values.filter(v=>v>=data.goal*60).length;
-    const avgMin=weekEntries.length?Math.round(weekEntries.reduce((s,e)=>s+e.seconds,0)/weekEntries.length/60):0;
-    $('campWeek').textContent=duration(values.reduce((a,b)=>a+b,0))+' odak';
+    const avgMin=weekCount?Math.round(weekTotal/weekCount/60):0;
+    $('campWeek').textContent=duration(weekTotal)+' odak';
     if ($('campStatsLine')) {
-      $('campStatsLine').textContent=weekEntries.length
-        ? weekEntries.length+' seans · ort. '+avgMin+' dk · hedef tutan '+goalDays+'/7 gün'
+      $('campStatsLine').textContent=weekCount
+        ? weekCount+' seans · ort. '+avgMin+' dk · hedef tutan '+goalDays+'/7 gün'
         : 'Bu 7 günde henüz kayıtlı odak seansı yok.';
     }
     $('campChart').replaceChildren(...dates.map((date,i)=>{
@@ -654,14 +682,18 @@
       btn.onclick=()=>{selectedDate=date;renderHistoryPanel();$('campChart').children[i].focus({preventScroll:true});};
       return btn;
     }));
-    const entries=data.entries.filter(e=>e.date===selectedDate);
+    // Newest first. A session from another device has no notes here.
+    const entries=sessions(selectedDate).map(f=>({f,e:data.entries.find(e=>e.id===f.id)})).reverse();
     const ids=plannedIds(selectedDate);
     const done=ids.filter(id=>satisfiedOn(selectedDate,id)).length;
     $('campDay').textContent=shortDate(selectedDate)+' · '+entries.length+' seans · '+duration(total(selectedDate))+
       ' · '+done+'/'+ids.length+' ana görev';
-    $('campEntries').replaceChildren(...entries.map(e=>{
+    $('campEntries').replaceChildren(...entries.map(({f,e:own})=>{
+      const task=state.tasks.find(t=>t.id===f.t) || state.archive[f.t];
+      const e=own || {id:f.id,name:task?.name || 'Odak seansı',answers:[]};
       const item=node('details'), guide=guides[e.guide];
-      item.append(node('summary','',e.name+' · '+clock(e.seconds*1000)));
+      item.append(node('summary','',e.name+' · '+clock(Study.seconds(f)*1000,true)));
+      if (!own) item.append(node('p','','Bu seansın notları bu cihazda yok.'));
       if (e.plan) item.append(node('p','','Dikkatim dağılırsa… '+e.plan));
       e.answers.forEach((answer,i)=>{
         if (answer.trim()) item.append(node('b','',guide?.questions[i] || 'Odak notları'),node('p','',answer));
@@ -669,7 +701,7 @@
       if (e.next) item.append(node('b','','Sonraki adım'),node('p','',e.next));
       if (e.review) item.append(node('p','',e.review.due<=day?'Tekrar zamanı geldi':'Sonraki tekrar · '+shortDate(e.review.due)));
       else if (e.mastered) item.append(node('p','','Pekiştirildi ✓ (5 aşamalı aralıklı tekrar tamamlandı)'));
-      else if (e.answers?.some(a=>a.trim())) {
+      else if (e.answers.some(a=>a.trim())) {
         const enroll=node('button','secondary','Aralıklı tekrara ekle');
         enroll.type='button';
         enroll.style.marginRight='8px';
@@ -684,12 +716,12 @@
       }
       const remove=node('button','', 'Kaydı sil');
       remove.onclick=()=>{
-        const reward=state.focus[e.date]?.find(f=>f.id===e.id);
-        const spent=reward && reward.g>totals().gold;
+        const spent=f.g>totals().gold;
+        if (spent && !own) return toast('Altınını harcadığın seans silinemez.');
         const message=spent?'Altını harcadığın için süre ve ödül kalır. Yalnızca bu cihazdaki özel notlar ve tekrar planı silinir.':
-          e.name+' seansının süresi, notları ve ödülü silinir.';
+          e.name+' seansının süresi, notları ve ödülü '+(state._cloud?'tüm cihazlarından ':'')+'silinir.';
         ask(spent?'Özel notlar silinsin mi?':'Bu kayıt silinsin mi?',message,'Sil',()=>{
-          if (!data.entries.includes(e)) return;
+          if (own ? !data.entries.includes(e) : !sessions(selectedDate).some(x=>x.id===e.id)) return;
           if (spent) {
             Object.assign(e,{name:'Odak seansı',answers:[],plan:'',next:''});
             delete e.review;
@@ -707,8 +739,18 @@
   }
   $('campEarlier').onclick=()=>{rangeEnd=shifted(rangeEnd,-7);renderHistoryPanel();};
   $('campLater').onclick=()=>{rangeEnd=shifted(rangeEnd,7);renderHistoryPanel();};
+  // Every saved second of every device on this profile.
+  function renderSum() {
+    const c=state._cloud, sum=Study.total(state.focus);
+    $('campSum').hidden=!!data.active;
+    $('campSumTime').textContent=longer(sum);
+    $('campSumNote').textContent=!c ? 'Şu an yalnız bu cihaz' : c.pending || c.studied ? 'Buluta yükleme bekliyor' : 'Tüm cihazların birlikte';
+    $('campSumLink').hidden=!!c;
+  }
+  window.addEventListener('cloudidle',renderSum);
   let lastDay=day;
   function renderCamp() {
+    forget();
     if (day!==lastDay) {rangeEnd=day;selectedDate=day;lastDay=day;manualSelection=false;}
     const s=data.active, today=total(day);
     $('campTotal').textContent='Bugün '+Math.floor(today/60)+' / '+data.goal+' dk'+(today>=data.goal*60?' ✓':'');
@@ -718,6 +760,7 @@
     if (!s?.rest || $('camp').hidden) stopBreath();
     showQuote();
     if ($('camp').hidden) return updateClock();
+    renderSum();
     $('campSetup').hidden=!!s;
     $('camp').dataset.mode=!s?'ready':s.rest?'rest':s.finished?'review':'work';
     $('campReview').hidden=!s?.finished || !!s.rest;

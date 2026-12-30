@@ -66,19 +66,22 @@ function focusReward(list,minutes) {
   return {g:due('g',Math.floor(eligible/5),Math.ceil(minutes/5)),
     x:due('x',Math.round(eligible*.4),Math.ceil(minutes*.4))};
 }
+// Sessions below five minutes count in the total time only.
+const wholeMinutes = seconds => seconds<FOCUS_MIN*60 ? 0 : Math.floor(seconds/60);
 function creditFocus({id,date,task:taskId},seconds) {
-  const minutes = Math.floor(seconds/60), list = state.focus[date] ??= [];
-  if (minutes<FOCUS_MIN || list.some(f=>f.id===id)) {
-    if (!list.length) delete state.focus[date];
-    return toast(minutes<FOCUS_MIN ? 'Kaydedildi. Ödül '+FOCUS_MIN+' dakikadan başlar.' : 'Kaydedildi');
-  }
+  const minutes = wholeMinutes(seconds), list = state.focus[date] ??= [];
+  if (list.some(f=>f.id===id)) return toast('Kaydedildi');
   const before = totals().level, known = openChapters();
   const task = state.tasks.find(t=>t.id===taskId);
-  const entry = {id, m:minutes, s:task?.skill || 'focus', ...focusReward(list,minutes)};
+  const entry = {id, m:minutes, sec:seconds, s:task?.skill || 'focus', ...focusReward(list,minutes)};
   if (task) entry.t = task.id;
   list.push(entry);
+  if (!minutes) {
+    saveFocus();
+    return toast('Kaydedildi. Ödül '+FOCUS_MIN+' dakikadan başlar.');
+  }
   const level = totals().level, items = unlock(level);
-  save();
+  saveFocus();
   effects(null,true);
   toast(minutes+' dk'+(entry.x||entry.g ? ' · +'+entry.x+' XP · +'+entry.g+' altın' : ' · günlük ödül sınırı doldu')+
     (openChapters()>known ? ' · Yeni bölüm!' : ''));
@@ -91,7 +94,8 @@ function dropFocus(id) {
     if (rest.length===list.length) continue;
     if (totals().gold<list.find(f=>f.id===id).g) return false;
     if (rest.length) state.focus[date] = rest; else delete state.focus[date];
-    save();
+    (state.focusGone ??= []).push(id);
+    saveFocus();
   }
   return true;
 }
@@ -338,7 +342,7 @@ function renderCompare() {
 function ritualDetail(key) {
   const r = ritualOf(key), minutes = focusMinutes(key);
   const lines = [
-    minutes ? minutes+' dakika odak · '+state.focus[key].length+' seans' : '',
+    minutes ? minutes+' dakika odak · '+state.focus[key].filter(f=>f.m).length+' seans' : '',
     r.closed ? 'Gün: '+moods[r.mood-1]+(r.block && r.block!=='none' ? ' · Engel: '+obstacles[r.block][0].toLocaleLowerCase('tr') : '') : '',
     r.win ? 'İşe yarayan: '+r.win : '',
     r.coping ? 'Ertesi gün için: '+r.coping : ''

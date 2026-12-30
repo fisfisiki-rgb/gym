@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/dm.woff2?v=59" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=59">
   <link rel="stylesheet" href="quest.css?v=56">
-  <link rel="stylesheet" href="study.css?v=60">
+  <link rel="stylesheet" href="study.css?v=67">
   <link rel="stylesheet" href="journey.css?v=52">
   <link rel="stylesheet" href="analytics.css?v=46">
   <link rel="stylesheet" href="command.css?v=57">
@@ -424,6 +424,10 @@
           <button id="stopRecall">Tekrarı sonlandır</button>
         </div>
       </div>
+      <div id="campSum" class="campPanel">
+        <p><small>Toplam odak süren</small><b id="campSumTime"></b></p>
+        <p><span id="campSumNote" role="status"></span><a id="campSumLink" href="#bulut">Cihazlarını birleştir</a></p>
+      </div>
       <div id="studyFact">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5q6-2 10 1 4-3 10-1v14q-6-2-10 1-4-3-10-1Zm10 1v14"/></svg>
         <p><strong>Napolyon’un çalışma disiplini</strong> <span id="studyHabit"></span></p>
@@ -441,7 +445,7 @@
         </div>
         <div id="campEntries"></div>
         <button class="secondary" id="notesExport">Notlarımı indir</button>
-        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Notların yalnızca bu tarayıcıda saklanır. Aralıklı tekrar 1, 3, 7, 16 ve 35 günlük aralıklar kullanır. Sürenin dolması görevi tamamlamaz.</p>
+        <p class="campPrivacy">En az 5 dakika çalışıp kaydettiğinde altın ve XP kazanırsın. Günün ilk 120 dakikası ödüllüdür. Bulut kaydı açıksa süren tüm cihazlarında birleşir. Notların yalnızca bu tarayıcıda saklanır. Aralıklı tekrar 1, 3, 7, 16 ve 35 günlük aralıklar kullanır. Sürenin dolması görevi tamamlamaz.</p>
       </details>
     </section>
     <dialog id="lengthDialog" aria-labelledby="lengthTitle">
@@ -775,7 +779,7 @@
       <div id="offlineProfile" class="cloudGrid">
         <div class="box">
           <h2>Bu cihazı yedekle</h2>
-          <p>Görevlerin, karakterin, dükkânın ve Napolyon oyunun bu cihazda şifrelenip Cloudflare’a kaydedilir. Bundan sonraki değişiklikler otomatik eşitlenir.</p>
+          <p>Görevlerin, karakterin, dükkânın, odak süren ve Napolyon oyunun bu cihazda şifrelenip Cloudflare’a kaydedilir. Bundan sonraki değişiklikler otomatik eşitlenir.</p>
           <button id="createProfile" class="primary">Bulut kaydını aç</button>
         </div>
         <form class="box" id="signIn">
@@ -1145,10 +1149,10 @@
   <script src="adventure.js?v=57"></script>
   <script src="insights.js?v=57"></script>
   <script src="tale.js?v=42"></script>
-  <script src="ritual.js?v=66"></script>
-  <script src="quest.js?v=66"></script>
-  <script src="study.js?v=59"></script>
-  <script src="camp.js?v=59"></script>
+  <script src="ritual.js?v=67"></script>
+  <script src="quest.js?v=67"></script>
+  <script src="study.js?v=67"></script>
+  <script src="camp.js?v=67"></script>
   <script src="napoleon-save.js?v=57"></script>
   <script src="army-model.js?v=63"></script>
   <script src="army-view.js?v=62"></script>
@@ -1159,9 +1163,9 @@
   <script src="english-words.js?v=65"></script>
   <script src="english-art.js?v=65"></script>
   <script src="english-plan.js?v=66"></script>
-  <script src="cloud.js?v=65"></script>
+  <script src="cloud.js?v=67"></script>
   <script src="alerts.js?v=66"></script>
-  <script src="journey.js?v=52"></script>
+  <script src="journey.js?v=67"></script>
   <script src="analytics.js?v=65"></script>
   <script src="command.js?v=66"></script>
   <script src="army.js?v=66"></script>

@@ -91,6 +91,13 @@
 #campQuestion {display:block;margin-bottom:9px}
 #campNotes[open] {padding-bottom:18px}
 #campSteps {margin-top:10px}
+#campSum {display:flex;align-items:center;justify-content:space-between;gap:6px 18px;padding-block:14px}
+#campSum[hidden] {display:none}
+#campSum p {display:grid;gap:3px;margin:0}
+#campSum small,#campSumNote {font-size:13px;color:var(--dim);font-weight:500}
+#campSumTime {font-size:21px;line-height:1.15;color:var(--ink)}
+#campSum p:last-child {text-align:right;justify-items:end}
+#campSumLink {font-size:14px;font-weight:650;color:var(--accent);padding:4px 0}
 #studyFact {display:flex;align-items:center;gap:13px;padding:18px 10px 20px}
 #studyFact svg {width:23px;height:23px;color:#a57a1d;stroke-width:1.6}
 #studyFact strong {font-size:14px;color:var(--gold);margin-right:5px}
