@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const W = require('./english-words.js');
 const A = require('./english-art.js');
 const P = require('./english-plan.js');
@@ -118,6 +119,89 @@ test('Ödül günde bir kez ve yalnız çalışılan güne yazılır', () => {
   assert.equal(P.streak(s,P.plus(START,1)),1,'Bugünün dersi daha yapılmadıysa seri durur');
   assert.equal(P.streak(s,P.plus(START,2)),0);
 });
+
+test('Görevin ödediği ders de biter, sayılır ve ayrıca ödül yazmaz', () => {
+  const s = P.fresh();
+  assert.equal(P.finished(undefined,START),false);
+  P.learn(s,W.all[0].id,START);
+  assert.equal(P.finished(s,START),false);
+  assert.ok(P.finish(s,START,false));
+  assert.equal(P.finished(s,START),true);
+  assert.equal(P.finish(s,START),null);
+  assert.deepEqual(P.earned(s),{xp:0, gold:0});
+  assert.equal(P.streak(s,START),1);
+  assert.deepEqual(P.clean(JSON.parse(JSON.stringify(s))),s);
+});
+
+test('Yeni kalıp ve günü gelen tekrar kalmasa da yapılacak bir ders vardır', () => {
+  const s = P.fresh();
+  assert.deepEqual(P.practice(s,START),[]);
+  for (const x of W.all) P.known(s,x.id,START);
+  assert.equal(P.nextNew(s),null);
+  const days = Array.from({length:40},(_, i) => P.plus(START,i));
+  for (const day of days) {
+    assert.equal(P.due(s,day).length,0);
+    assert.equal(new Set(P.practice(s,day).map(x => x.id)).size,3);
+    assert.deepEqual(P.practice(s,day),P.practice(s,day));
+  }
+  assert.ok(new Set(days.flatMap(day => P.practice(s,day).map(x => x.id))).size > 80,'Hep aynı kalıplar gelmemeli');
+  assert.equal(P.finish(s,START,false),null,'Sorulmadan bitmez');
+  P.practised(s,2,START);
+  P.practised(s,0,START);
+  assert.deepEqual(s.days[START],{n:0, r:2, g:1});
+  assert.ok(P.finish(s,START,false));
+});
+
+// The page's own rules for tasks, with the lesson beside them.
+const page = body => vm.runInNewContext([read('napoleon-rights.js'),read('napoleon.js'),read('library.js').split("document.getElementById('libraryForm')")[0],read('quest.js').split('const loaded = load()')[0]].join('\n') + `
+  let day = '2026-12-30', opened = 0, said = '';
+  dayKey = () => day;
+  const state = {...initialState(), plans:{}, archive:{}, subticks:{}, earnedSkills:{}, earnedXP:{}, hits:{}, leave:{}, mainPlan:{start:'2026-12-01', wave:3}, gymScheduleUpdated:true, seen:day};
+  const task = () => state.tasks.find(isEnglishTask);
+` + body,{assert, EnglishPlan:P, W});
+
+test('Eski kayda görev bir kez eklenir, silinirse geri gelmez', () => page(`
+  const goal = dayGoal().need;
+  state.days[day] = {water:5};
+  settleDays();
+  assert.equal(task().id,'main-english');
+  assert.equal(task().created,day);
+  assert.ok(todayTasks().includes(task()));
+  assert.equal(state.tasks.filter(t => t.id.startsWith('main-')).length,1);
+  assert.equal(dayGoal().need,goal,'Gün ortasında gelen görev hedefi büyütmez');
+  assert.ok(isHardTask(task()));
+  settleDays();
+  assert.equal(state.tasks.filter(isEnglishTask).length,1);
+  state.tasks = state.tasks.filter(t => !isEnglishTask(t));
+  settleDays();
+  assert.equal(task(),undefined);
+`));
+
+test('Ders o gün zaten bitmişse görev işaretli gelir ve ödül iki kere yazılmaz', () => page(`
+  state.english = EnglishPlan.fresh();
+  EnglishPlan.learn(state.english,W.all[0].id,day);
+  EnglishPlan.finish(state.english,day);
+  settleDays();
+  assert.equal(state.days[day]['main-english'],10);
+  assert.equal(state.earnedXP[day]['main-english'],15);
+  assert.equal(state.earnedSkills[day]['main-english'],'mind');
+  assert.equal(JSON.stringify(EnglishPlan.earned(state.english)),'{"xp":0,"gold":0}');
+  assert.ok(EnglishPlan.finished(state.english,day));
+`));
+
+test('Görev elle işaretlenemez, dersi açar', () => page(`
+  settleDays();
+  const render = () => {}, toast = text => {said = text;}, startPhrase = () => {opened++;}, lockedHit = () => false;
+  ${read('quest.js').match(/function toggle\(task, keepCount = 0\) \{[\s\S]+?\n\}/)[0]}
+  assert.equal(toggle(task()),false);
+  assert.equal(opened,1);
+  assert.equal(state.days[day],undefined);
+  state.days[day] = {'main-english':15};
+  assert.equal(toggle(task()),false);
+  assert.equal(state.days[day]['main-english'],15);
+  assert.match(said,/kalır/);
+  assert.equal(opened,1);
+`));
 
 test('Seçilen kalıp öne geçer, kendi kalıbı listeden önce gelir, bilinen atlanır', () => {
   const s = P.fresh();

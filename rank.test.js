@@ -271,6 +271,33 @@ test('Mühür basıldığı günden kalktığı güne kadar kırmızı çizgidir
   assert.equal(st.slips.length, 0);
 `));
 
+test('İngilizce dersi kaçınca kreatin ve diş gibi hemen bir rütbe düşer, üçü kaçarsa üç', () => check(`
+  riseTo(6);
+  state.tasks.push({id:'main-english', lib:'english', name:'İngilizce kalıbını öğren', skill:'mind', effort:'mid', gold:15, created:day});
+  assert.equal(napoleonStatus().index,6,'Kural eklendiği günden önceye işlemez');
+  assert.ok(napoleonStatus().todayHard.includes('İngilizce kalıbı'));
+  const full = [...all,'main-english'];
+  let st = live(2,() => full);
+  const top = st.index;
+  st = live(1);
+  assert.equal(st.index,top - 1);
+  assert.equal(st.trial,null);
+  assert.deepEqual([...st.events.at(-1).why],['İngilizce kalıbı kaçtı']);
+  assert.equal(st.score,NAPOLEON_RANKS[top - 1].min);
+  st = live(1,() => ['walk','read']);
+  assert.equal(st.index,top - 4);
+  // Rest still asks for it, an illness does not.
+  live(40,() => full);
+  const high = napoleonStatus().index;
+  state.leave[day] = {why:'sick'};
+  assert.equal(live(1,() => []).index,high);
+  state.leave[day] = {why:'rest'};
+  assert.equal(live(1,() => ['creatine','teeth']).index,high - 1);
+  // The name still finds it after it was deleted.
+  assert.ok(isEnglishTask({id:'x', name:'İNGİLİZCE KALIBINI öğren'}));
+  assert.ok(!isEnglishTask({id:'x', name:'5 dakika sesli İngilizce konuş'}));
+`));
+
 test('Görevi silmek geçmiş ihlali silmez, tek seferlik görev kırmızı çizgi olmaz', () => check(`
   riseTo(6);
   let st = live(1,() => ['teeth','walk','read']);

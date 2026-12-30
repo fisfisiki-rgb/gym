@@ -56,14 +56,14 @@ const ArmyTalk = ((Cast, Words) => {
     sunday:{honest:['Daha iyi olabilirdi.','Bazı günleri boş geçtim.'], firm:['Gelecek hafta bir tık yukarı.','Yarın yeniden başlıyorum.'], humble:['Elimden gelen buydu.','Fena değil, o kadar.'], proud:['İyi haftaydı.','Hakkını verdim bu haftanın.'], joke:['Bugün pazar, rakamlar da dinlensin.','Haftayı ben değil, hafta beni bitirdi.']},
     echo:{honest:['Hâlâ öyle düşünüyorum.','Söylerken de emin değildim.'], humble:['Fikrim biraz değişti galiba.','Haklı olabilirsin, tekrar düşüneceğim.'], joke:['Söylediğim her şeyi not mu alıyorsun?','Ben mi dedim onu?'], firm:['Aynı yerdeyim.','O cümlenin arkasındayım.']}
   };
-  const group = {creatine:'miss', teeth:'miss', both:'miss', done:'good'};
+  const group = {creatine:'miss', teeth:'miss', english:'miss', both:'miss', done:'good'};
   // The same subject comes with other answers next time. The first two kinds are always among them.
   function options(name, from) {
     const kinds = Object.entries(answers[name]), rest = kinds.slice(2);
     while (rest.length > (name === 'miss' ? 3 : 2)) rest.splice(from % rest.length,1);
     return [...kinds.slice(0,2),...rest].map(([tag, ways], i) => [tag,ways[(from + i) % ways.length]]);
   }
-  const serious = new Set(['down','both','creatine','teeth','trial','broken','edge']);
+  const serious = new Set(['down','both','creatine','teeth','english','trial','broken','edge']);
   // Here "I will" is a promise for today. The next talk checks it.
   const vows = new Set(['down','miss','bad','night','trial','nogym','nostudy','broken','edge','badday']);
 
@@ -197,7 +197,7 @@ const ArmyTalk = ((Cast, Words) => {
       ['up',p.r !== undefined && f.index > p.r], ['down',p.r !== undefined && f.index < p.r],
       ['kept',word?.res === 'kept'], ['broken',word?.res === 'broken'],
       ['away',f.gone >= 3], ['sick',f.leave === 'sick'], ['rest',f.leave === 'rest'],
-      ['both',y.known && y.creatine === false && y.teeth === false], ['creatine',y.known && y.creatine === false], ['teeth',y.known && y.teeth === false],
+      ['both',y.known && y.creatine === false && y.teeth === false], ['creatine',y.known && y.creatine === false], ['teeth',y.known && y.teeth === false], ['english',y.known && y.english === false],
       ['trial',Boolean(f.trial)], ['edge',!f.trial && f.spareless], ['streak',round.includes(f.streak)],
       ['night',f.late && Boolean(f.open) && plain('night')],
       ...shuffled(own,f.day + who.id),
@@ -294,7 +294,7 @@ const ArmyTalk = ((Cast, Words) => {
       const kind = topic === 'small' ? small() : topic;
       if (kind === 'chat') return scene(before);
       const said = [...before,...lines(opener(kind),word ? {...f, promise:word.name} : f,mood)];
-      fixed = group[topic] === 'miss' && (topic === 'both' ? f.creatineToday && f.teethToday : topic === 'teeth' ? f.teethToday : f.creatineToday);
+      fixed = group[topic] === 'miss' && (topic === 'both' ? f.creatineToday && f.teethToday : f[topic + 'Today']);
       const list = options(fixed ? 'fixed' : group[topic] || topic,p.n + Math.floor(roll(id) * 60));
       return talk.show(said,toned(list.map(([tag, text]) => [tag === 'joke' && serious.has(topic) ? 'grim' : tag,text]),topic,hub));
     }
@@ -512,7 +512,7 @@ const ArmyTalk = ((Cast, Words) => {
     return a;
   }
   // Has somebody something to say that should not wait?
-  const urgent = new Set(['first','up','down','kept','broken','away','sick','both','creatine','teeth','trial','edge','streak']);
+  const urgent = new Set(['first','up','down','kept','broken','away','sick','both','creatine','teeth','english','trial','edge','streak']);
   function calls(who, a, f) {
     if (!a.met[who.id]?.n) return 'first';
     const topic = subject(who,a,f);

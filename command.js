@@ -105,7 +105,7 @@
       const quota = rankNow().tier.rest, left = restLeft();
       note.textContent = sick ? 'Hasta olduğun günleri seç. Seri ve sicil bu günleri saymaz. Harcanan Seri Koruma geri gelir.' :
         !quota ? 'Dinlenme emri Binbaşı rütbesinde açılır. Hastalık izni her rütbede açık.' :
-        '30 günde ' + quota + ' dinlenme hakkın var, ' + left + ' tane kaldı. Kreatin ve diş o gün de şart. Bugün için saat ' + REST_UNTIL + '.00’ye kadar alınır.';
+        '30 günde ' + quota + ' dinlenme hakkın var, ' + left + ' tane kaldı. Kreatin, diş ve İngilizce o gün de şart. Bugün için saat ' + REST_UNTIL + '.00’ye kadar alınır.';
       const allowed = sick || left > 0;
       // Coming back after an illness, the days in a row that were just lost are what the user came for.
       const run = open.filter(k => k < day), gap = run.findIndex((k, i) => k !== shifted(day,-i - 1));
@@ -206,7 +206,7 @@
   const seals = () => (mine().seals || []).filter(s => !s.to && state.tasks.some(t => t.id === s.id));
   function openSeals() {
     const current = seals(), slots = sealSlots();
-    const pool = state.tasks.filter(t => !t.once && (t.days?.length !== 0 || current.some(s => s.id === t.id)) && !isCreatineTask(t) && !isTeethTask(t));
+    const pool = state.tasks.filter(t => !t.once && (t.days?.length !== 0 || current.some(s => s.id === t.id)) && !isHardTask(t));
     if (!pool.length) return toast('Önce tekrar eden bir görev ekle.');
     const lists = Array.from({length:slots},(_, i) => choices('seal' + i,[['','Boş bırak'],...pool.map(t => [t.id,t.name,repeatText(t)])],current[i]?.id || ''));
     edit('Demir Mühür','Mühürlediğin görev kırmızı çizgi olur. Kaçırırsan gün temiz sayılmaz ve ihtar gelir. Mührü kaldırırsan yarın kalkar.',
@@ -336,7 +336,7 @@
   const inspection = () => {
     if (rankNow().index < INSPECTED_FROM || !nightfall() || mine().checks?.[monday(day)]) return null;
     const week = monday(day), from = shuffled(Array.from({length:7},(_, i) => ({id:shifted(week,i)})),week)[0].id;
-    const ticked = todayTasks().filter(t => state.days[day]?.[t.id] && !lockedHit(t.id));
+    const ticked = todayTasks().filter(t => state.days[day]?.[t.id] && !lockedHit(t.id) && !isEnglishTask(t));
     return day < from || ticked.length < 3 ? null : shuffled(ticked,day)[0];
   };
   function inspect(task, honest) {
@@ -428,7 +428,7 @@
       steps.setAttribute('aria-label',clean + ' / ' + need + ' temiz gün');
       steps.append(...Array.from({length:need},(_, i) => node('i',i < clean ? 'on' : '')));
       trial.replaceChildren(box('trialHead',node('strong','','7 günlük savunma'),node('span','',clean + ' / ' + need)),steps,
-        node('p','',(spare ? spare + ' eksik gün hakkın var. ' : 'Eksik gün hakkın yok. ') + 'Kreatin veya diş kaçarsa hemen düşersin. Kazanırsan ' + rankName(st.index) + ' kalırsın, kaybedersen ' + rankName(st.index - 1) + ' olursun.'));
+        node('p','',(spare ? spare + ' eksik gün hakkın var. ' : 'Eksik gün hakkın yok. ') + 'Kreatin, diş veya İngilizce kaçarsa hemen düşersin. Kazanırsan ' + rankName(st.index) + ' kalırsın, kaybedersen ' + rankName(st.index - 1) + ' olursun.'));
     }
   }
 
@@ -679,7 +679,7 @@
     ];
     const news = first && box('beratNews',node('strong','','Rütbede ne değişti?'),...[
       'Puan rütbeyi yükseltir, artık düşürmez. Rütbeyi son 30 günün sicili korur.',
-      'Kreatin veya diş fırçalama bir gün bile kaçarsa bir rütbe düşersin. İkisi birden kaçarsa iki rütbe.',
+      'Kreatin, diş fırçalama veya İngilizce kalıbı bir gün bile kaçarsa bir rütbe düşersin. Her biri ayrı sayılır.',
       'Hastaysan izin bildirirsin. Seri ve sicil o günleri saymaz.'
     ].map(text => node('p','',text)));
     const accept = text => {

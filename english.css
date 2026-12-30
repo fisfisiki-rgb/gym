@@ -18,6 +18,8 @@
 .phrasePeek {color:var(--accent)}
 .phraseEn mark {background:linear-gradient(transparent 58%,#ffd96b 58%,#ffd96b 94%,transparent 94%);color:inherit;padding:0 1px}
 
+.phraseMeta {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+
 /* Lesson: a full page on phones, a tall card elsewhere. */
 #phraseDialog {width:min(480px,94%);max-height:min(860px,94dvh);padding:0;overflow:hidden;border-radius:26px}
 #phraseDialog[open] {display:flex;flex-direction:column}

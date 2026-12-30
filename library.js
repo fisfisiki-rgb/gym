@@ -141,8 +141,13 @@ const studyQuests = [
   {id:'study60', skill:'mind', icon:'book', effort:'hard', gold:30, name:'1 saat ders çalışma',
     note:'Yapılırsa +22 rütbe puanı · yapılmazsa ceza yok. 20 dk ile çift sayılmaz.'}
 ];
+// Missing it costs a rank, like kreatin and teeth. The lesson in english.js ticks it.
+const englishQuests = [
+  {id:'english', skill:'mind', icon:'book', effort:'mid', gold:15, time:'20:00', name:'İngilizce kalıbını öğren',
+    note:'Dersi bitirince kendiliğinden işaretlenir.'}
+];
 // Append later additions as a new wave. Saves then receive only the waves they lack.
-const mainWaves = [mainQuests, weekQuests, studyQuests];
+const mainWaves = [mainQuests, weekQuests, studyQuests, englishQuests];
 const GYM_DAYS = [0,1,2,3,4,6];
 // Tasks marked with side can also be drawn as a side quest, so they must be doable at any hour.
 const library = [
@@ -298,6 +303,15 @@ function installMainPlan() {
     if (item.id === 'study60' && typeof isStudy60Task === 'function' && state.tasks.some(isStudy60Task)) continue;
     if (item.id === 'study20' && typeof isStudy20Task === 'function' && state.tasks.some(isStudy20Task)) continue;
     state.tasks.push(libraryTask(item,day,id));
+    // Today's lesson may be over already. Then its award moves to the task and nothing is paid twice.
+    const lesson = item.id === 'english' && state.english?.days?.[day];
+    if (!lesson?.x) continue;
+    (state.days[day] ??= {})[id] = lesson.c;
+    (state.earnedSkills[day] ??= {})[id] = item.skill;
+    (state.earnedXP[day] ??= {})[id] = lesson.x;
+    delete lesson.c;
+    delete lesson.x;
+    lesson.e = 1;
   }
   return true;
 }

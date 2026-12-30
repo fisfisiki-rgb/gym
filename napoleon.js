@@ -5,7 +5,7 @@
 // Points lift the rank and never take it away. The record of the last 30 days does: a day is clean
 // when its goal was met and no red line was missed. Too many incomplete days, or one missed seal,
 // open a seven-day defence. Losing it costs one rank. Sick days and planned rest are not judged.
-// Kreatin and teeth know no defence: each one missed costs a rank that night, also on a day of rest.
+// Kreatin, teeth and the daily English phrase know no defence: each one missed costs a rank that night, also on a day of rest.
 const NAPOLEON_IMG_VER = '33';
 const NAPOLEON_STUDY_VER = '1';
 const NAPOLEON_RANKS = [
@@ -36,6 +36,10 @@ const trLower = s => String(s || '').toLocaleLowerCase('tr-TR');
 const isCreatineTask = t => Boolean(t && (t.id === 'creatine' || /kreatin|creatine/.test(trLower(t.name))));
 // No lookbehind here: iPhones before iOS 16.4 cannot read a file that contains one.
 const isTeethTask = t => Boolean(t && (t.id === 'teeth' || /diş.*fırça|diş.*firca|dis.*firca|fırçala|dişlerini|(?:^|[^a-zçğıöşü])diş(?![a-zçğıöşü])/.test(trLower(t.name))));
+// Only the lesson can tick this task (see toggle in quest.js). The name finds it in the archive.
+const isEnglishTask = t => Boolean(t && (t.id === 'main-english' || t.lib === 'english' || /ingilizce kalıb/.test(trLower(t.name))));
+// Each of these costs a rank on the day it is missed and cannot be put off.
+const isHardTask = t => isCreatineTask(t) || isTeethTask(t) || isEnglishTask(t);
 const isStudy60Task = t => Boolean(t && (t.id === 'main-study60' || t.id === 'study60' || t.lib === 'study60' || t.lib === 'study' || /(1\s*saat|60\s*(dk|dakika)).*ders|ders.*(1\s*saat|60\s*(dk|dakika))/.test(trLower(t.name))));
 const isStudy20Task = t => Boolean(t && !isStudy60Task(t) && (t.id === 'main-study20' || t.id === 'study20' || t.lib === 'study20' || /(20\s*(dk|dakika)).*ders|ders.*(20\s*(dk|dakika))/.test(trLower(t.name))));
 
@@ -67,6 +71,10 @@ function ensureRedlineTask(kind) {
     });
     if (typeof save === 'function') save();
     if (typeof toast === 'function') toast('Dişlerini fırçala görevlere eklendi');
+  } else if (kind === 'english' && !state.tasks.some(isEnglishTask)) {
+    state.tasks.push(libraryTask(englishQuests[0], day, 'main-english'));
+    save();
+    toast('İngilizce kalıbı görevlere eklendi');
   }
 }
 
@@ -97,14 +105,15 @@ const CLEAR_DAYS = 14;
 const SEAL_RANKS = [2, 6];
 const rankTier = index => RANK_TIERS.filter(t => index >= t.from).pop();
 
-// Kreatin and teeth always count once they are on the list. Seals count from the day they were set.
+// Kreatin, teeth and English always count once they are on the list. Seals count from the day they were set.
 // Deleting a task does not clear the days on which it was still planned.
 function redLines() {
   const gone = Object.entries(state.archive || {}).map(([id, t]) => ({...t, id, gone:true}));
   const all = [...(state.tasks || []), ...gone].filter(t => !t.once);
   const lines = [
     {id:'creatine', name:'Kreatin', hard:true, tasks:all.filter(isCreatineTask)},
-    {id:'teeth', name:'Diş fırçalama', hard:true, tasks:all.filter(isTeethTask)}
+    {id:'teeth', name:'Diş fırçalama', hard:true, tasks:all.filter(isTeethTask)},
+    {id:'english', name:'İngilizce kalıbı', hard:true, tasks:all.filter(isEnglishTask)}
   ];
   for (const seal of state.command?.seals || []) {
     const task = all.find(t => t.id === seal.id);
@@ -130,7 +139,7 @@ function napoleonStatus() {
     const list = (lines.find(l => l.id === id)?.tasks || []).filter(t => !t.gone);
     return {exists:list.length > 0, scheduled:list.some(t => taskDueOn(t, day)), doneToday:doneOn(list, day)};
   };
-  const redlines = {creatine:lineInfo('creatine'), teeth:lineInfo('teeth')};
+  const redlines = {creatine:lineInfo('creatine'), teeth:lineInfo('teeth'), english:lineInfo('english')};
   const study = {
     exists60: study60Tasks.some(t => taskDueOn(t, day)),
     exists20: study20Tasks.some(t => taskDueOn(t, day)),
@@ -436,7 +445,8 @@ function renderNapoleon() {
   };
   const items = [
     ['creatine', 'Kreatin', 'Bugün alındı ✓', 'Bugün alınmadı'],
-    ['teeth', 'Diş fırçalama', 'Bugün fırçalandı ✓', 'Bugün fırçalanmadı']
+    ['teeth', 'Diş fırçalama', 'Bugün fırçalandı ✓', 'Bugün fırçalanmadı'],
+    ['english', 'İngilizce kalıbı', 'Bugün öğrenildi ✓', 'Bugün yapılmadı']
   ].map(([key, label, done, todo]) => {
     const info = st.redlines[key];
     if (info.exists) return info.scheduled ? card(label, lineRisk(st, true), info.doneToday ? 'ok' : 'warn', info.doneToday ? done : todo) : null;

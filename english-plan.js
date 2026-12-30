@@ -56,17 +56,31 @@ const EnglishPlan = (() => {
   }
   const again = (data, id, day) => {Object.assign(data.cards[id],{s:0, d:day}); delete data.cards[id].k;};
   const gapText = n => !n ? 'yerleşti' : n === 1 ? 'yarın' : n < 14 ? n + ' gün sonra' : n < 60 ? Math.round(n / 7) + ' hafta sonra' : Math.round(n / 30) + ' ay sonra';
-  // Once a day, for finishing. The amounts are written down, so a later change of prices does not touch the past.
-  function finish(data, day) {
+  // The lesson is a duty, so there must always be one: with nothing new and nothing due, three old ones come back.
+  function mix(text) {
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.charCodeAt(0),16777619);
+    return (h ^ h >>> 15) >>> 0;
+  }
+  const practice = (data, day) => Object.keys(data.cards).filter(id => item(data,id)).sort((a, b) => mix(day + a) - mix(day + b)).slice(0,3).map(id => item(data,id));
+  function practised(data, mark, day) {
     const t = today(data,day);
-    if (t.x || !t.n && !t.r) return null;
-    t.x = REWARD.x;
-    t.c = REWARD.g;
+    t.r++;
+    if (mark) t.g++;
+  }
+  // x and c: the lesson paid by itself. e: it is over and the task on the list paid.
+  const finished = (data, day) => Boolean(data?.days[day]?.x || data?.days[day]?.e);
+  // Once a day, for finishing. The amounts are written down, so a later change of prices does not touch the past.
+  function finish(data, day, pay = true) {
+    const t = today(data,day);
+    if (finished(data,day) || !t.n && !t.r) return null;
+    if (!pay) t.e = 1;
+    else Object.assign(t,{x:REWARD.x, c:REWARD.g});
     return REWARD;
   }
   function streak(data, day) {
-    let n = 0, d = data.days[day]?.x ? day : plus(day,-1);
-    while (data.days[d]?.x) {n++; d = plus(d,-1);}
+    let n = 0, d = finished(data,day) ? day : plus(day,-1);
+    while (finished(data,d)) {n++; d = plus(d,-1);}
     return n;
   }
   const learned = data => Object.entries(data.cards).filter(([id, c]) => !c.k && item(data,id));
@@ -137,6 +151,7 @@ const EnglishPlan = (() => {
       if (!validDay(day) || !isObject(t)) continue;
       const d = {n:whole(t.n,99), r:whole(t.r,999), g:whole(t.g,999)};
       if (t.x || t.c) Object.assign(d,{x:whole(t.x,REWARD.x), c:whole(t.c,REWARD.g)});
+      else if (t.e) d.e = 1;
       if (typeof t.id === 'string' && item(data,t.id)) d.id = t.id;
       if (d.n || d.r) data.days[day] = d;
     }
@@ -144,6 +159,6 @@ const EnglishPlan = (() => {
     return Object.keys(data.cards).length || Object.keys(data.days).length || data.own.length || data.next ? data : null;
   }
   const earned = data => Object.values(data?.days || {}).reduce((sum, t) => ({xp:sum.xp + (t.x || 0), gold:sum.gold + (t.c || 0)}),{xp:0, gold:0});
-  return {GAPS, DONE, NEW_PER_DAY, REWARD, plus, fresh, item, seen, nextNew, waiting, due, learn, known, after, grade, again, gapText, finish, streak, learned, minutes, tiles, compare, search, fold, clean, earned};
+  return {GAPS, DONE, NEW_PER_DAY, REWARD, plus, fresh, item, seen, nextNew, waiting, due, learn, known, after, grade, again, gapText, practice, practised, finished, finish, streak, learned, minutes, tiles, compare, search, fold, clean, earned};
 })();
 if (typeof module !== 'undefined') module.exports = EnglishPlan;

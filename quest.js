@@ -406,6 +406,14 @@ function toggle(task, keepCount = 0) {
     render();
     return false;
   }
+  // The daily phrase is ticked by its lesson, never by hand.
+  if (isEnglishTask(task) && (state.days[day]?.[task.id] || !EnglishPlan.finished(state.english,day))) {
+    const done = Boolean(state.days[day]?.[task.id]);
+    render();
+    if (done) toast('Dersi bitirdin, bu işaret kalır.');
+    else startPhrase();
+    return false;
+  }
   if(!state.days[day]?.[task.id] && pendingSteps(task)) {
     toast('Önce alt görevleri tamamla.');
     render();
@@ -582,7 +590,7 @@ function taskRow(task, earned, {nextUpId = null, nowOrder = null, off = false, p
     redlineEl.classList.remove('studyBoost', 'studyWarn', 'studyCovered');
     if (isRed) {
       redlineEl.hidden = false;
-      redlineEl.textContent = lineRisk(rankNow(), isCreatineTask(task) || isTeethTask(task));
+      redlineEl.textContent = lineRisk(rankNow(), isHardTask(task));
     } else if (isS60) {
       redlineEl.hidden = false;
       redlineEl.classList.add('studyBoost');
@@ -697,7 +705,8 @@ function priorityList(tasks, now) {
   // Pick suggestions before excluding completed tasks. Checking a row or changing
   // a counter should never pull a random task out of the collapsed list.
   if (front.length<PICKS && !picks.length && !tasks.some(t=>t.required || (t.deadline && t.deadline<=day))) {
-    const candidates = tasks.filter(t=>!rules.some(matches=>matches(t)));
+    // The daily phrase has a card of its own above the list.
+    const candidates = tasks.filter(t=>!isEnglishTask(t) && !rules.some(matches=>matches(t)));
     const timed = candidates.filter(t=>t.time);
     const next = candidates.find(t=>t.once && !t.deadline) ||
       timed.find(t=>clockOrder(t.time)>=now) || timed[timed.length-1];
@@ -1312,8 +1321,8 @@ function openEditor(task,skill='focus') {
   setTaskMode(task?.once ? 'once' : 'repeat');
   syncTimeFields();
   $('remove').hidden = !task;
-  // Kreatin and teeth cannot be put off: a day without them costs a rank.
-  const canSkip = Boolean(task && todayTasks().includes(task) && !isTaskSatisfied(task) && (task.once || !isCreatineTask(task) && !isTeethTask(task)));
+  // Kreatin, teeth and English cannot be put off: a day without them costs a rank.
+  const canSkip = Boolean(task && todayTasks().includes(task) && !isTaskSatisfied(task) && (task.once || !isHardTask(task)));
   $('skipToday').hidden = !canSkip;
   $('defer').hidden = !canSkip || gymRestDay(task,tomorrowKey());
   $('repeat').textContent = task && state.days[day]?.[task.id]

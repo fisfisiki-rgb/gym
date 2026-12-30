@@ -36,9 +36,9 @@
       return redlineMissedOn(tasks,k) ? false : tasks.some(t => state.days[k]?.[t.id]) ? true : null;
     };
     const mark = st.timeline[yesterday]?.mark, plan = plannedIds(yesterday);
-    const y = {known:mark === 'clean' || mark === 'slip', clean:mark === 'clean', creatine:line('creatine',yesterday), teeth:line('teeth',yesterday),
+    const y = {known:mark === 'clean' || mark === 'slip', clean:mark === 'clean', creatine:line('creatine',yesterday), teeth:line('teeth',yesterday), english:line('english',yesterday),
       gym:kept(t => t && isGymTask({id:'',...t}),yesterday), study:kept(t => isStudy60Task(t) || isStudy20Task(t),yesterday)};
-    y.lines = Number(y.creatine === false) + Number(y.teeth === false);
+    y.lines = Number(y.creatine === false) + Number(y.teeth === false) + Number(y.english === false);
 
     const habit = {}, weekdayRate = {};
     back(56).forEach((k, i) => {
@@ -71,7 +71,7 @@
       return [marks.filter(Boolean).length,marks.length];
     };
     const creatine = ratio('creatine'), teeth = ratio('teeth'), vow = Object.entries(state.command.vows || {}).filter(([i]) => Number(i) <= index).sort((a, b) => b[0] - a[0])[0]?.[1].text;
-    const important = t => Number(isCreatineTask(t) || isTeethTask(t)) * 2 + Number(Boolean(t.required));
+    const important = t => Number(isHardTask(t)) * 2 + Number(Boolean(t.required));
     const due = left.length && hour >= DAY_START ? left.map(t => ({t, due:day})) : state.tasks.filter(t => !t.once && plannedOn(t,tomorrow)).map(t => ({t, due:tomorrow}));
     const taken = new Set((state.army?.promises || []).filter(x => !x.res).map(x => x.task));
     const next = st.next && st.next.min - st.score, news = st.events.filter(e => ['up','down'].includes(e.type) && e.date >= shifted(day,-3)).at(-1)?.type;
@@ -94,7 +94,7 @@
       spareless:st.trial ? st.trial.allowed === st.trial.slips : st.slips.length >= st.tier.limit,
       days:Math.max(1,st.since ? Math.round((new Date(day + 'T12:00') - new Date(st.since + 'T12:00')) / 864e5) + 1 : 1), falls:st.events.filter(e => e.type === 'down').length, news,
       tip:st.trial ? 'Savunma sürüyor, terfi ondan sonra.' : !st.next ? 'Üstünüzde rütbe kalmadı.' : next > 0 ? st.next.name + ' için ' + next + ' puan daha.' : st.next.name + ' için puan hazır, temiz gün bekliyor.',
-      todayClean:goal.met && !st.todayOpen.length, creatineToday:line('creatine',day) !== false, teethToday:line('teeth',day) !== false,
+      todayClean:goal.met && !st.todayOpen.length, creatineToday:line('creatine',day) !== false, teethToday:line('teeth',day) !== false, englishToday:line('english',day) !== false,
       tasks:due.filter(x => !taken.has(x.t.id)).sort((a, b) => important(b.t) - important(a.t)).map(x => ({id:x.t.id, name:x.t.name, due:x.due})),
       did:(task, k) => satisfiedOn(k,task), off:k => Boolean(state.leave[k])
     };
@@ -212,7 +212,7 @@
 
   /* The page. */
   const subjects = {first:'Seninle tanışmak istiyor', up:'Terfini duydu', down:'Rütbeni duydu', kept:'Sözünü tuttuğunu biliyor', broken:'Tutmadığın sözü konuşacak', away:'Yokluğunu sordu', sick:'Hastalığını duydu',
-    both:'Dünü konuşmak istiyor', creatine:'Dünkü kreatini soracak', teeth:'Dünkü dişi soracak', trial:'Savunma için sözü var', edge:'Seni uyarmak istiyor', streak:'Serin için sözü var'};
+    both:'Dünü konuşmak istiyor', creatine:'Dünkü kreatini soracak', teeth:'Dünkü dişi soracak', english:'Dünkü İngilizceyi soracak', trial:'Savunma için sözü var', edge:'Seni uyarmak istiyor', streak:'Serin için sözü var'};
   function row(p, title, sub, badge, meter) {
     const face = node('img'), kind = kindOf(p), url = portraits.get(kind + phase()), b = node('button','armyRow');
     b.type = 'button';

@@ -26,8 +26,8 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 Rütbe, son 30 günde ne kadar düzenli olduğunu gösterir. Puan seni yükseltir, sicil o rütbede tutar. 13 basamak vardır: Teğmen’den İmparator’a.
 
 - **Puan.** Seri hedefini tuttuğun gün 10–16, tam gün 5, 1 saat ders 22, 20 dakika ders 8 puan getirir. Hedefin tutmadığı gün 35–95, yapılmayan 20 dakikalık ders 12 puan götürür. Kaçan hedef puanı rütbenin taban puanının altına indirmez ve tek başına rütbe düşürmez.
-- **Kreatin ve diş.** Biri bir gün bile kaçarsa bir rütbe, ikisi birden kaçarsa iki rütbe düşersin, puanın yeni rütbenin tabanına iner. Dinlenme günü de buna dahildir, yalnızca hastalık izni korur. İşaretlemediğin gün yapılmamış sayılır. Bu iki görev atlanamaz ve ertelenemez.
-- **Sicil.** Hedefin tutmuş ve kırmızı çizgin kaçmamışsa gün temizdir. Kreatin, diş fırçalama ve mühürlediğin görevler kırmızı çizgidir. Terfi için puan yetmez, son 30 gündeki eksik gün sayın da yeni rütbenin sınırını aşmamalı. Günde en fazla bir basamak yükselirsin.
+- **Kreatin, diş ve İngilizce.** Biri bir gün bile kaçarsa bir rütbe düşersin. Her biri ayrı sayılır: ikisi kaçarsa iki, üçü kaçarsa üç rütbe. Puanın yeni rütbenin tabanına iner. Dinlenme günü de buna dahildir, yalnızca hastalık izni korur. İşaretlemediğin gün yapılmamış sayılır. Bu üç görev atlanamaz ve ertelenemez. İngilizce görevini elle işaretleyemezsin, ders bitince uygulama işaretler.
+- **Sicil.** Hedefin tutmuş ve kırmızı çizgin kaçmamışsa gün temizdir. Kreatin, diş fırçalama, İngilizce kalıbı ve mühürlediğin görevler kırmızı çizgidir. Terfi için puan yetmez, son 30 gündeki eksik gün sayın da yeni rütbenin sınırını aşmamalı. Günde en fazla bir basamak yükselirsin.
 - **İhtar ve savunma.** Mühürlü görevin kaçarsa ya da eksik günler sınırı aşarsa rütben hemen düşmez, 7 günlük savunma başlar. Toparlarsan kalırsın, toparlayamazsan bir basamak inersin. 14 gün üst üste temiz geçersen sicil silinir.
 
   | Rütbe | 30 günde en çok eksik gün | Savunmada temiz gün | 30 günde dinlenme |
@@ -37,7 +37,7 @@ Rütbe, son 30 günde ne kadar düzenli olduğunu gösterir. Puan seni yükselti
   | Tuğgeneral – Orgeneral | 6 | 6 / 7 | 2 gün |
   | Mareşal – İmparator | 3 | 7 / 7 | 3 gün |
 
-- **İzin.** Karakter sayfasındaki **İzin bildir** ile son 30 günde hasta olduğun günleri sonradan da yazabilirsin. Dinlenme emrini yarın için ya da saat 12.00’ye kadar bugün için verirsin. Seri ve sicil izinli günleri saymaz, bildirim gelmez. Dinlenme gününde kreatin ve diş yine istenir ve hatırlatılır. Hastalık izninde harcanan Seri Koruma geri gelir.
+- **İzin.** Karakter sayfasındaki **İzin bildir** ile son 30 günde hasta olduğun günleri sonradan da yazabilirsin. Dinlenme emrini yarın için ya da saat 12.00’ye kadar bugün için verirsin. Seri ve sicil izinli günleri saymaz, bildirim gelmez. Dinlenme gününde kreatin, diş ve İngilizce yine istenir ve hatırlatılır. Hastalık izninde harcanan Seri Koruma geri gelir.
 - **Terfi beratı.** Her yeni rütbe kendi sayfasıyla gelir: emrindeki kişi sayısı, yeni yetkin, sorumluluğun ve daha önce yazdıysan kendine ödülün. Binbaşı, Tuğgeneral, Mareşal ve İmparator olurken istersen yemin edersin. İhtar ve düşüş de hangi günlerin buna yol açtığını yazar.
 - **Karargâh.** Her rütbe LifeQuest’te bir yetki açar: Birlik adı, Sancak, Demir Mühür, Dinlenme emri, Kurmay raporu, Haftanın emri, İkinci mühür, Günlük emir, Kişisel sefer, Nişan, Mühürlü mektup, Kanunname, Taç. Rütben düşerse yetki askıya alınır, yazdıkların silinmez. Rütbe altın vermez, eskiden açık olan hiçbir özelliği kilitlemez.
 - **Teftiş.** Tuğgeneral’den itibaren haftada bir akşam, o gün işaretlediğin bir görevin gerçekten yapılıp yapılmadığı sorulur. Yapılmadıysa işareti oradan geri alırsın.
@@ -51,7 +51,7 @@ Bu düzen geldiğinde mevcut rütbeler korundu, sicil o gün boş başladı. Kur
 
 - **Sahne** üç boyutlu çizilir. Parmağınla sağa sola kaydır, konuşmak için birine veya listedeki adına dokun. Günün saati, mevsim ve sancağının rengi sahneye yansır. Büyük birliklerde bir figür birden çok askeri temsil eder, oranı köşede yazar. Üç boyutlu çizim desteklenmiyorsa liste ve konuşmalar yine çalışır.
 - **Karargâhın.** 13 kişi rütben yükseldikçe katılır: Teğmenken Başçavuş Morel, trampetçi Luc ve er Dupin, sonra kantinci, cerrah, levazımcı, kurmay ve diğerleri. Ayrıca her gün ateşin başına bir derdi olan üç farklı er gelir. Yardım ettiğin er birkaç gün sonra sonucunu anlatmaya dönebilir.
-- **Neye göre konuşurlar?** Dünkü kreatinine, dişine, temiz veya eksik gününe, serine, rekoruna, savunmana, hata payının bitmesine, yaklaşan terfine, düşüşüne, iznine, yokluğuna, sürekli atladığın göreve, zayıf gününe, haftalık oranına, altınına, seviyelerine, mevsime, saate ve yeminine bakarlar. Bilmedikleri şeyi söylemezler.
+- **Neye göre konuşurlar?** Dünkü kreatinine, dişine, İngilizce dersine, temiz veya eksik gününe, serine, rekoruna, savunmana, hata payının bitmesine, yaklaşan terfine, düşüşüne, iznine, yokluğuna, sürekli atladığın göreve, zayıf gününe, haftalık oranına, altınına, seviyelerine, mevsime, saate ve yeminine bakarlar. Bilmedikleri şeyi söylemezler.
 - **Tekrar etmezler.** Her kişi elindeki sözleri kendine özgü bir sırayla söyler, hepsi bitmeden aynısına dönmez. Senin cevapların da her seferinde değişir. Herkesin kendi derdi, anısı, tavsiyesi ve ordugâhtaki diğerleri hakkında fikri vardır. Sorduğu soruya verdiğin cevabı günler sonra hatırlatabilir.
 - **Kişiliğin** verdiğin cevaplardan çıkar: dürüst, kararlı, sert, merhametli, gururlu, esprili, bahaneci veya alçakgönüllü. Askerler sana ona göre davranır, söylediğin söz başka birinin ağzından geri gelebilir.
 - **Güven** herkeste ayrıdır. Asıl iş kazandırır: temiz gün artırır, eksik gün azaltır. Bir kişiden konuşarak günde en çok 7 puan gelir. Güven 25, 40, 58, 72 ve 86 olunca kişinin hikâyesinin yeni bölümü açılır.
@@ -133,7 +133,7 @@ Doğru bilinen kalıp 1, 4, 12, 35 ve 100 gün arayla sorulur, sonra bırakılı
 
 **Defter** (`#kalip`) öğrendiklerini resimleriyle gösterir ve bütün listede Türkçe ya da İngilizce arama yapar. Seçtiğin kalıbı sıraya alabilir, bir sözü gerçekte kullandığını sayabilirsin. **Takıldığın anı ekle** bölümüne listede olmayan bir söz yazarsan, İngilizcesini ekledikten sonra sıradaki yeni kalıp o olur.
 
-Dersi bitirmek günde bir kez 10 altın ve 15 XP (Zekâ) verir. Rütbeni, serini ve günün görev yüzdesini etkilemez. Kayıtlar yedekte ve bulutta da saklanır.
+Ders her gün zorunludur. Listende **İngilizce kalıbını öğren** görevi olarak durur (saat 20.00) ve ders bitince kendiliğinden işaretlenir: 15 altın, 10 XP (Zekâ) ve patrona hasar. Kaçarsa kreatin ve diş gibi bir rütbe düşürür. Yarıda kapattığın ders kaldığı yerden sürer. Yeni kalıp ve günü gelen tekrar kalmadığında eskilerden üç tanesi sorulur, böylece her gün yapılacak bir ders olur. Kayıtlar yedekte ve bulutta da saklanır.
 
 ### Yöntemin dayanağı
 

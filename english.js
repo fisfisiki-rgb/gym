@@ -60,13 +60,21 @@
 
   /* The lesson. A queue of steps: a new phrase, the ones due today, the new one once more without its picture. */
   let run = null;
+  // The task on today's list that waits for this lesson. Missing it costs a rank.
+  const openTask = () => todayTasks().find(t => isEnglishTask(t) && !state.days[day]?.[t.id]) || null;
+  const steps = (type, list) => list.map(x => ({type, id:x.id}));
   function lesson(first = '', old = false) {
-    const d = data(), t = d.days[day] || {n:0}, fresh = !old && t.n < P.NEW_PER_DAY ? (first ? P.item(d,first) : P.nextNew(d)) : null;
-    const queue = [];
+    if (day !== dayKey()) refreshDay();
+    const d = data(), t = d.days[day] || {n:0}, over = P.finished(d,day), queue = [];
+    // Closed half way, the lesson goes on where it stopped. It does not start with another new phrase.
+    const fresh = !old && t.n < P.NEW_PER_DAY && (first || over || !t.n) ? (first ? P.item(d,first) : P.nextNew(d)) : null;
     if (fresh) queue.push({type:'learn', id:fresh.id});
-    if (!t.n || !fresh) queue.push(...P.due(d,day).map(x => ({type:'review', id:x.id})));
+    if (!over || !fresh) queue.push(...steps('review',P.due(d,day)));
+    const half = !over && !fresh && t.n && P.item(d,t.id);
+    if (half) queue.push({type:'recall', id:t.id});
+    if (!over && !queue.length) queue.push(...steps('practice',P.practice(d,day)));
     if (!queue.length) return toast('Bugünlük bitti. Sıradaki tekrarlar yarın.');
-    run = {queue, i:0, taught:[], good:0, asked:0};
+    run = {queue, i:0, taught:half ? [t.id] : [], good:0, asked:0};
     step();
     if (!dialog.open) dialog.showModal();
   }
@@ -103,7 +111,7 @@
     save();
     const other = P.nextNew(d);
     // Replace it by the next one, so that a known phrase does not cost the day.
-    if (other) run.queue.splice(run.i,1,{type:'learn', id:other.id}); else run.queue.splice(run.i,1);
+    run.queue.splice(run.i,1,...(other ? [{type:'learn', id:other.id}] : run.queue.length > 1 ? [] : steps('practice',P.practice(d,day))));
     toast('Tamam, onu atladım.');
     step();
   });
@@ -173,6 +181,11 @@
         run.asked++;
         if (m) run.good++;
         save();
+      } else if (s.type === 'practice' && !s.again) {
+        P.practised(d,m,day);
+        run.asked++;
+        if (m) run.good++;
+        save();
       }
       // What was forgotten is asked once more before the end.
       if (!m && (s.tries || 0) < 2) run.queue.push({...s, again:true, tries:(s.tries || 0) + 1});
@@ -187,10 +200,13 @@
   }
   // 5. The end: one plan for real life, because a phrase that is never used is lost.
   function ending() {
-    const d = data(), before = totals().level, won = P.finish(d,day), taught = run.taught.map(id => P.item(d,id)).filter(Boolean), x = taught.at(-1);
-    let items = [], level = before;
-    if (won) {level = totals().level; items = unlock(level);}
-    save();
+    if (day !== dayKey()) refreshDay();
+    const d = data(), task = openTask(), before = totals().level, won = P.finish(d,day,!task), taught = run.taught.map(id => P.item(d,id)).filter(Boolean), x = taught.at(-1);
+    let items = [], level = before, paid = won && {gold:won.g, xp:won.x, skill:'mind'};
+    // The tick brings its own award, damage and level. It can wait for steps the user added to the task.
+    if (won && task) paid = toggle(task) && {gold:state.days[day][task.id], xp:xpOf(day,task.id), skill:task.skill};
+    else if (won) {level = totals().level; items = unlock(level);}
+    if (!won || !paid || !task) save();
     const t = d.days[day] || {n:0}, days = P.streak(d,day), left = P.waiting(d,day).length, body = [];
     if (x) {
       body.push(scene(x,true,true),el('h2','phraseTr','Bugünün kalıbı cebinde'));
@@ -199,12 +215,13 @@
     body.push(el('div','phraseStats',
       el('span','',el('b','',String(P.learned(d).length)),'öğrenilen kalıp'),
       el('span','',el('b','',String(days)),'gün üst üste'),
-      won ? el('span','won',el('b','',`+${won.g} altın`),`+${won.x} XP Zekâ`) : null));
+      paid ? el('span','won',el('b','',`+${paid.gold} altın`),`+${paid.xp} XP ${skills[paid.skill][0]}`) : null));
+    if (openTask()) body.push(el('p','phraseNote',P.finished(d,day) ? 'Listedeki görevin alt adımları açık. Onları bitirip görevi işaretle.' : 'Saat 04.00’ü geçti ve yeni gün başladı. Bugünün dersi seni bekliyor.'));
     if (left) body.push(el('p','phraseNote',`${left} tekrar daha bekliyor. Acelesi yok, yarın yine sorarım.`));
     const more = t.n < P.NEW_PER_DAY && P.nextNew(d);
     run = null;
     paint('Bitti',body,[button('primary','Tamam',() => dialog.close()),more ? button('phraseQuiet','Bir tane daha öğren',() => lesson()) : null],'ending');
-    if (won) {
+    if (won && !task) {
       effects(null,true);
       if (level > before) items.length ? celebrate(items) : levelFlash(level);
     }
@@ -251,9 +268,10 @@
   /* The card on Bugün. */
   let peek = false;
   function card() {
-    const box = $('phraseCard'), d = look(), t = d.days[day], fresh = P.nextNew(d), waiting = P.due(d,day), done = !!t?.x, last = done && t.id && P.item(d,t.id);
+    const box = $('phraseCard'), d = look(), t = d.days[day], done = P.finished(d,day), last = t?.id && P.item(d,t.id), half = !done && t?.n ? last : null;
+    const fresh = half ? null : P.nextNew(d), due = P.due(d,day), waiting = due.length || fresh || half ? due : P.practice(d,day);
     if (!done) peek = false;
-    const x = done ? last : fresh || waiting[0];
+    const x = done ? last : half || fresh || waiting[0];
     box.hidden = !x && !done;
     if (box.hidden) return;
     const art = el('span','phraseThumb');
@@ -262,8 +280,9 @@
     nb.href = '#kalip';
     if (!done) {
       const parts = [fresh ? '1 yeni' : '', waiting.length ? waiting.length + ' tekrar' : '', `yaklaşık ${P.minutes(fresh ? 1 : 0,waiting.length)} dakika`].filter(Boolean);
-      box.replaceChildren(art,el('div','phraseText',el('small','',fresh ? 'Bugünün İngilizce kalıbı' : 'İngilizce tekrar'),el('strong','',fresh ? `“${x.tr}”` : waiting.length + ' kalıp seni bekliyor'),el('span','',parts.join(' · '))),
-        el('div','phraseGo',button('primary','Başla',() => lesson()),nb));
+      const duty = openTask() && state.leave?.[day]?.why !== 'sick' && linesToday().some(l => l.id === 'english') ? el('span','redlineTag',lineRisk(rankNow(),true)) : null;
+      box.replaceChildren(art,el('div','phraseText',el('small','',half ? 'Yarım kalan ders' : fresh ? 'Bugünün İngilizce kalıbı' : 'İngilizce tekrar'),el('strong','',half || fresh ? `“${x.tr}”` : waiting.length + ' kalıp seni bekliyor'),el('span','phraseMeta',parts.join(' · '),duty)),
+        el('div','phraseGo',button('primary',half ? 'Devam et' : 'Başla',() => lesson()),nb));
       return;
     }
     if (!x) return box.replaceChildren(el('div','phraseText',el('small','','İngilizce'),el('strong','','Bugünkü tekrarlar bitti')),el('div','phraseGo',nb));
@@ -276,16 +295,16 @@
   const view = {tab:'learned', group:'', text:'', limit:24};
   function book() {
     if ($('phrases').hidden) return;
-    const d = look(), all = P.learned(d), done = d.days[day], fresh = P.nextNew(d), waiting = P.due(d,day).length;
+    const d = look(), all = P.learned(d), t = d.days[day], done = P.finished(d,day), half = !done && t?.n, fresh = P.nextNew(d), waiting = P.due(d,day).length;
     const used = all.reduce((n, [, c]) => n + c.u,0), settled = all.filter(([, c]) => c.s >= P.DONE).length;
     $('phraseSums').replaceChildren(...[[all.length,'öğrenilen'],[settled,'yerleşen'],[P.streak(d,day),'gün üst üste'],[used,'gerçek kullanım']].map(([n, name]) => el('span','',el('b','',String(n)),name)));
-    $('phraseStart').hidden = !waiting && (done?.x || !fresh);
-    $('phraseStart').textContent = done?.x ? `Kalan ${waiting} tekrarı yap` : 'Bugünkü dersi başlat';
-    $('phraseStart').onclick = () => lesson('',!!done?.x);
-    $('phraseExtra').hidden = !done?.x || done.n >= P.NEW_PER_DAY || !fresh;
+    $('phraseStart').hidden = !waiting && done;
+    $('phraseStart').textContent = done ? `Kalan ${waiting} tekrarı yap` : half ? 'Derse devam et' : 'Bugünkü dersi başlat';
+    $('phraseStart').onclick = () => lesson('',done);
+    $('phraseExtra').hidden = !done || t.n >= P.NEW_PER_DAY || !fresh;
     $('phraseTomorrow').textContent = (() => {
       const later = all.filter(([, c]) => c.s < P.DONE && c.d > day).map(([, c]) => c.d).sort()[0];
-      return done?.x && !waiting ? later ? `Bugünkü ders bitti. Sıradaki tekrar: ${shortDate(later)}.` : 'Bugünkü ders bitti.' : done?.x ? `Bugünkü ders bitti, ${waiting} tekrar daha yapabilirsin.` : waiting ? `Bugün ${fresh ? '1 yeni kalıp ve ' : ''}${waiting} tekrar var.` : fresh ? 'Bugün 1 yeni kalıp var.' : 'Listedeki her kalıbı gördün.';
+      return done && !waiting ? later ? `Bugünkü ders bitti. Sıradaki tekrar: ${shortDate(later)}.` : 'Bugünkü ders bitti.' : done ? `Bugünkü ders bitti, ${waiting} tekrar daha yapabilirsin.` : half ? 'Bugünkü ders yarım kaldı.' : waiting ? `Bugün ${fresh ? '1 yeni kalıp ve ' : ''}${waiting} tekrar var.` : fresh ? 'Bugün 1 yeni kalıp var.' : 'Listedeki her kalıbı gördün. Bugün eskilerden üç tane var.';
     })();
     for (const b of $('phraseTabs').children) b.setAttribute('aria-pressed',String(b.dataset.tab === view.tab));
     list();
@@ -350,6 +369,9 @@
   for (const b of $('phraseTabs').children) b.onclick = () => {view.tab = b.dataset.tab; view.limit = 24; book();};
   $('phraseMoreRows').onclick = () => {view.limit += 48; list();};
   $('phraseExtra').onclick = () => lesson();
+
+  // The task on the list opens the lesson as well.
+  window.startPhrase = () => {if (!dialog.open) lesson();};
 
   const draw = () => {card(); book();};
   $('phraseClose').onclick = () => dialog.close();

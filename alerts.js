@@ -247,9 +247,9 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub || Notification.permission!=='granted') throw new Error('missing');
       const date = dayKey();
-      // Nothing rings on a sick day. A day of rest still asks for kreatin and teeth.
+      // Nothing rings on a sick day. A day of rest still asks for kreatin, teeth and English.
       const leave = Object.keys(state.leave).filter(k=>k>=date);
-      const offFor = t=>leave.filter(k=>state.leave[k].why==='sick' || !isCreatineTask(t) && !isTeethTask(t));
+      const offFor = t=>leave.filter(k=>state.leave[k].why==='sick' || !isHardTask(t));
       const tasks = state.tasks
         .filter(t=>canRemind(t) && t.notify!==false && !(t.once && satisfiedOn(date,t.id)))
         .map(t=>({

@@ -21,8 +21,8 @@ test('Cuma yalnızca salon antrenmanı kalkar, diğer altı gün ve ev egzersizl
   settleDays();
   assert.equal(present('gym'),false);
   assert.equal(present('main-bridge'),true);
-  assert.equal(todayTasks().length,18);
-  assert.equal(dayGoal().need,11);
+  assert.equal(todayTasks().length,19);
+  assert.equal(dayGoal().need,12);
   assert.equal(repeatText(gym),'Cuma hariç');
   assert.equal(state.plans[day].includes('gym'),false);
   for (const date of ['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31']) {

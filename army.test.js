@@ -48,7 +48,7 @@ test('Her rütbenin birliği kişi sayısıyla tutar ve her kişi bir rütbede k
 
 test('Herkesin her konuda sözü var ve her cümlenin bilgisi dolu', () => {
   const f = {...facts(), promise:'Kitap oku', morale:'iyi', kept:1, broken:1, promises:2, since:9, name:'x', home:'x', trade:'x'};
-  const topics = ['up','down','away','sick','rest','both','creatine','teeth','trial','streak','bad','good','done','night','kept','broken','small','edge','near','record','back','long','skip','badday','monday','sunday'];
+  const topics = ['up','down','away','sick','rest','both','creatine','teeth','english','trial','streak','bad','good','done','night','kept','broken','small','edge','near','record','back','long','skip','badday','monday','sunday'];
   for (const {id} of Cast.people) {
     const w = Words[id];
     for (const key of ['word','like','first','on','did','didnt','to','hub','bye','ask','story','quiz','me','trait','gossip','what','asks','tip','tale','view','chat','air','echo']) assert.ok(w[key],id + '.' + key);
@@ -89,10 +89,10 @@ test('Rastgele binlerce konuşma takılmadan yürür ve hafıza yedekten aynen d
     for (let d = 0; d < 28; d++) {
       day = plus(day,bit(.08) ? 9 : 1);
       index = Math.max(0,Math.min(12,index + any([0,0,0,0,1,-1])));
-      const known = bit(.9), creatine = any([true,true,true,false,null]), teeth = any([true,true,true,false,null]), lines = Number(creatine === false) + Number(teeth === false), trial = bit(.12);
+      const known = bit(.9), creatine = any([true,true,true,false,null]), teeth = any([true,true,true,false,null]), english = any([true,true,true,false,null]), lines = Number(creatine === false) + Number(teeth === false) + Number(english === false), trial = bit(.12);
       const clean = !lines && bit(.7), has = bit(.8);
       const f = facts({day, index, late:bit(.2), leave:any([null,null,null,null,null,'sick','rest']), gone:bit(.08) ? 4 : 0, trial:trial ? {} : null, clean7:2, need:5, spare:1, streak:Math.floor(rnd() * 40), gold:any([10,Math.floor(rnd() * 900)]),
-        y:{known, clean, creatine, teeth, lines, gym:any([null,true,false]), study:any([null,true,false])}, vow:has ? 'Söz.' : undefined, boss:has ? 'Dev' : null, skip:has ? 'Oku' : null, badDay:has ? 'Salı' : null,
+        y:{known, clean, creatine, teeth, english, lines, gym:any([null,true,false]), study:any([null,true,false])}, vow:has ? 'Söz.' : undefined, boss:has ? 'Dev' : null, skip:has ? 'Oku' : null, badDay:has ? 'Salı' : null,
         wd:new Date(day + 'T12:00Z').getUTCDay(), season:any(['winter','spring','summer','autumn']), phase:any(['dawn','day','dusk','night']), near:bit(.2), nextRank:index < 12 ? 'Paşa' : null, record:bit(.2), back:clean && bit(.3), badToday:has && bit(.2), spareless:bit(.1),
         open:bit(.5) ? 'Diş fırçalama' : '', left:Math.floor(rnd() * 4), todayClean:bit(.3), did:() => bit(.6), off:() => bit(.1), levels:{power:any([1,30,90]), mind:any([1,30,90]), health:5, focus:20, money:any([1,60]), charm:any([1,30,90])}});
       for (let n = 0; n < 4; n++) {
@@ -118,7 +118,7 @@ test('Rastgele binlerce konuşma takılmadan yürür ve hafıza yedekten aynen d
     }
   }
   assert.ok(steps > 20000);
-  for (const topic of ['first','up','down','kept','broken','away','sick','rest','both','creatine','teeth','trial','streak','gym','nogym','study','nostudy','rich','poor','boss','vow','done','night','good','bad','small','edge','near','record','back','long','skip','badday','monday','sunday','echo','chat']) assert.ok(topics.has(topic),'Hiç açılmayan konu: ' + topic);
+  for (const topic of ['first','up','down','kept','broken','away','sick','rest','both','creatine','teeth','english','trial','streak','gym','nogym','study','nostudy','rich','poor','boss','vow','done','night','good','bad','small','edge','near','record','back','long','skip','badday','monday','sunday','echo','chat']) assert.ok(topics.has(topic),'Hiç açılmayan konu: ' + topic);
 });
 
 test('Konuşmanın konusu yapılanlara göre seçilir', () => {
@@ -134,6 +134,7 @@ test('Konuşmanın konusu yapılanlara göre seçilir', () => {
   assert.equal(next({y:y(false,true)}),'creatine');
   assert.equal(next({y:y(true,false)}),'teeth');
   assert.equal(next({y:y(false,false)}),'both');
+  assert.equal(next({y:{...y(true,true), english:false}}),'english');
   assert.equal(next({index:7, y:y(false,true)}),'up');
   assert.equal(next({index:5, y:y(false,true)}),'down');
   assert.equal(next({gone:5}),'away');

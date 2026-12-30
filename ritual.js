@@ -42,7 +42,7 @@ function picksFirst(tasks) {
 }
 function markPick(row, task, earned) {
   const index = todayPicks().findIndex(p=>p.id===task.id);
-  if (index<0 && (earned || !(task.id==='book' || isStudy20Task(task) || isStudy60Task(task)))) return;
+  if (index<0 && (earned || !(task.id==='book' || isStudy20Task(task) || isStudy60Task(task) || isEnglishTask(task)))) return;
   const line = node('div','pickLine');
   if (index>=0) {
     row.classList.add('picked','withExtra');
@@ -50,10 +50,10 @@ function markPick(row, task, earned) {
     row.append(line);
   }
   if (!earned) {
-    const button = node('button','taskFocus','Odaklan');
+    const lesson = isEnglishTask(task), button = node('button','taskFocus',lesson ? 'Başla' : 'Odaklan');
     button.type = 'button';
-    button.setAttribute('aria-label',task.name+' için odak seansı');
-    button.onclick = () => openCamp(task.id);
+    button.setAttribute('aria-label',lesson ? 'İngilizce dersini başlat' : task.name+' için odak seansı');
+    button.onclick = () => lesson ? startPhrase() : openCamp(task.id);
     (index>=0 ? line : row.querySelector('.gain')).append(button);
   }
 }
