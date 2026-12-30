@@ -168,7 +168,7 @@ const library = [
   {id:'pomodoro', skill:'mind', icon:'bolt', effort:'mid', gold:20, name:'Pomodoro tamamla', target:3, note:'25 dakika çalış, 5 dakika ara'},
   {id:'review', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Günün ders notlarını tekrar et', time:'20:30', days:[1,2,3,4,5]},
   {id:'solve', skill:'mind', icon:'star', effort:'mid', gold:15, name:'5 soru çöz', side:true},
-  {id:'words', skill:'mind', icon:'book', effort:'mid', gold:15, name:'10 İngilizce kelime öğren', side:true},
+  {id:'words', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Bir İngilizce kalıbı gerçekten kullan', note:'Konuşurken, mesajda ya da kendi kendine: bir cümle yeter.', side:true},
   {id:'video', skill:'mind', icon:'star', effort:'easy', gold:10, name:'İngilizce bir video izle', side:true},
   {id:'article', skill:'mind', icon:'book', effort:'mid', gold:15, name:'Bir makale oku', side:true},
   {id:'read15', skill:'mind', icon:'book', effort:'mid', gold:15, name:'15 dakika kitap oku', side:true},

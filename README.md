@@ -118,6 +118,36 @@ Napolyon’a atfedilen sözler Türkçeye kısaltılarak çevrildi. Her sözün 
 
 `assets/` altında görsellerle birlikte DM Sans ve Source Serif yazı tipleri ve OFL lisansları bulunur. Uygulama çevrimiçiyken bu dosyaları sonraki çevrimdışı açılışlar için saklar.
 
+## İngilizce kalıplar
+
+**Bugün** sayfasındaki kart her gün bir kalıp öğretir: “Başın sağ olsun”, “Yav he he”, “Kolay gelsin” gibi, İngilizceye kelime kelime çevrilemeyen günlük sözler. Listede 236 kalıp vardır ve her birinin kendi resmi vardır. İlk ders yaklaşık bir dakikadır. Tekrarlar birikince günde ortalama beş kısa soru eklenir. İstersen aynı gün ikinci bir kalıp daha alabilirsin, üçüncüsü verilmez.
+
+Ders sırası:
+
+1. **Önce sen dene.** Resim, durum ve Türkçesi görünür. Tahminini yazabilir ya da içinden söyleyebilirsin.
+2. **Böyle denir.** İngilizcesi balonun içine gelir. Neden öyle dendiği, yapılan kelime kelime hata ve iki başka söyleyiş yanındadır. **Dinle** ve **Yavaş** düğmeleri telefonun kendi sesini kullanır.
+3. **Kelimeleri sıraya koy.** İki üç yabancı kelime arasından doğru cümleyi kurarsın.
+4. **Hatırla.** Günü gelen eski kalıplar sorulur, sonra yenisi bir kez de resimsiz sorulur.
+
+Doğru bilinen kalıp 1, 4, 12, 35 ve 100 gün arayla sorulur, sonra bırakılır. Zorlandığın yarı arayla gelir, bilemediğin ertesi gün baştan başlar. İlk iki aşamada resim de görünür, sonra yalnız karşındakinin sözü ve Türkçesi kalır. “Bunu zaten biliyorum” dediğin kalıp atlanır ve yerine hemen yenisi gelir.
+
+**Defter** (`#kalip`) öğrendiklerini resimleriyle gösterir ve bütün listede Türkçe ya da İngilizce arama yapar. Seçtiğin kalıbı sıraya alabilir, bir sözü gerçekte kullandığını sayabilirsin. **Takıldığın anı ekle** bölümüne listede olmayan bir söz yazarsan, İngilizcesini ekledikten sonra sıradaki yeni kalıp o olur.
+
+Dersi bitirmek günde bir kez 10 altın ve 15 XP (Zekâ) verir. Rütbeni, serini ve günün görev yüzdesini etkilemez. Kayıtlar yedekte ve bulutta da saklanır.
+
+### Yöntemin dayanağı
+
+- Önce tahmin edip sonra doğruyu görmek, doğruyu baştan okumaktan daha iyi hatırlatıyor ([Potts ve Shanks, 2014](https://discovery-pp.ucl.ac.uk/id/eprint/1399515)).
+- Akıldan çağırmak, tekrar tekrar bakmaktan daha kalıcı ([Karpicke ve Roediger, 2008](https://pubmed.ncbi.nlm.nih.gov/18276894/)).
+- Aralıklı çalışma yabancı dilde belirgin biçimde üstün ([Kim ve Webb, 2022](https://ir.lib.uwo.ca/etd/8600/)). Uygun ara, ne kadar süre hatırlamak istediğinle büyüyor ([Cepeda ve ark., 2008](https://pubmed.ncbi.nlm.nih.gov/19076480/)). 1, 4, 12, 35 ve 100 günlük dizi bu ilkelere göre seçilmiştir, birebir denenmiş değildir.
+- Resimler deyimlerin anlamını ve biçimini hatırlatmaya yardım etti ([Szczepaniak ve Lew, 2011](https://repozytorium.amu.edu.pl/handle/10593/1126)). Başka bir çalışmada anlama yaradı, kelimelere pek yaramadı ([Boers ve ark., 2009](https://doi.org/10.1177/1362168809341505)). Kelimeleri sıraya koyma adımı bu yüzden var.
+- “Görsel öğrenen” diye ayrı bir insan tipi için sağlam kanıt yok ([Pashler ve ark., 2008](https://pubmed.ncbi.nlm.nih.gov/26162104/)). Resimler herkese yaradığı için kullanılıyor.
+- Sesli söylenen kelimeler daha iyi tanınıyor ([MacLeod ve ark., 2010](https://uwaterloo.ca/memory-attention-cognition-lab/sites/default/files/uploads/files/jeplmc10-2.pdf)).
+- Anlamca yakın kelimeler birlikte çalışılınca daha çok karıştırılıyor ([Nakata ve Suzuki, 2019](https://eric.ed.gov/?id=EJ1221509)). Arka arkaya gelen kalıplar bu yüzden farklı konulardan.
+- “Şu olursa bunu yaparım” planları niyeti davranışa çevirmeyi artırıyor ([Gollwitzer ve Sheeran, 2006](https://doi.org/10.1016/S0065-2601(06)38002-1)). Dersin son ekranındaki plan bunun için.
+
+Dosyalar: `english-words.js` kalıpları, `english-art.js` çizimleri, `english-plan.js` tekrar planını, `english.js` ekranları taşır.
+
 ## Haftalık savaş ve ekipman
 
 - [Savaş](https://fisfisiki-rgb.github.io/gym/quest.html#savas) ekranında pazartesi 04.00'te dört düşmandan sıradaki gelir. Düşmanın canı hafta başında görev planına göre bir kez belirlenir (500–10.000). Seri hedefini haftada 5 gün tutturan yener. Ekipman, zayıf nokta, tek seferlik ve yan görevler hesaba katılmaz, bu yüzden zaferi hızlandırır. Hafta içinde görev eklemek veya silmek hedefi değiştirmez. Bu kuraldan önceki haftalarda can 1.000 olarak kalır. Kolay, orta ve zor görevler sırasıyla 25, 50 ve 100 hasar verir. Yetenek seviyen her artışta 2 ek hasar kazandırır (en fazla 50). Yan görevler de hasar verir.

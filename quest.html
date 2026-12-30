@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="analytics.css?v=46">
   <link rel="stylesheet" href="command.css?v=57">
   <link rel="stylesheet" href="army.css?v=61">
+  <link rel="stylesheet" href="english.css?v=65">
   <link rel="stylesheet" href="dark.css?v=59">
   <script src="theme.js?v=46"></script>
 </head>
@@ -212,6 +213,55 @@
       <div class="boxHead next"><h2>Canavar rehberi</h2><span id="winTotal"></span></div>
       <div id="bestiary" class="bestiary"></div>
       <h2 class="next" id="trophyTitle">Savaş geçmişi</h2><div id="trophies"></div>
+    </section>
+    <section id="phrases" aria-labelledby="phrasesTitle" hidden>
+      <a href="#gorevler" class="phraseBack"><span class="phraseIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>Bugün</a>
+      <h1 id="phrasesTitle">İngilizce kalıp defterin</h1>
+      <section class="rankPanel" aria-label="Durum">
+        <div id="phraseSums"></div>
+        <div class="phraseHead"><p id="phraseTomorrow"></p><span class="phraseGo"><button type="button" class="secondary" id="phraseExtra">Bir tane daha öğren</button><button type="button" class="primary" id="phraseStart"></button></span></div>
+      </section>
+      <section class="rankPanel" aria-label="Kalıplar">
+        <div class="phraseTabs" id="phraseTabs" role="group" aria-label="Hangi kalıplar">
+          <button type="button" data-tab="learned" aria-pressed="true">Öğrendiklerim</button>
+          <button type="button" data-tab="all" aria-pressed="false">Hepsi</button>
+        </div>
+        <div class="phraseFind">
+          <input id="phraseSearch" type="search" placeholder="Kalıp ara" aria-label="Kalıp ara" autocomplete="off" enterkeyhint="search">
+          <select id="phraseGroup" aria-label="Konu"><option value="">Her konu</option></select>
+        </div>
+        <p id="phraseEmpty" hidden></p>
+        <div id="phraseList"></div>
+        <button type="button" class="secondary" id="phraseMoreRows" hidden></button>
+      </section>
+      <section class="rankPanel" aria-label="Kendi kalıpların">
+        <details id="phraseAdd">
+          <summary>Takıldığın anı ekle</summary>
+          <form id="phraseForm">
+            <label>Türkçe ne demek istedin?<input id="phraseTrIn" maxlength="120" required autocomplete="off" placeholder="Örneğin: gözüm yemedi"></label>
+            <div id="phraseSimilar" hidden></div>
+            <label><span>İngilizcesi <small>(bilmiyorsan boş bırak, sonra eklersin)</small></span><input id="phraseEnIn" maxlength="120" autocomplete="off" autocapitalize="sentences" lang="en"></label>
+            <label><span>Ne oldu? <small>(istersen)</small></span><input id="phraseWhenIn" maxlength="200" autocomplete="off" placeholder="Toplantıda söz almam istendi"></label>
+            <button class="primary" id="phraseSave">Ekle</button>
+          </form>
+        </details>
+        <div id="phraseOwnList"></div>
+      </section>
+      <section class="rankPanel phraseMethod" aria-label="Yöntem">
+        <details>
+          <summary>Yöntem ve dayandığı araştırmalar</summary>
+          <dl>
+            <div><dt>Önce tahmin et, sonra gör</dt><dd>Yanlış tahminden sonra doğruyu görmek, doğruyu baştan okumaktan daha iyi hatırlatıyor (<a href="https://discovery-pp.ucl.ac.uk/id/eprint/1399515" target="_blank" rel="noopener">Potts ve Shanks, 2014</a>). Bu yüzden bilmesen de önce sorarım.</dd></div>
+            <div><dt>Okumak yerine hatırla</dt><dd>Kelimeyi akıldan çağırmak, tekrar tekrar bakmaktan çok daha kalıcı (<a href="https://pubmed.ncbi.nlm.nih.gov/18276894/" target="_blank" rel="noopener">Karpicke ve Roediger, 2008</a>). Her tekrar Türkçeden İngilizceye sorulur, çünkü sen o yönde takılıyorsun.</dd></div>
+            <div><dt>1, 4, 12, 35 ve 100 gün arayla</dt><dd>48 deneyin toplu incelemesinde aralıklı çalışma dil öğrenmede belirgin biçimde üstün çıktı, uzun aralar uzun vadede daha iyiydi (<a href="https://ir.lib.uwo.ca/etd/8600/" target="_blank" rel="noopener">Kim ve Webb, 2022</a>). Ara, ne kadar süre hatırlamak istediğinle büyür (<a href="https://pubmed.ncbi.nlm.nih.gov/19076480/" target="_blank" rel="noopener">Cepeda ve ark., 2008</a>). Gün sayılarını bu ilkelere göre ben seçtim, tam bu dizi denenmiş değil.</dd></div>
+            <div><dt>Her kalıba bir resim</dt><dd>Deyimler resimle öğretilince hem anlamı hem söylenişi daha iyi hatırlandı (<a href="https://repozytorium.amu.edu.pl/handle/10593/1126" target="_blank" rel="noopener">Szczepaniak ve Lew, 2011</a>). Başka bir çalışmada resim anlama yaradı, kelimelere pek yaramadı (<a href="https://doi.org/10.1177/1362168809341505" target="_blank" rel="noopener">Boers ve ark., 2009</a>). Kelimeleri sıraya koyma adımı bu yüzden var.</dd></div>
+            <div><dt>Resim herkese yarar</dt><dd>“Görsel öğrenen” diye ayrı bir insan tipi olduğuna dair sağlam kanıt yok (<a href="https://pubmed.ncbi.nlm.nih.gov/26162104/" target="_blank" rel="noopener">Pashler ve ark., 2008</a>). Resimler tipinden dolayı değil, insan belleği resmi iyi tuttuğu için burada.</dd></div>
+            <div><dt>Sesli söyle</dt><dd>Sesli söylenen kelimeler sessiz okunanlardan daha iyi tanınıyor (<a href="https://uwaterloo.ca/memory-attention-cognition-lab/sites/default/files/uploads/files/jeplmc10-2.pdf" target="_blank" rel="noopener">MacLeod ve ark., 2010</a>).</dd></div>
+            <div><dt>Benzerler yan yana gelmez</dt><dd>Anlamca yakın kelimeler birlikte çalışılınca daha çok karıştırılıyor (<a href="https://eric.ed.gov/?id=EJ1221509" target="_blank" rel="noopener">Nakata ve Suzuki, 2019</a>). Arka arkaya gelen günlerde konular bu yüzden farklı.</dd></div>
+            <div><dt>“Aklımdan bu geçerse, şunu derim”</dt><dd>Böyle kurulan planlar 94 denemede niyeti davranışa çevirmeyi belirgin biçimde artırdı (<a href="https://doi.org/10.1016/S0065-2601(06)38002-1" target="_blank" rel="noopener">Gollwitzer ve Sheeran, 2006</a>). Dersin sonundaki plan bunun için.</dd></div>
+          </dl>
+        </details>
+      </section>
     </section>
     <section id="army" aria-labelledby="armyTitle" hidden>
       <div class="armyTop">
@@ -443,6 +493,7 @@
         </div>
         <a href="#savas" id="miniBoss"><canvas width="164" height="164" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       </div>
+      <section id="phraseCard" class="phraseCard" aria-label="Günün İngilizce kalıbı" hidden></section>
       <div class="taskTools">
         <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
         <button type="button" id="quickPlan" aria-haspopup="dialog">Planla</button>
@@ -1017,6 +1068,14 @@
   <dialog id="beratDialog" class="berat" aria-labelledby="beratTitle">
     <div id="beratBody"></div>
   </dialog>
+  <dialog id="phraseDialog" class="phraseDialog" aria-labelledby="phraseTitle">
+    <div class="phraseTop">
+      <div id="phraseSteps" class="phraseSteps" role="img"></div>
+      <button type="button" id="phraseClose" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div id="phraseBody" class="phraseBody"></div>
+    <div id="phraseActions" class="phraseActions"></div>
+  </dialog>
   <dialog id="talkDialog" aria-labelledby="talkName">
     <div id="talkView"></div>
     <div class="talkTop">
@@ -1075,10 +1134,10 @@
     })();
   </script>
   <script src="art.js?v=59"></script>
-  <script src="character.js?v=61"></script>
+  <script src="character.js?v=65"></script>
   <script src="napoleon-rights.js?v=58"></script>
   <script src="napoleon.js?v=60"></script>
-  <script src="library.js?v=52"></script>
+  <script src="library.js?v=65"></script>
   <script src="battle-model.js?v=56"></script>
   <script src="battle-dragon.js?v=56"></script>
   <script src="battle-enemies.js?v=56"></script>
@@ -1087,7 +1146,7 @@
   <script src="insights.js?v=57"></script>
   <script src="tale.js?v=42"></script>
   <script src="ritual.js?v=57"></script>
-  <script src="quest.js?v=58"></script>
+  <script src="quest.js?v=65"></script>
   <script src="study.js?v=59"></script>
   <script src="camp.js?v=59"></script>
   <script src="napoleon-save.js?v=57"></script>
@@ -1097,11 +1156,15 @@
   <script src="army-words.js?v=64"></script>
   <script src="army-words-more.js?v=64"></script>
   <script src="army-talk.js?v=64"></script>
-  <script src="cloud.js?v=61"></script>
+  <script src="english-words.js?v=65"></script>
+  <script src="english-art.js?v=65"></script>
+  <script src="english-plan.js?v=65"></script>
+  <script src="cloud.js?v=65"></script>
   <script src="alerts.js?v=58"></script>
   <script src="journey.js?v=52"></script>
-  <script src="analytics.js?v=57"></script>
+  <script src="analytics.js?v=65"></script>
   <script src="command.js?v=61"></script>
   <script src="army.js?v=64"></script>
+  <script src="english.js?v=65"></script>
 </body>
 </html>

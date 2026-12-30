@@ -96,6 +96,8 @@ const ScienceMetrics = (() => {
         gold += f.g || 0;
         xp += f.x || 0;
       }
+      gold += state.english?.days?.[k]?.c || 0;
+      xp += state.english?.days?.[k]?.x || 0;
       const r = ritualOf(k);
       const mood = r?.closed && Number.isInteger(r.mood) ? r.mood : null;
       const kept = k === day

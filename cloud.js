@@ -175,7 +175,7 @@
       Object.values(data.bonuses||{}).reduce((n,b)=>n+(b?.gold||0),0);
     const lootGold=Object.values(data.chests||{}).reduce((n,c)=>n+c.gold,0) +
       Object.values(data.rituals||{}).reduce((n,r)=>n+(r.chest||0),0) +
-      Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0);
+      Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0) + EnglishPlan.earned(data.english).gold;
     const gold = data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
     const completed = today.length ? 'Bugün tamamlananlar · '+today.slice(0,4).join(', ')+(today.length>4?'…':'') : 'Bugün tamamlanan görev yok';
     return data.tasks.length+' görev · '+count+' tik · '+gold+' altın. '+completed+'.' +
@@ -543,6 +543,8 @@
     if (napoleon) data.napoleon = napoleon;
     const army = ArmyTalk.clean(raw.army);
     if (army) data.army = army;
+    const english = EnglishPlan.clean(raw.english);
+    if (english) data.english = english;
     return withSkills(data);
   }
   function snapshotJson() {

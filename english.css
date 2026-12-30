@@ -1,0 +1,182 @@
+/* The daily English phrase: card on Bugün, lesson and notebook. */
+.phraseCard {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:12px 0;padding:10px 14px 10px 10px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--soft-shadow)}
+.phraseCard[hidden] {display:none}
+.phraseArt {stroke:none}
+.phraseThumb {display:block;overflow:hidden;border-radius:12px;line-height:0}
+.phraseThumb svg {width:100%;height:auto}
+.phraseCard .phraseThumb {width:116px}
+.phraseText {display:grid;gap:3px;min-width:0;justify-items:start}
+.phraseText small,.phraseText>span {font-size:13px;color:var(--dim)}
+.phraseText strong {font:650 20px/1.2 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.phraseText .phraseEn {color:var(--ink);font-size:16px;font-weight:650}
+.phraseGo {display:flex;align-items:center;gap:12px}
+.phraseBook {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--accent);font-size:14px;font-weight:650;text-decoration:none}
+.phraseIcon {display:inline-grid;place-items:center;flex:none}
+.phraseIcon svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.phraseSpeak,.phraseSlow,.phraseUsed {display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:650}
+.phraseSlow {color:var(--dim)}
+.phrasePeek {color:var(--accent)}
+.phraseEn mark {background:linear-gradient(transparent 58%,#ffd96b 58%,#ffd96b 94%,transparent 94%);color:inherit;padding:0 1px}
+
+/* Lesson: a full page on phones, a tall card elsewhere. */
+#phraseDialog {width:min(480px,94%);max-height:min(860px,94dvh);padding:0;overflow:hidden;border-radius:26px}
+#phraseDialog[open] {display:flex;flex-direction:column}
+.phraseTop {display:flex;align-items:center;gap:12px;flex:none;padding:12px 12px 6px 18px}
+.phraseSteps {display:flex;flex:1;gap:4px}
+.phraseSteps i {flex:1;height:6px;border-radius:9px;background:var(--line);transition:background .25s}
+.phraseSteps .past {background:var(--honey)}
+.phraseSteps .now {background:linear-gradient(90deg,var(--honey) 45%,var(--line) 45%)}
+#phraseClose {display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;color:var(--dim)}
+#phraseClose svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round}
+.phraseBody {display:grid;grid-auto-rows:max-content;align-content:start;gap:12px;flex:1 1 auto;min-height:0;padding:4px 18px 16px;overflow-y:auto;overscroll-behavior:contain}
+.phraseBody>* {margin:0;min-width:0}
+.phraseBody h2:focus {outline:0}
+.phraseKicker {color:var(--accent);font-size:14px;font-weight:700}
+.phraseActions {display:grid;gap:6px;flex:none;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.phraseActions .primary {min-height:52px;font-size:16.5px}
+.phraseQuiet {min-height:42px;color:var(--dim);font-size:14.5px;font-weight:600}
+.phraseScene {position:relative;overflow:hidden;border-radius:18px;line-height:0}
+.phraseScene>svg {width:100%;height:auto}
+/* Heads and bubbles only, where words need the room. */
+.phraseScene.short {aspect-ratio:360/164}
+.short .bubble {min-height:32%;top:4%}
+.bubble {position:absolute;top:3%;display:grid;place-items:center;max-width:47%;min-height:23%;padding:7px 10px;border:2.2px solid #2a2320;border-radius:15px;background:#fff;color:#2a2320;font:650 13.5px/1.22 var(--sans);text-align:center;text-wrap:balance}
+.bubble::after {content:'';position:absolute;bottom:-9px;width:13px;height:13px;border:solid #2a2320;border-width:0 2.2px 2.2px 0;background:inherit;transform:rotate(45deg) skew(12deg,12deg)}
+.bubble.theirs {left:2.5%}
+.bubble.theirs::after {left:26%}
+.bubble.mine {right:2.5%;background:#fff6d0;font-size:15px}
+.bubble.mine::after {right:26%}
+.bubble.mine.hidden {min-width:22%;font:700 24px/1 var(--serif)}
+.bubble.mine.long {font-size:14px}
+.alone .bubble.mine {max-width:62%}
+.phraseTr {font:650 27px/1.18 var(--serif);letter-spacing:-.03em;text-wrap:balance}
+.phraseBig {font:700 27px/1.2 var(--sans);letter-spacing:-.03em;text-wrap:balance}
+.phraseSit {color:var(--dim);font-size:15.5px;line-height:1.45}
+.phraseUnder {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.phraseSmallTr {color:var(--dim);font:550 17px var(--serif)}
+.phraseSound {display:flex;gap:6px}
+#phraseDialog .phraseType {min-height:50px;border-radius:13px}
+.phraseVerdict {display:grid;gap:2px;padding:10px 13px;border-radius:13px;background:var(--butter);font-size:14.5px}
+.phraseVerdict small {color:var(--dim);font-size:13.5px;overflow-wrap:anywhere}
+.phraseVerdict.good b {color:var(--success)}
+.phraseChips {display:flex;flex-wrap:wrap;gap:6px}
+.phraseChips span {padding:4px 10px;border-radius:9px;background:var(--butter);color:var(--accent);font-size:12.5px;font-weight:650}
+.phraseChips .tone-k {background:#f9e0da;color:#8f3128}
+.phraseWhy {color:var(--ink);font-size:15.5px;line-height:1.5}
+.phraseNo {font-size:14.5px;color:var(--dim)}
+.phraseNo b {font-weight:650}
+.phraseNo s {color:var(--danger);text-decoration-thickness:2px}
+.phraseAlt b {font-size:14px}
+.phraseAlt ul {display:grid;gap:7px;margin:7px 0 0;padding:0;list-style:none}
+.phraseAlt li {display:grid;gap:1px;padding-left:12px;border-left:3px solid var(--honey);font-size:15.5px;font-weight:650}
+.phraseAlt small {color:var(--dim);font-size:13px;font-weight:500}
+.phraseMore summary {display:flex;align-items:center;min-height:42px;color:var(--accent);font-size:14.5px;font-weight:650;cursor:pointer}
+.phraseMore[open] {display:block}
+.phraseMore>*+* {margin:0 0 10px}
+.phraseSlots,.phraseTiles {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.phraseSlots {min-height:62px;padding:8px;border-radius:15px;background:var(--butter);align-items:center}
+.slot {width:46px;height:44px;border-bottom:2.5px solid var(--accent);opacity:.35}
+.tile {min-height:46px;padding:0 14px;border:1px solid #cdbb95;border-bottom-width:3px;border-radius:12px;background:var(--card);color:var(--ink);font-size:17px;font-weight:650}
+.tile:active:not(:disabled) {transform:translateY(2px);border-bottom-width:1px;margin-bottom:2px}
+.phraseTiles .tile:disabled {opacity:.22}
+.phraseSlots.good .tile {border-color:var(--success);color:var(--success)}
+.phraseSlots.wrong {animation:phraseShake .32s}
+@keyframes phraseShake {25% {transform:translateX(-6px)} 50% {transform:translateX(5px)} 75% {transform:translateX(-3px)}}
+.phraseNote {min-height:20px;color:var(--dim);font-size:14px;text-align:center}
+.phraseNote.good {color:var(--success);font-weight:650}
+.phraseCue {display:grid;gap:10px;padding:22px 18px;border-radius:18px;background:var(--butter)}
+.phraseCue p {margin:0;color:var(--ink);font:650 20px/1.35 var(--sans);letter-spacing:-.02em}
+.phraseCue p::before {content:'“'}
+.phraseCue p::after {content:'”'}
+.phraseCue small {color:var(--dim);font-size:14.5px;line-height:1.45}
+.phraseGrades {display:flex;gap:8px}
+.grade {display:grid;flex:1;align-content:center;gap:2px;min-height:58px;padding:6px 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font-size:15px}
+.grade small {color:var(--dim);font-size:12px}
+.grade.g0 b {color:var(--danger)}
+.grade.g2 b {color:var(--success)}
+.grade.best {border-color:currentColor;background:var(--butter)}
+.phrasePlan {color:var(--ink);padding:14px 16px;border-radius:15px;background:var(--butter);font-size:16px;line-height:1.5}
+.phraseStats,#phraseSums {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.phraseStats span,#phraseSums span {display:grid;gap:1px;justify-items:center;padding:11px 6px;border:1px solid var(--line);border-radius:14px;color:var(--dim);font-size:12.5px;text-align:center}
+.phraseStats b,#phraseSums b {color:var(--ink);font-size:19px}
+.phraseStats .won b {color:var(--gold)}
+
+/* Notebook. */
+#phrases .phraseBack {display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-top:10px;color:var(--accent);font-size:14.5px;font-weight:650;text-decoration:none}
+#phrases h1 {margin:0 0 16px;font:650 32px/1.15 var(--serif);letter-spacing:-.035em}
+#phraseSums {grid-template-columns:repeat(4,1fr)}
+#phrases .rankPanel p {margin:0}
+#phraseTomorrow {color:var(--dim);font-size:14.5px}
+.phraseHead {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.phraseFind {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.phraseFind input,.phraseFind select,#phraseForm input {width:100%;min-width:0;min-height:46px;padding:0 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:500 16px var(--sans)}
+.phraseFind select {width:auto;max-width:170px}
+.phraseTabs {display:flex;gap:4px;padding:4px;border-radius:13px;background:var(--butter);justify-self:start}
+.phraseTabs button {min-height:40px;padding:0 14px;border-radius:10px;color:var(--dim);font-size:14px;font-weight:650}
+.phraseTabs [aria-pressed=true] {background:var(--card);color:var(--accent);box-shadow:0 1px 4px #5e441022}
+.phraseGallery {display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.phraseTile {display:grid;align-content:start;justify-items:start;gap:5px;min-width:0;padding:8px 8px 11px;border:1px solid var(--line);border-radius:17px;text-align:left;content-visibility:auto;contain-intrinsic-size:200px 220px}
+.phraseTile .phraseThumb {width:100%}
+.phraseTile>b {padding:0 4px;font:650 17px/1.2 var(--serif)}
+.phraseTileEn {padding:0 4px;color:var(--dim);font-size:14px}
+.phraseDots {display:flex;gap:4px;padding:3px 4px 0}
+.phraseDots i {width:15px;height:5px;border-radius:5px;background:var(--line)}
+.phraseDots .on {background:var(--honey)}
+.phraseRows {display:grid}
+.phraseRow {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}
+.phraseRow>span {display:grid;gap:2px;min-width:0}
+.phraseRow b {font-size:16px}
+.phraseRow small {color:var(--dim);font-size:13.5px}
+.phraseRow .state {flex:none;color:var(--accent);font-size:12.5px;font-style:normal;font-weight:650}
+.phraseRow .settled {color:var(--success)}
+#phraseEmpty {color:var(--dim);font-size:15px}
+#phraseForm {display:grid;gap:12px;margin-top:12px}
+#phraseForm label {display:grid;gap:6px;font-size:14px;font-weight:650}
+#phraseForm small {color:var(--dim);font-weight:500}
+#phraseSimilar {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#phraseSimilar[hidden] {display:none}
+#phraseForm .primary {justify-self:start}
+#phraseOwnList {display:grid}
+.phraseOwn {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 0;border-top:1px solid var(--line)}
+.phraseOwn>span {display:grid;gap:2px;flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.phraseOwn small {color:var(--dim);font-size:13.5px}
+#phrases details>summary {display:flex;align-items:center;min-height:44px;font:650 19px/1.2 var(--serif);cursor:pointer}
+.phraseMethod dl {display:grid;gap:14px;margin:10px 0 0}
+.phraseMethod dt {font-size:15.5px;font-weight:700}
+.phraseMethod dd {margin:3px 0 0;color:var(--dim);font-size:14.5px;line-height:1.55}
+.phraseMethod a {color:var(--accent)}
+
+:root[data-theme="dark"] .phraseEn mark {background:linear-gradient(transparent 58%,#8a6a1f 58%,#8a6a1f 94%,transparent 94%)}
+:root[data-theme="dark"] .bubble mark {background:linear-gradient(transparent 58%,#ffd96b 58%,#ffd96b 94%,transparent 94%)}
+:root[data-theme="dark"] .phraseChips .tone-k {background:#472622;color:#f0a79d}
+:root[data-theme="dark"] .tile {border-color:#5c5340;background:#2a2721}
+:root[data-theme="dark"] .phraseArt {filter:brightness(.9)}
+@media(max-width:760px) {
+  .phraseCard {grid-template-columns:auto minmax(0,1fr);gap:9px 12px;padding:10px}
+  .phraseCard .phraseThumb {width:104px}
+  .phraseText strong {font-size:18.5px}
+  .phraseGo {grid-column:1/-1;gap:8px}
+  .phraseGo .primary {flex:1}
+  .phraseGo .phraseBook {margin-left:auto;padding:0 6px}
+  .phraseGallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .phraseTile>b {font-size:15.5px}
+  #phraseSums {grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px) {
+  :root #phraseDialog {position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+  .phraseTop {padding-top:calc(8px + env(safe-area-inset-top))}
+  #phrases h1 {font-size:28px}
+}
+@media(max-width:350px) {
+  .phraseGo .phraseSpeak,.phraseGo .phraseUsed {padding-inline:9px}
+  .phraseGo {gap:5px}
+  .phraseGo .phraseBook {padding:0}
+  .bubble {font-size:12px}
+  .bubble.mine {font-size:13px}
+  .bubble.mine.long {font-size:11.8px}
+  .phraseTr,.phraseBig {font-size:24px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .phraseSlots.wrong {animation:none;outline:2px solid var(--danger)}
+  .phraseSteps i {transition:none}
+}

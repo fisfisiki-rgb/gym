@@ -96,6 +96,7 @@ function skillTotals() {
     for (const [id,skill] of Object.entries(earned)) xp[skill] += xpOf(date,id);
   }
   for (const f of Object.values(state.focus).flat()) xp[f.s] += f.x;
+  for (const t of Object.values(state.english?.days || {})) xp.mind += t.x || 0;
   return xp;
 }
 
@@ -275,14 +276,15 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market','#ordu'].includes(location.hash) ? location.hash : '#gorevler';
+  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market','#ordu','#kalip'].includes(location.hash) ? location.hash : '#gorevler';
   document.querySelectorAll('.pages a,#cloudLink').forEach(a=>{
-    if (a.hash===tab) a.setAttribute('aria-current','page');
+    if (a.hash===tab || tab==='#kalip' && a.hash==='#gorevler') a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
   document.getElementById('battle').hidden=tab!=='#savas';
   document.getElementById('shop').hidden=tab!=='#market';
   document.getElementById('army').hidden=tab!=='#ordu';
+  document.getElementById('phrases').hidden=tab!=='#kalip';
   document.querySelector('.hero').hidden=tab!=='#gorevler';
   document.getElementById('character').hidden = tab!=='#karakter';
   document.getElementById('historyPage').hidden = tab!=='#gecmis';
