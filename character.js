@@ -276,15 +276,16 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market','#ordu','#kalip'].includes(location.hash) ? location.hash : '#gorevler';
+  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market','#ordu','#kalip','#zorla'].includes(location.hash) ? location.hash : '#gorevler';
   document.querySelectorAll('.pages a,#cloudLink').forEach(a=>{
-    if (a.hash===tab || tab==='#kalip' && a.hash==='#gorevler') a.setAttribute('aria-current','page');
+    if (a.hash===tab || ['#kalip','#zorla'].includes(tab) && a.hash==='#gorevler') a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
   document.getElementById('battle').hidden=tab!=='#savas';
   document.getElementById('shop').hidden=tab!=='#market';
   document.getElementById('army').hidden=tab!=='#ordu';
   document.getElementById('phrases').hidden=tab!=='#kalip';
+  document.getElementById('force').hidden=tab!=='#zorla';
   document.querySelector('.hero').hidden=tab!=='#gorevler';
   document.getElementById('character').hidden = tab!=='#karakter';
   document.getElementById('historyPage').hidden = tab!=='#gecmis';

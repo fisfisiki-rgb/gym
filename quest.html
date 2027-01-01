@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="command.css?v=57">
   <link rel="stylesheet" href="army.css?v=61">
   <link rel="stylesheet" href="english.css?v=66">
+  <link rel="stylesheet" href="force.css?v=70">
   <link rel="stylesheet" href="dark.css?v=59">
   <script src="theme.js?v=46"></script>
 </head>
@@ -213,6 +214,46 @@
       <div class="boxHead next"><h2>Canavar rehberi</h2><span id="winTotal"></span></div>
       <div id="bestiary" class="bestiary"></div>
       <h2 class="next" id="trophyTitle">Savaş geçmişi</h2><div id="trophies"></div>
+    </section>
+    <section id="force" aria-labelledby="forceTitle" hidden>
+      <a href="#gorevler" class="forceBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Bugün</a>
+      <h1 id="forceTitle">Zorla beni</h1>
+      <p class="forceLead">Görevi seç, bahaneni söyle. Beşten geriye sayar, sonra sen kalkana kadar susmaz.</p>
+      <section class="rankPanel" aria-labelledby="forceWhat">
+        <h2 id="forceWhat">Neyi yapmıyorsun?</h2>
+        <div id="forceTasks"></div>
+        <button type="button" id="forceMore" class="forceMore" hidden></button>
+        <details id="forceFree">
+          <summary>Listede olmayan bir iş</summary>
+          <div class="forceOwn">
+            <input id="forceName" maxlength="60" placeholder="Örneğin: bulaşıkları yıka" aria-label="İşin adı" autocomplete="off" enterkeyhint="done">
+            <select id="forceMinutes" aria-label="Süre"><option value="0">Süresiz</option><option value="5">5 dakika</option><option value="10">10 dakika</option><option value="15">15 dakika</option><option value="20">20 dakika</option><option value="30">30 dakika</option><option value="45">45 dakika</option><option value="60">60 dakika</option></select>
+          </div>
+        </details>
+      </section>
+      <section class="rankPanel" aria-labelledby="forceWhy">
+        <h2 id="forceWhy">Seni ne durduruyor?</h2>
+        <div id="forceReasons"></div>
+      </section>
+      <section class="rankPanel" id="forceRecord" aria-labelledby="forceRecordTitle" hidden>
+        <h2 id="forceRecordTitle">Sicilin</h2>
+        <div id="forceSums"></div>
+        <div id="forceFacts"></div>
+        <ul id="forceLog"></ul>
+      </section>
+      <section class="rankPanel forceMethod" aria-label="Yöntem">
+        <details>
+          <summary>Yöntem ve dayandığı araştırmalar</summary>
+          <dl>
+            <div><dt>İstemeni beklemez</dt><dd>Erteleme çoğunlukla zaman sorunu değil, hoşuna gitmeyen duygudan kısa süreliğine kaçmak (<a href="https://eprints.whiterose.ac.uk/id/eprint/91793/" target="_blank" rel="noopener">Sirois ve Pychyl, 2013</a>). Bu yüzden ekran isteğini artırmaya çalışmaz, ilk harekete geçirir.</dd></div>
+            <div><dt>Zorluğu önce ve sonra sorar</dt><dd>279 yetişkinle yapılan dört çalışmada insanlar spordan alacakları keyfi az tahmin etti, çünkü akılları tatsız başlangıçtaydı (<a href="https://doi.org/10.1037/a0021859" target="_blank" rel="noopener">Ruby ve ark., 2011</a>). Yalnızca sporda ölçüldü. Sende de öyle mi, sicilin gösterir.</dd></div>
+            <div><dt>İlk hareketi önceden yazar</dt><dd>Neyi, nerede yapacağını önceden belirlemek 94 denemede niyeti davranışa çevirmeyi artırdı (<a href="https://doi.org/10.1016/S0065-2601(06)38002-1" target="_blank" rel="noopener">Gollwitzer ve Sheeran, 2006</a>).</dd></div>
+            <div><dt>Kısa süre ister, sonra bırakmana izin verir</dt><dd>Toplu incelemeye göre insanlar yarım kalan işe dönmeye eğilimli. Yarım işin daha iyi akılda kaldığı ise doğrulanmadı (<a href="https://doi.org/10.1057/s41599-025-05000-w" target="_blank" rel="noopener">Ghibellini ve Meier, 2025</a>).</dd></div>
+            <div><dt>Ortaya altın koydurur</dt><dd>Kendi parasını yatıran sigara içenlerin altı ay sonra bırakmış olma ihtimali yaklaşık 3 puan daha yüksekti (<a href="https://www.aeaweb.org/articles/pdf/doi/10.1257/app.2.4.213" target="_blank" rel="noopener">Giné, Karlan ve Zinman, 2010</a>). Etki küçük. Oyun altını da para değil, daha da küçük olabilir.</dd></div>
+            <div><dt>Kanıtı olmayanlar</dt><dd>Beşten geriye saymak yalnızca bir başlama işareti. Alarm, askerler ve bu bölümün bütünü bir deneyle sınanmadı.</dd></div>
+          </dl>
+        </details>
+      </section>
     </section>
     <section id="phrases" aria-labelledby="phrasesTitle" hidden>
       <a href="#gorevler" class="phraseBack"><span class="phraseIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>Bugün</a>
@@ -497,6 +538,10 @@
         </div>
         <a href="#savas" id="miniBoss"><canvas width="164" height="164" id="miniArt" aria-hidden="true"></canvas><span><b id="miniName"></b><progress max="1000" id="miniHP" aria-label="Düşman canı"></progress></span><small id="miniText"></small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
       </div>
+      <a href="#zorla" id="forceCard" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>
+        <span><strong>Canın istemiyor mu?</strong><small id="forceCardText"></small></span><b>Zorla beni</b>
+      </a>
       <section id="phraseCard" class="phraseCard" aria-label="Günün İngilizce kalıbı" hidden></section>
       <div class="taskTools">
         <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
@@ -1081,6 +1126,15 @@
     <div id="phraseBody" class="phraseBody"></div>
     <div id="phraseActions" class="phraseActions"></div>
   </dialog>
+  <dialog id="forceDialog" aria-labelledby="forceHead">
+    <div class="forceTop">
+      <span id="forceKicker"></span>
+      <button type="button" id="forceMute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M3 3l18 18"/></svg></button>
+      <button type="button" id="forceClose" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div id="forceBody"></div>
+    <div id="forceActions"></div>
+  </dialog>
   <dialog id="talkDialog" aria-labelledby="talkName">
     <div id="talkView"></div>
     <div class="talkTop">
@@ -1139,7 +1193,7 @@
     })();
   </script>
   <script src="art.js?v=59"></script>
-  <script src="character.js?v=65"></script>
+  <script src="character.js?v=70"></script>
   <script src="napoleon-rights.js?v=58"></script>
   <script src="napoleon.js?v=66"></script>
   <script src="library.js?v=66"></script>
@@ -1164,13 +1218,15 @@
   <script src="english-words.js?v=65"></script>
   <script src="english-art.js?v=65"></script>
   <script src="english-plan.js?v=66"></script>
+  <script src="force-plan.js?v=70"></script>
   <script src="merge.js?v=69"></script>
-  <script src="cloud.js?v=69"></script>
+  <script src="cloud.js?v=70"></script>
   <script src="alerts.js?v=66"></script>
   <script src="journey.js?v=67"></script>
   <script src="analytics.js?v=65"></script>
   <script src="command.js?v=66"></script>
   <script src="army.js?v=66"></script>
   <script src="english.js?v=66"></script>
+  <script src="force.js?v=70"></script>
 </body>
 </html>

@@ -149,6 +149,26 @@ Ders her gün zorunludur. Listende **İngilizce kalıbını öğren** görevi ol
 
 Dosyalar: `english-words.js` kalıpları, `english-art.js` çizimleri, `english-plan.js` tekrar planını, `english.js` ekranları taşır.
 
+## Zorla beni
+
+Canın istemediğinde, üşendiğinde ya da bir işi yarım saattir ertelediğinde **Bugün** sayfasındaki **Zorla beni** düğmesine bas (`#zorla`). Android'de ana ekrandaki uygulama simgesine basılı tutunca da aynı kısayol çıkar.
+
+1. **Görevi seç.** Kaçırması en pahalı olan (rütbe düşüren görevler) üstte durur. Listede olmayan bir iş de yazabilirsin.
+2. **Bahaneni söyle.** On bir seçenek var: canım istemiyor, üşeniyorum, yorgunum, çok sıkıcı, gözümde büyüyor, nereden başlayacağımı bilmiyorum, telefonu bırakamıyorum, moralim bozuk, sonra yaparım, başka bir şey, hastayım. Her birinin cevabı ayrıdır. **Hastayım** seni zorlamaz, hastalık iznine götürür.
+3. **Faturayı gör.** Yapmazsan ne kaybedeceğin (rütbe, seri, puan) ve yaparsan ne kazanacağın kendi kaydından hesaplanır. İlk hareket tek cümledir: “Banyoya git, fırçayı eline al, macunu sür.” **Değiştir** ile hareketi ve süreyi kendin yazabilirsin.
+4. **Zorluğu puanla.** 1 ile 5 arasında bir sayıya dokununca geri sayım başlar. Buradan sonra ekranın kapatma düğmesi yoktur. Uygulamayı kapatıp açsan da kaldığı yerden sürer.
+5. **Kalk.** Ekran, hareketi yapıp düğmeye basana kadar alarm çalar ve titrer. Telefonda Türkçe ses varsa konuşur da. Hoparlör simgesi sesi kapatır.
+6. **Kısa süreyi doldur.** Ders için 5 dakika, yorgunsan 2 dakika. Süre dolunca sözünü tutmuş olursun, bırakmak serbesttir. Devam edersen sayaç görevin tamamına kadar sürer. Diş fırçalarken 30 saniyede bir bölge değiştirir.
+7. **Yeniden puanla.** Görev işaretlenir. Başta verdiğin sayı ile sondaki karşılaştırılır. Üç kayıttan sonra işleri gözünde ne kadar büyüttüğün **Sicilin** bölümünde yazar.
+
+**Pes et** düğmesi her an vardır ama 20 saniye bekletir ve başta ortaya koyduğun altını (0, 10, 25 veya 50) alır. Gün 04.00'te kapandığında söz verilen süre dolmamışsa da pes etmiş sayılırsın. Masa başı işlerde uygulamadan 20 saniyeden uzun ayrılırsan o sürenin sayılıp sayılmayacağını sorar. Cevabını denetleyemez. Masa başında geçen 5 dakika ve üstü odak süresine yazılır.
+
+Ordugâhtaki askerlerden biri araya girip bir cümle söyler. Rütben yükseldikçe yeni yüzler katılır, **Başkası konuşsun** sıradakini çağırır.
+
+Bir web sayfası telefonu kilitleyemez, başka uygulamaları kapatamaz. Uygulamadan çıkınca alarm susar. Bildirim izni açıksa “Kaçtın” bildirimi gelir, o kadar. Yöntemin hangi parçasının araştırmaya dayandığı, hangisinin dayanmadığı sayfanın altındaki **Yöntem** bölümünde yazar.
+
+Dosyalar: `force-plan.js` kuralları, ilk hareketleri ve sözleri, `force.js` ekranları, `force.css` görünümü, `assets/askerler.webp` yüzleri taşır. Sicil oyun kaydının `force` alanındadır, yedeğe ve buluta girer. Süren seans yalnızca o cihazda, `lifequest.force.v1` anahtarında durur. Kuralları `node --test force.test.js` dener.
+
 ## Haftalık savaş ve ekipman
 
 - [Savaş](https://fisfisiki-rgb.github.io/gym/quest.html#savas) ekranında pazartesi 04.00'te dört düşmandan sıradaki gelir. Düşmanın canı hafta başında görev planına göre bir kez belirlenir (500–10.000). Seri hedefini haftada 5 gün tutturan yener. Ekipman, zayıf nokta, tek seferlik ve yan görevler hesaba katılmaz, bu yüzden zaferi hızlandırır. Hafta içinde görev eklemek veya silmek hedefi değiştirmez. Bu kuraldan önceki haftalarda can 1.000 olarak kalır. Kolay, orta ve zor görevler sırasıyla 25, 50 ve 100 hasar verir. Yetenek seviyen her artışta 2 ek hasar kazandırır (en fazla 50). Yan görevler de hasar verir.

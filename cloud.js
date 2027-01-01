@@ -488,7 +488,7 @@
       if (p.used === false) item.used = false;
       else if (p.used === true) item.used = true;
       if (validDate(p.usedDate)) item.usedDate = p.usedDate;
-      if (p.kind === 'gear' || p.kind === 'freeze' || p.kind === 'cosmetic') item.kind = p.kind;
+      if (p.kind === 'gear' || p.kind === 'freeze' || p.kind === 'cosmetic' || p.kind === 'stake') item.kind = p.kind;
       if (safeId(p.rewardId)) item.rewardId = p.rewardId;
       return item;
     });
@@ -687,6 +687,8 @@
     if (army) data.army = army;
     const english = EnglishPlan.clean(raw.english);
     if (english) data.english = english;
+    const force = ForcePlan.clean(raw.force);
+    if (force) data.force = force;
     return withSkills(data);
   }
   function snapshotJson() {
