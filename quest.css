@@ -1184,7 +1184,8 @@ body {padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 
 /* On narrow screens the same navigation stays within thumb reach. */
 .wrap {width:min(1020px,92%)}
-header .wrap {width:min(1200px,94%)}
+/* Names, gold and icons need 1250px side by side. Below 1361px the links beside the gold show only their icon. */
+header .wrap {width:min(1280px,94%)}
 header .gold {color:var(--gold);background:#fff7dd;border:1px solid #f2e0a8}
 .pages {display:flex;gap:3px;margin-inline:12px auto}
 .pages a {position:relative;padding:10px 10px;font-size:14px;gap:7px;color:var(--dim);border-radius:11px}
@@ -1231,7 +1232,7 @@ body {padding-bottom:44px}
 #miniHP,#hp {background:#f6e5e0}
 #miniHP::-webkit-progress-value,#hp::-webkit-progress-value {background:linear-gradient(90deg,#cf6452,#eb9980)}
 .tale i {background:var(--butter)}
-@media(max-width:1240px) {
+@media(max-width:1360px) {
   .toolbar>a span:not(#cloudDot) {display:none}
   .toolbar {gap:10px}
   .pages a {padding-inline:8px}

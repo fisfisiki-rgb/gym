@@ -118,7 +118,7 @@
 }
 /* Seven links have to share the bar with the gold. */
 @media(min-width:1041px) {
-  header .gold {flex:none}
+  header .gold,header .toolbar>a {flex:none}
 }
 @media(min-width:1041px) and (max-width:1170px) {
   .pages a {padding-inline:5px;gap:5px;font-size:13.5px}
