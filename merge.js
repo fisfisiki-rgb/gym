@@ -20,6 +20,7 @@ const Merge = (() => {
     'army/met/*/t':(...n) => Math.max(0,Math.min(100,both(...n))), 'army/met/*/n':most, 'army/met/*/s':most, 'army/met/*/c/*':most,
     'army/me/*':most, 'army/sum/*':most,
     'english/cards/*':later(c => c.a+String(c.n).padStart(6,'0')), 'english/days/*/n':most, 'english/days/*/r':most, 'english/days/*/g':most,
+    'wisdom/cards/*':later(c => String(c.n).padStart(6,'0')+c.d), 'wisdom/days/*/n':most, 'wisdom/days/*/r':most, 'wisdom/days/*/g':most,
     side:later(s => s.day+s.swaps), mainPlan:later(p => p.wave || 1),
     'chests/*':mine, 'bonuses/*':mine, 'leave/*':mine, 'archive/*':mine, streakGoal:mine,
     'command/order':mine, 'command/campaign':mine, 'command/letter':mine, 'command/vows/*':mine, 'command/law':mine,

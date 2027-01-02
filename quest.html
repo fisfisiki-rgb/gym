@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="army.css?v=71">
   <link rel="stylesheet" href="english.css?v=66">
   <link rel="stylesheet" href="force.css?v=70">
+  <link rel="stylesheet" href="wisdom.css?v=72">
   <link rel="stylesheet" href="dark.css?v=59">
   <script src="theme.js?v=46"></script>
 </head>
@@ -251,6 +252,53 @@
             <div><dt>Kısa süre ister, sonra bırakmana izin verir</dt><dd>Toplu incelemeye göre insanlar yarım kalan işe dönmeye eğilimli. Yarım işin daha iyi akılda kaldığı ise doğrulanmadı (<a href="https://doi.org/10.1057/s41599-025-05000-w" target="_blank" rel="noopener">Ghibellini ve Meier, 2025</a>).</dd></div>
             <div><dt>Ortaya altın koydurur</dt><dd>Kendi parasını yatıran sigara içenlerin altı ay sonra bırakmış olma ihtimali yaklaşık 3 puan daha yüksekti (<a href="https://www.aeaweb.org/articles/pdf/doi/10.1257/app.2.4.213" target="_blank" rel="noopener">Giné, Karlan ve Zinman, 2010</a>). Etki küçük. Oyun altını da para değil, daha da küçük olabilir.</dd></div>
             <div><dt>Kanıtı olmayanlar</dt><dd>Beşten geriye saymak yalnızca bir başlama işareti. Alarm, askerler ve bu bölümün bütünü bir deneyle sınanmadı.</dd></div>
+          </dl>
+        </details>
+      </section>
+    </section>
+    <section id="wisdom" aria-labelledby="wisdomTitle" hidden>
+      <a href="#gorevler" class="forceBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Bugün</a>
+      <h1 id="wisdomTitle">Fikirsel dersler</h1>
+      <p class="forceLead">Günde bir ders taşa yazılır. Doğru cevapladıkça derinleşir, unutursan silinir.</p>
+      <section class="rankPanel" aria-label="Durum">
+        <div id="wisdomSums" class="wisdomSums"></div>
+        <p id="wisdomNext"></p>
+        <div class="wisdomGo"><button type="button" class="primary" id="wisdomStart"></button><button type="button" class="secondary" id="wisdomExtra" hidden>Bir ders daha</button><button type="button" class="secondary" id="wisdomMix" hidden>Karışık 3 soru</button></div>
+      </section>
+      <section class="rankPanel" aria-label="Kendi dersin">
+        <details id="wisdomAdd">
+          <summary>Kendi dersini yaz</summary>
+          <form id="wisdomForm">
+            <label>Ders<input id="wisdomT" maxlength="120" required autocomplete="off" placeholder="Örneğin: Borçla tatile çıkma"></label>
+            <p id="wisdomWarn" role="status" hidden></p>
+            <label><span>Ne zaman aklına gelsin?</span><input id="wisdomC" maxlength="120" autocomplete="off" placeholder="Tatil için kredi bakıyorsam"></label>
+            <label><span>O an ne yapacaksın?</span><input id="wisdomA" maxlength="160" autocomplete="off" placeholder="Paran kadarını seç ya da ertele"></label>
+            <label><span>Nerede geçmez? <small>(istersen)</small></span><input id="wisdomL" maxlength="240" autocomplete="off"></label>
+            <label id="wisdomMineLabel"><span>Bunu nerede öğrendin? <small>(istersen)</small></span><textarea id="wisdomM" rows="3" maxlength="300"></textarea></label>
+            <button class="primary" id="wisdomSave">Kaydet ve kazı</button>
+          </form>
+        </details>
+      </section>
+      <section class="rankPanel" aria-label="Dersler">
+        <div class="phraseTabs" id="wisdomTabs" role="group" aria-label="Hangi dersler">
+          <button type="button" data-tab="mine" aria-pressed="true">Taşların</button>
+          <button type="button" data-tab="rest" aria-pressed="false">Sıradakiler</button>
+        </div>
+        <p id="wisdomEmpty" class="recordHint" hidden>Henüz taşın yok. İlk dersi başlat ya da kendi dersini yaz.</p>
+        <div id="wisdomList"></div>
+        <button type="button" class="secondary" id="wisdomMore" hidden></button>
+      </section>
+      <section class="rankPanel forceMethod" aria-label="Yöntem">
+        <details>
+          <summary>Yöntem ve dayandığı araştırmalar</summary>
+          <dl>
+            <div><dt>Okutmaz, sorar</dt><dd>Akıldan çağırmak, tekrar tekrar okumaktan çok daha kalıcı (<a href="https://pubmed.ncbi.nlm.nih.gov/18276894/" target="_blank" rel="noopener">Karpicke ve Roediger, 2008</a>). Bilgiyi başka bir alana taşımada da sınanmak, yeniden okumayı geçti (<a href="https://profiles.wustl.edu/en/publications/repeated-testing-produces-superior-transfer-of-learning-relative-/" target="_blank" rel="noopener">Butler, 2010</a>).</dd></div>
+            <div><dt>Aynı dersi başka olaylarda sorar</dt><dd>Pazarlık öğrenen acemiler, iki olayı karşılaştırınca yöntemi yeni bir pazarlıkta daha çok kullandı (<a href="https://www.kellogg.northwestern.edu/academics-research/research/detail/2003/learning-and-transfer-a-general-role-for-analogical-encoding" target="_blank" rel="noopener">Gentner ve ark., 2003</a>). Ucuz telefonu bilip ucuz kirada kanmak bu yüzden olur: ders tek örneğe yapışır.</dd></div>
+            <div><dt>Nerede geçmediğini de sorar</dt><dd>Çok tekrarlanan cümle, yanlış olduğu bilinse bile daha doğru gelmeye başlıyor (<a href="https://pubmed.ncbi.nlm.nih.gov/26301795/" target="_blank" rel="noopener">Fazio ve ark., 2015</a>). Bir kuralı kazırken sınırını da kazımazsan, kendini kandırmış olursun.</dd></div>
+            <div><dt>Kendi olayını yazdırır</dt><dd>129 çalışmanın toplu incelemesinde kendinle ilişkilendirdiğin bilgi daha iyi hatırlandı (<a href="https://doi.org/10.1037/0033-2909.121.3.371" target="_blank" rel="noopener">Symons ve Johnson, 1997</a>). Çoğu kelimelerle ölçüldü, hayat dersleriyle değil.</dd></div>
+            <div><dt>1, 3, 7, 21 ve 60 gün arayla</dt><dd>Aralıklı tekrar topluca çalışmayı geçer, iyi ara ne kadar süre hatırlamak istediğinle büyür (<a href="https://pubmed.ncbi.nlm.nih.gov/19076480/" target="_blank" rel="noopener">Cepeda ve ark., 2008</a>). Sayıları bu ilkeye göre ben seçtim, bu takvim denenmedi. Kazınan ders altı ayda bir yine sorulur.</dd></div>
+            <div><dt>“Şu olursa şunu yap” der</dt><dd>Ne zaman ne yapacağını önceden belirlemek 94 denemede niyeti davranışa çevirmeyi artırdı (<a href="https://doi.org/10.1016/S0065-2601(06)38002-1" target="_blank" rel="noopener">Gollwitzer ve Sheeran, 2006</a>).</dd></div>
+            <div><dt>Sınırı</dt><dd>Cümleyi bilmek ona uyacağın anlamına gelmez. Niyeti orta ya da büyük ölçüde değiştiren çalışmalar davranışı daha az değiştirdi (<a href="https://doi.org/10.1037/0033-2909.132.2.249" target="_blank" rel="noopener">Webb ve Sheeran, 2006</a>). “Yine düştüm” düğmesi bu yüzden var. Dersler de doğa yasası değil, çoğu durumda işe yarayan kurallar.</dd></div>
           </dl>
         </details>
       </section>
@@ -543,6 +591,10 @@
         <span><strong>Canın istemiyor mu?</strong><small id="forceCardText"></small></span><b>Zorla beni</b>
       </a>
       <section id="phraseCard" class="phraseCard" aria-label="Günün İngilizce kalıbı" hidden></section>
+      <section id="wisdomCard" aria-label="Fikirsel dersler">
+        <a href="#fikir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l3-4h10l3 4v13zM8 11h8M8 15h5"/></svg><span><strong id="wisdomCardText"></strong><small id="wisdomCardLine"></small></span></a>
+        <button type="button" id="wisdomCardGo">Başla</button>
+      </section>
       <div class="taskTools">
         <div id="filters" class="filters" aria-label="Görev filtreleri" hidden></div>
         <button type="button" id="quickPlan" aria-haspopup="dialog">Planla</button>
@@ -1126,6 +1178,14 @@
     <div id="phraseBody" class="phraseBody"></div>
     <div id="phraseActions" class="phraseActions"></div>
   </dialog>
+  <dialog id="wisdomDialog" class="wisdomDialog" aria-labelledby="wisdomHead">
+    <div class="phraseTop">
+      <div id="wisdomSteps" class="phraseSteps" role="img"></div>
+      <button type="button" id="wisdomClose" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div id="wisdomBody" class="phraseBody"></div>
+    <div id="wisdomActions" class="phraseActions"></div>
+  </dialog>
   <dialog id="forceDialog" aria-labelledby="forceHead">
     <div class="forceTop">
       <span id="forceKicker"></span>
@@ -1193,7 +1253,7 @@
     })();
   </script>
   <script src="art.js?v=59"></script>
-  <script src="character.js?v=70"></script>
+  <script src="character.js?v=72"></script>
   <script src="napoleon-rights.js?v=58"></script>
   <script src="napoleon.js?v=66"></script>
   <script src="library.js?v=66"></script>
@@ -1205,7 +1265,7 @@
   <script src="insights.js?v=57"></script>
   <script src="tale.js?v=42"></script>
   <script src="ritual.js?v=67"></script>
-  <script src="quest.js?v=67"></script>
+  <script src="quest.js?v=72"></script>
   <script src="study.js?v=67"></script>
   <script src="camp.js?v=67"></script>
   <script src="napoleon-save.js?v=57"></script>
@@ -1219,14 +1279,17 @@
   <script src="english-art.js?v=65"></script>
   <script src="english-plan.js?v=66"></script>
   <script src="force-plan.js?v=70"></script>
-  <script src="merge.js?v=69"></script>
-  <script src="cloud.js?v=70"></script>
+  <script src="wisdom-words.js?v=72"></script>
+  <script src="wisdom-plan.js?v=72"></script>
+  <script src="merge.js?v=72"></script>
+  <script src="cloud.js?v=72"></script>
   <script src="alerts.js?v=66"></script>
   <script src="journey.js?v=67"></script>
-  <script src="analytics.js?v=65"></script>
+  <script src="analytics.js?v=72"></script>
   <script src="command.js?v=66"></script>
   <script src="army.js?v=66"></script>
   <script src="english.js?v=66"></script>
   <script src="force.js?v=70"></script>
+  <script src="wisdom.js?v=72"></script>
 </body>
 </html>

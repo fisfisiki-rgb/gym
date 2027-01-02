@@ -1,0 +1,143 @@
+/* “Fikirsel dersler”: the stones, the card on Bugün, the questions and the page. */
+/* One dark slate for both themes: chalk, a fresh cut and gold all need it. Light comes from above, so a deeper cut has a darker upper edge. */
+.stone {--cut:#f2ede3;--up:0;--low:0;display:grid;gap:14px;margin:0;padding:22px 20px 16px;border-radius:9px 13px 10px 14px;color:var(--cut);background:#4b4741 url(assets/tas.webp?v=59) 0 0/256px;background-blend-mode:hard-light;
+  box-shadow:inset 0 1px 0 #ffffff42,inset 1px 0 0 #ffffff1c,inset 0 -3px 0 #0000004d,inset -1px 0 0 #00000040,0 2px 0 #2c2925,0 8px 20px #2f261a2e}
+:root .stone p {color:inherit}
+.stone p {margin:0;font:var(--w,480) 25px/1.28 var(--serif);letter-spacing:-.015em;text-align:center;text-wrap:balance;overflow-wrap:anywhere;
+  text-shadow:0 calc(var(--up)*-1px) 0 #14110dcc,0 calc(var(--low)*1px) 0 #ffffff38}
+.stone p:focus {outline:0}
+.stone[data-depth="0"] {--cut:#f2ede3e0}
+.stone[data-depth="0"] p {text-shadow:0 0 2px #ffffff5c,1px 0 3px #ffffff26}
+.stone[data-depth="1"] {--cut:#ded7ca;--up:.6;--w:520}
+.stone[data-depth="2"] {--cut:#e9e2d4;--up:1;--low:.6;--w:580}
+.stone[data-depth="3"] {--cut:#f0e9da;--up:1.5;--low:.8;--w:640}
+.stone[data-depth="4"] {--cut:#f7efdd;--up:2;--low:1;--w:690}
+.stone[data-depth="5"] {--cut:#ffd257;--up:2;--low:1;--w:720}
+.stone .key {color:#ffe2a0}
+.stone[data-depth="5"] .key {color:inherit}
+.notches {display:flex;justify-content:center;gap:7px}
+.notches i {width:16px;height:5px;border-radius:2px;background:#1a17138c;box-shadow:inset 0 1px 1px #000a,0 1px 0 #ffffff24}
+.notches .on {background:#f5c84e;box-shadow:inset 0 -1px 0 #a8741a}
+.stone.mini {padding:13px 16px;gap:0}
+.stone.mini p {font-size:18px}
+.stone.slab {height:100%;padding:14px 12px 11px;gap:11px;align-content:space-between}
+.stone.slab p {font-size:16.5px;line-height:1.27;letter-spacing:-.01em}
+.stone.slab .notches {gap:4px}
+.stone.slab .notches i {width:12px;height:4px}
+.stone.back {place-items:center;min-height:120px;color:#ffffff66;font:600 46px/1 var(--serif)}
+.stone .gap {display:inline-block;width:3.4em;height:1.02em;margin:0 .08em;border-radius:5px;background:#16130f75;box-shadow:inset 0 2px 3px #0009,0 1px 0 #ffffff2e;vertical-align:-.16em}
+.stone .gap.now {box-shadow:inset 0 2px 3px #0009,0 0 0 2px #f5c84e}
+.stone .cut {color:#ffdb7d;font-weight:690;text-shadow:0 -1.500px 0 #14110dcc,0 1px 0 #ffffff38}
+
+#wisdomCard {display:flex;align-items:center;gap:12px;margin:12px 0;padding:9px 12px 9px 9px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--soft-shadow)}
+#wisdomCard a {display:flex;align-items:center;gap:12px;justify-content:flex-start;flex:1;min-width:0;min-height:44px;color:var(--ink);text-decoration:none}
+#wisdomCard svg {flex:none;width:44px;height:44px;padding:9px;border-radius:9px 12px 10px 13px;background:#4b4741 url(assets/tas.webp?v=59) 0 0/160px;background-blend-mode:hard-light;fill:none;stroke:#ffdb7d;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#wisdomCard span {display:grid;gap:1px;min-width:0}
+#wisdomCard strong {font-size:15.5px;line-height:1.3}
+#wisdomCard small {color:var(--dim);font-size:13px;line-height:1.35}
+#wisdomCard.carved span {display:flex;flex-direction:column-reverse}
+#wisdomCard.carved strong {font:620 17px/1.25 var(--serif);letter-spacing:-.01em;text-wrap:balance}
+#wisdomCardGo {flex:none;min-height:42px;padding:0 16px;border:1px solid #baab8d;border-radius:12px;color:var(--accent);font-size:14px;font-weight:700}
+#wisdomCardGo[hidden] {display:none}
+@media(hover:hover) {#wisdomCard:hover {border-color:var(--brass)}}
+
+/* The questions: a full page on phones, a tall card elsewhere. */
+#wisdomDialog {width:min(500px,94%);max-height:min(880px,94dvh);padding:0;overflow:hidden;border-radius:26px}
+#wisdomDialog[open] {display:flex;flex-direction:column}
+#wisdomClose {display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;color:var(--dim)}
+#wisdomClose svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#wisdomBody .stone:not(.mini) {margin-top:4px;padding-block:28px 18px}
+.carving .stone {min-height:196px;align-content:center}
+#wisdomActions:not(:has(>:not([hidden]))) {display:none}
+.wisdomEvent {font:650 23px/1.28 var(--serif);letter-spacing:-.02em;text-wrap:pretty}
+.wisdomAsk {color:var(--dim);font-size:15.5px;line-height:1.45}
+.wisdomHint {color:var(--dim);font-size:14px;line-height:1.45}
+.wisdomOptions {display:grid;gap:8px}
+.wisdomOption {min-height:54px;padding:11px 15px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font-size:15.5px;font-weight:600;line-height:1.35;text-align:left;justify-content:flex-start}
+.wisdomOption:disabled {opacity:.5;cursor:default}
+.wisdomOption.right:disabled {opacity:1;border-color:var(--success);background:var(--card);box-shadow:inset 0 0 0 1px var(--success)}
+.wisdomOption.wrong:disabled {opacity:1;border-color:var(--danger);color:var(--danger);text-decoration:line-through;text-decoration-thickness:1px}
+.wisdomAfter {display:grid;gap:12px}
+.wisdomAfter:empty {display:none}
+.wisdomAfter p {margin:0}
+.wisdomVerdict {color:var(--ink);font-size:15.5px;line-height:1.5}
+.wisdomVerdict.good b {color:var(--success)}
+.wisdomVerdict.bad b {color:var(--danger)}
+.wisdomPart {display:grid;gap:2px;justify-items:start;padding-left:13px;border-left:3px solid var(--line)}
+.wisdomPart b {font-size:14px;font-weight:700}
+.wisdomPart p {margin:0;color:var(--ink);font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}
+.wisdomPart.do {border-color:var(--honey)}
+.wisdomPart.limit {border-color:var(--danger)}
+.wisdomPart.limit b {color:var(--danger)}
+.wisdomState {color:var(--dim);font-size:14px;text-align:center}
+.wisdomLink {min-height:40px;color:var(--accent);font-size:14px;font-weight:650}
+.wisdomLives {display:grid;gap:4px;width:100%;margin:4px 0 0;padding:0;list-style:none}
+.wisdomLives li {font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+.wisdomLives span {margin-right:7px;color:var(--success);font-size:13px;font-weight:700}
+.wisdomLives .fell span {color:var(--danger)}
+.wisdomTiles {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:104px;align-content:start}
+.wisdomTiles[hidden] {display:none}
+.wisdomTile {min-height:48px;padding:0 16px;border:1.5px solid var(--line);border-radius:13px;background:var(--paper);color:var(--ink);font-size:16.5px;font-weight:650}
+.wisdomTile:disabled {visibility:hidden}
+.wisdomNote {min-height:22px;color:var(--danger);font-size:15px;font-weight:600;text-align:center}
+.wisdomNote.good {color:var(--ink);font-weight:500}
+.wisdomMemo {display:block;width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--sans);resize:vertical}
+.wisdomMine {padding:13px 15px;border-radius:13px;background:var(--butter);color:var(--ink);font-size:16.5px;line-height:1.5;overflow-wrap:anywhere}
+.wisdomGrades {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wisdomGrade {display:grid;gap:1px;min-height:56px;place-content:center;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);text-align:center}
+.wisdomGrade b {font-size:15px}
+.wisdomGrade small {color:var(--dim);font-size:12.5px}
+.wisdomGrade.g0 b {color:var(--danger)}
+.wisdomGrade.g2 {border-color:var(--success)}
+.wisdomGrade.g2 b {color:var(--success)}
+.wisdomPair {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wisdomPair .secondary {min-height:50px;font-size:15px;font-weight:650}
+.wisdomPair .fell {border-color:var(--bad-line);color:var(--danger)}
+.wisdomSums {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.wisdomSums span {display:grid;gap:1px;justify-items:center;align-content:start;padding:11px 4px;border:1px solid var(--line);border-radius:14px;color:var(--dim);font-size:12.5px;line-height:1.25;text-align:center}
+.wisdomSums b {color:var(--ink);font-size:19px}
+
+#wisdom h1 {margin:0;font:650 32px/1.15 var(--serif);letter-spacing:-.035em}
+#wisdomNext {margin:0;color:var(--dim);font-size:15px;line-height:1.45}
+.wisdomGo {display:flex;flex-wrap:wrap;gap:8px}
+.wisdomGo [hidden],.wisdomGo:not(:has(:not([hidden]))) {display:none}
+.wisdomGo button {min-height:48px;font-size:15px}
+.wisdomWall {display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px 11px}
+.wisdomStone {display:block;padding:0;border-radius:12px;text-align:left}
+.wisdomRows {display:grid}
+.wisdomRows h3:not(:first-child) {margin-top:18px}
+.wisdomRow {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:9px 2px;border-bottom:1px solid var(--line);color:var(--ink);font-size:15.5px;line-height:1.35;text-align:left}
+.wisdomRow small {flex:none;color:var(--accent);font-size:12.5px;font-weight:650}
+#wisdomMore {justify-self:center}
+#wisdomMore[hidden],#wisdomEmpty[hidden] {display:none}
+#wisdomAdd summary {display:flex;align-items:center;min-height:44px;font:650 19px/1.2 var(--serif);color:var(--ink);cursor:pointer}
+#wisdomForm {display:grid;gap:13px;margin-top:10px}
+#wisdomForm label {display:grid;gap:6px;font-size:14px;font-weight:650}
+#wisdomForm label[hidden] {display:none}
+#wisdomForm small {color:var(--dim);font-weight:500}
+#wisdomForm :is(input,textarea) {width:100%;min-width:0;min-height:48px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--sans)}
+#wisdomForm textarea {resize:vertical}
+#wisdomForm .primary {justify-self:start}
+#wisdomWarn {margin:-4px 0 0;padding:10px 13px;border-radius:12px;background:var(--butter);color:var(--ink);font-size:14px;line-height:1.45}
+@media(hover:hover) {
+  .wisdomOption:hover:enabled,.wisdomTile:hover:enabled,.wisdomGrade:hover {border-color:var(--brass)}
+  .wisdomStone:hover .stone {filter:brightness(1.08)}
+  .wisdomRow:hover {color:var(--accent)}
+}
+@media(max-width:600px) {
+  :root #wisdomDialog {position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}
+  #wisdomDialog .phraseTop {padding-top:calc(10px + env(safe-area-inset-top))}
+}
+@media(max-width:360px) {
+  .stone:not(.mini,.slab) p {font-size:22px}
+  #wisdomCard {gap:8px}
+  .wisdomTile {padding-inline:12px;font-size:15.5px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .stone .cut {animation:wisdomCut .34s cubic-bezier(.2,.9,.3,1.2)}
+  .stone.turned {animation:wisdomTurn .38s ease-out}
+  .wisdomTile.no {animation:wisdomNo .26s}
+  @keyframes wisdomCut {from {color:#fff;letter-spacing:.06em;opacity:.2}}
+  @keyframes wisdomTurn {from {transform:perspective(700px) rotateX(-70deg);opacity:.3}}
+  @keyframes wisdomNo {25% {transform:translateX(-5px)} 75% {transform:translateX(5px)}}
+}

@@ -295,7 +295,7 @@
       Object.values(data.bonuses||{}).reduce((n,b)=>n+(b?.gold||0),0);
     const lootGold=Object.values(data.chests||{}).reduce((n,c)=>n+c.gold,0) +
       Object.values(data.rituals||{}).reduce((n,r)=>n+(r.chest||0),0) +
-      Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0) + EnglishPlan.earned(data.english).gold;
+      Object.values(data.focus||{}).flat().reduce((n,f)=>n+f.g,0) + EnglishPlan.earned(data.english).gold + WisdomPlan.earned(data.wisdom).gold;
     return data.purchases.reduce((n,p)=>n-p.gold,earned+lootGold);
   }
   function describe(data,sim) {
@@ -689,6 +689,8 @@
     if (english) data.english = english;
     const force = ForcePlan.clean(raw.force);
     if (force) data.force = force;
+    const wisdom = WisdomPlan.clean(raw.wisdom);
+    if (wisdom) data.wisdom = wisdom;
     return withSkills(data);
   }
   function snapshotJson() {

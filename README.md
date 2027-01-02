@@ -169,6 +169,25 @@ Bir web sayfası telefonu kilitleyemez, başka uygulamaları kapatamaz. Uygulama
 
 Dosyalar: `force-plan.js` kuralları, ilk hareketleri ve sözleri, `force.js` ekranları, `force.css` görünümü, `assets/askerler.webp` yüzleri taşır. Sicil oyun kaydının `force` alanındadır, yedeğe ve buluta girer. Süren seans yalnızca o cihazda, `lifequest.force.v1` anahtarında durur. Kuralları `node --test force.test.js` dener.
 
+## Fikirsel dersler
+
+Aklına kazımak istediğin kuralların yeri (`#fikir`). **Bugün** sayfasındaki **Fikirsel dersler** kartından açılır. Kırk hazır ders vardır (para, insanlar, kendin, düşünme), ilki: “Çok ucuzsa kanma, kesin bir eksiği vardır.” Kendi dersini de yazabilirsin, onlar sırada öne geçer.
+
+Günde bir yeni ders gelir, istersen ikinciyi de alırsın:
+
+1. **Önce sen karar ver.** Dersi görmeden bir olayda ne yapacağını seçersin.
+2. **Dersi oku.** Nedeni, ne zaman aklına geleceği, o an ne yapacağın ve **nerede geçmediği** yazar. Katılmıyorsan atla, listede kalır.
+3. **Taşa kazı.** Cümlenin eksik kelimelerini yerine koyarsın.
+4. **Kendi olayını yaz.** Sonraki sorular çoğunlukla buradan gelir.
+
+Ders 1, 3, 7, 21 ve 60 gün arayla sorulur. Her doğru cevapta taştaki yazı bir basamak derinleşir: tebeşir, çizik, oyuk ve sonunda altın. Hepsini bilirsen bir dersin kazınması yaklaşık üç ay sürer, sonra altı ayda bir yoklanır. Bilemezsen iki basamak geri döner ve yarın yine gelir, zorlandıysan aynı basamakta kalır ve aranın yarısı kadar sonra gelir. Sorular sırayla değişir: eksik kelime, ezberden söyleme, dersi başka bir olayda kullanma ve dersin geçmediği olayı tanıma. Ezberden söylediğini uygulama denetleyemez, notu sen verirsin. Birikme yoksa günde en fazla beş soru gelir. Uzun aradan sonra biriken sorular parça parça, günde en fazla 12 tane sorulur.
+
+Bir taşa dokununca **Uyguladım** ve **Yine düştüm** düğmeleri çıkar. Yine düştüysen ders ilk basamağa iner, çünkü cümleyi bilmek yetmemiştir.
+
+Günün sorularını bitirmek bir kez 5 altın ve 5 Zekâ XP'si verir. Zorunlu değildir, atlamak rütbe düşürmez. Yöntemin dayandığı araştırmalar ve sınırları sayfanın altındaki **Yöntem** bölümünde yazar.
+
+Dosyalar: `wisdom-words.js` dersleri ve olayları, `wisdom-plan.js` soru takvimini, `wisdom.js` ekranları, `wisdom.css` görünümü, `assets/tas.webp` taş dokusunu taşır. Kayıt oyun kaydının `wisdom` alanındadır, yedeğe ve buluta girer. Kuralları `node --test wisdom.test.js` dener.
+
 ## Haftalık savaş ve ekipman
 
 - [Savaş](https://fisfisiki-rgb.github.io/gym/quest.html#savas) ekranında pazartesi 04.00'te dört düşmandan sıradaki gelir. Düşmanın canı hafta başında görev planına göre bir kez belirlenir (500–10.000). Seri hedefini haftada 5 gün tutturan yener. Ekipman, zayıf nokta, tek seferlik ve yan görevler hesaba katılmaz, bu yüzden zaferi hızlandırır. Hafta içinde görev eklemek veya silmek hedefi değiştirmez. Bu kuraldan önceki haftalarda can 1.000 olarak kalır. Kolay, orta ve zor görevler sırasıyla 25, 50 ve 100 hasar verir. Yetenek seviyen her artışta 2 ek hasar kazandırır (en fazla 50). Yan görevler de hasar verir.

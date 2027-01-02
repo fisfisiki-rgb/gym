@@ -364,7 +364,7 @@ function totals() {
   for(const chest of Object.values(state.chests)) gold+=chest.gold;
   for (const ritual of Object.values(state.rituals)) gold += ritual.chest || 0;
   for (const f of Object.values(state.focus).flat()) {gold += f.g;xp += f.x;}
-  for (const t of Object.values(state.english?.days || {})) {gold += t.c || 0;xp += t.x || 0;}
+  for (const t of [...Object.values(state.english?.days || {}),...Object.values(state.wisdom?.days || {})]) {gold += t.c || 0;xp += t.x || 0;}
   for (const purchase of state.purchases) gold -= purchase.gold;
   return {gold, totalXP:xp, ...levelAt(xp + state.headStart)};
 }
