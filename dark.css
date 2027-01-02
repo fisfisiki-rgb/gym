@@ -186,11 +186,8 @@
 :root[data-theme="dark"] #libraryList label,
 :root[data-theme="dark"] .shopNav button,
 :root[data-theme="dark"] #quickPlan,
-:root[data-theme="dark"] .soundToggle,
 :root[data-theme="dark"] #filters .mobileFilters,
-:root[data-theme="dark"] .rankStep,
-:root[data-theme="dark"] .bossBubble,
-:root[data-theme="dark"] .bossBubble::before {
+:root[data-theme="dark"] .rankStep {
   background: var(--card);
   border-color: var(--line);
   color: var(--ink);
@@ -224,10 +221,8 @@
 :root[data-theme="dark"] #daily .singleTask .taskGroupCard > .row.nextUp {
   background: linear-gradient(95deg, #2d2618, var(--card) 60%);
 }
-:root[data-theme="dark"] #daily .dailyDash #miniBoss,
 :root[data-theme="dark"] #daily .dailyDash #goal,
-:root[data-theme="dark"] #goal,
-:root[data-theme="dark"] #miniBoss {
+:root[data-theme="dark"] #goal {
   background: var(--card);
   border-color: var(--line);
 }
@@ -268,10 +263,6 @@
 :root[data-theme="dark"] .extraBadge,
 :root[data-theme="dark"] .extraBadge.gold,
 :root[data-theme="dark"] .taskStreak,
-:root[data-theme="dark"] .phaseBadge,
-:root[data-theme="dark"] .weakBadge,
-:root[data-theme="dark"] .funCombo,
-:root[data-theme="dark"] .weakTag,
 :root[data-theme="dark"] .redlineTag.studyWarn,
 :root[data-theme="dark"] .rankStep.current .rankTag,
 :root[data-theme="dark"] .napModalStatus.current,
@@ -314,23 +305,9 @@
 :root[data-theme="dark"] #taskTemplates button,
 :root[data-theme="dark"] .skipAction,
 :root[data-theme="dark"] #advanced,
-:root[data-theme="dark"] .bossCountdown,
-:root[data-theme="dark"] .zeroBadge,
-:root[data-theme="dark"] .superFireBtn,
 :root[data-theme="dark"] .echo,
 :root[data-theme="dark"] .napModalStatus.locked,
 :root[data-theme="dark"] .taskGroupCard > .row .schedule time,
-:root[data-theme="dark"] .damageChip,
-:root[data-theme="dark"] .damageChip.weak,
-:root[data-theme="dark"] .arsenalLv,
-:root[data-theme="dark"] .arsenalCard,
-:root[data-theme="dark"] .arsenalCard.locked .arsenalLv,
-:root[data-theme="dark"] .ammoBtn,
-:root[data-theme="dark"] .ammoBtn.locked,
-:root[data-theme="dark"] .enemyStats,
-:root[data-theme="dark"] .arenaHint,
-:root[data-theme="dark"] .arena .arenaHint,
-:root[data-theme="dark"] .hpTick,
 :root[data-theme="dark"] .weekBarTrack,
 :root[data-theme="dark"] #shop button:disabled,
 :root[data-theme="dark"] .chartEmptyNote,
@@ -347,8 +324,6 @@
 }
 
 /* Warning / Danger / Recovery tints */
-:root[data-theme="dark"] .phaseBadge[data-phase=p2],
-:root[data-theme="dark"] .phaseBadge[data-phase=p3],
 :root[data-theme="dark"] .napChip.down,
 :root[data-theme="dark"] .napoleonAlert,
 :root[data-theme="dark"] .redlineItem.warn,
@@ -387,11 +362,9 @@
 :root[data-theme="dark"] .armor,
 :root[data-theme="dark"] .napoleonCard,
 :root[data-theme="dark"] #character .napoleonCard,
-:root[data-theme="dark"] #chestCard,
 :root[data-theme="dark"] .gearItem.worn,
 :root[data-theme="dark"] #shop .gearItem.worn,
 :root[data-theme="dark"] .badgeItem.earned,
-:root[data-theme="dark"] .fireRange,
 :root[data-theme="dark"] .specialCard,
 :root[data-theme="dark"] #ritual,
 :root[data-theme="dark"] #daily #ritual,
@@ -420,20 +393,9 @@
   background: #25221c;
   border-color: var(--line);
 }
-:root[data-theme="dark"] .ammoBtn[aria-checked=true],
-:root[data-theme="dark"] .arsenalCard[aria-pressed=true],
 :root[data-theme="dark"] .orderCard[aria-pressed=true] {
-  background: color-mix(in srgb, var(--ammo-c, var(--suit, var(--accent))) 24%, #1d1b17);
-  border-color: var(--ammo-c, var(--suit, var(--accent)));
-}
-:root[data-theme="dark"] .dossierTag {
-  background: color-mix(in srgb, var(--tag, #e5bb5c) 22%, #1d1b17);
-}
-:root[data-theme="dark"] .bestiaryCard.active {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--boss-accent, var(--accent)) 22%, #1d1b17), #1d1b17);
-}
-:root[data-theme="dark"] .activePill {
-  background: color-mix(in srgb, var(--boss-accent, var(--accent)) 28%, #1d1b17);
+  background: color-mix(in srgb, var(--suit, var(--accent)) 24%, #1d1b17);
+  border-color: var(--suit, var(--accent));
 }
 
 :root[data-theme="dark"] .sectionTabs {
@@ -558,9 +520,6 @@
 :root[data-theme="dark"] .armor p,
 :root[data-theme="dark"] .preferences label,
 :root[data-theme="dark"] .questExtra,
-:root[data-theme="dark"] #miniText,
-:root[data-theme="dark"] #bossDate,
-:root[data-theme="dark"] .arsenalProgress,
 :root[data-theme="dark"] .dossierLore,
 :root[data-theme="dark"] .pickLine,
 :root[data-theme="dark"] #taleBody p,
@@ -576,8 +535,7 @@
 :root[data-theme="dark"] .specialCard strong,
 :root[data-theme="dark"] .dayCell.frozen,
 :root[data-theme="dark"] .detailTag.frozen,
-:root[data-theme="dark"] .nextTag,
-:root[data-theme="dark"] .zeroBadge {
+:root[data-theme="dark"] .nextTag {
   color: #8cc5e8;
 }
 :root[data-theme="dark"] .dayCell.kept {
@@ -604,23 +562,19 @@
 :root[data-theme="dark"] #weekReadout {
   border-top-color: var(--line);
 }
-:root[data-theme="dark"] #miniHP,
-:root[data-theme="dark"] #hp {
-  background: #33211e;
-}
-:root[data-theme="dark"] .enemyStats {
-  background: #1d1b17e6;
-  border-color: #6c5729;
-}
-:root[data-theme="dark"] .arenaHint,
-:root[data-theme="dark"] .arena .arenaHint {
-  background: #1d1b17e6;
-  border-color: #6c5729;
-  color: #efe9dc;
-}
 :root[data-theme="dark"] .heroRank {
   background: linear-gradient(120deg, #25221b, #332a17);
   border-color: #6b5526;
+}
+:root[data-theme="dark"] .heroPortraitCard,
+:root[data-theme="dark"] .looksPortrait {
+  border-color: #b98f36;
+  box-shadow: 0 10px 26px rgba(0,0,0,.48);
+}
+:root[data-theme="dark"] .heroPortraitCard.emperor,
+:root[data-theme="dark"] .looksPortrait.emperor {
+  border-color: #f0c954;
+  box-shadow: 0 10px 28px rgba(180,124,24,.4), 0 0 0 2px rgba(240,201,84,.35);
 }
 
 /* History calendar & segmented tabs */

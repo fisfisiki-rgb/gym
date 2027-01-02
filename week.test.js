@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-// Run the page's own rules for weekly targets, streak freezes and the weekly enemy.
+// Run the page's own rules for weekly targets, streak freezes and Napoleon artifact bonuses.
 const code = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const rules = [
   code('napoleon.js'),
@@ -17,6 +17,7 @@ const check = body => vm.runInNewContext(rules + `
   let day = '2026-12-21';
   dayKey = () => day;
   const skillStep = 50, installGymSchedule = () => false, installMainPlan = () => false, ensureSide = () => false;
+  const efforts = {easy:['Kolay',5], mid:['Orta',10], hard:['Zor',25]};
   let xp = {};
   const skillTotals = () => ({power:0, mind:0, ...xp}), xpOf = () => 10;
   const state = {tasks:[], days:{}, skipped:{}, kept:{}, plans:{}, archive:{}, bonuses:{}, rituals:{}, counts:{},
@@ -73,67 +74,22 @@ test('Seri Koruma yalnızca boşluğun tamamını kapatabiliyorsa harcanır', ()
   assert.deepEqual([...gap(0, '2026-12-22')], [0, 0, 0]);
 });
 
-test('Düşmanın canı hafta başında plana göre belirlenir ve hafta içinde değişmez', () => check(`
-  for (let i = 0; i < 20; i++) add('t'+i);
-  tick('2026-12-15','t0');
-  settle('2026-12-21');
-  // 20 tasks x 50 damage x 60 % x 5 of 7 days
-  assert.equal(bossHp(), 3000);
-  add('late', {effort:'hard'});
-  settle('2026-12-24');
-  assert.equal(bossHp(), 3000);
-  assert.equal(bossHp('2026-12-15'), BOSS_HP, 'Eski haftalar 1.000 canda kalmalı');
+test('Napolyon donanım ve nişanlarının altın ve XP bonusları doğru hesaplanır', () => check(`
+  const task = {gold:100, effort:'hard'}; // base XP = 25
+  assert.deepEqual(JSON.parse(JSON.stringify(payoff(task))), {gold:100, xp:25});
 
-  // The streak goal on five days is exactly enough.
-  for (const d of [21,22,23,24]) tick('2026-12-'+d, ...Array.from({length:12},(_,i)=>'t'+i));
-  assert.equal(wonWeeks().length, 0);
-  tick('2026-12-25', ...Array.from({length:12},(_,i)=>'t'+i));
-  assert.deepEqual([...wonWeeks()], ['2026-12-21']);
-  assert.equal(bossPhase(900,3000).id, 'p3');
-  assert.equal(bossPhase(1950,3000).id, 'p2');
-  assert.equal(bossPhase(1951,3000).id, 'p1');
+  state.equip = {blade:'iron'}; // Kurmay Pusulası: +%5 altın
+  assert.deepEqual(JSON.parse(JSON.stringify(payoff(task))), {gold:105, xp:25});
+
+  state.equip = {shield:'frost'}; // Hazine Mührü: +%10 altın
+  assert.deepEqual(JSON.parse(JSON.stringify(payoff(task))), {gold:110, xp:25});
+
+  state.equip = {head:'crown'}; // Altın Defne Tacı: +%15 XP
+  assert.deepEqual(JSON.parse(JSON.stringify(payoff(task))), {gold:100, xp:29});
+
+  state.equip = {blade:'dragon'}; // Légion d’Honneur: +%15 altın · +%10 XP
+  assert.deepEqual(JSON.parse(JSON.stringify(payoff(task))), {gold:115, xp:28});
+
+  state.equip = {blade:'dragon', shield:'frost', head:'crown'}; // Combined: +%25 altın · +%25 XP
+  assert.deepEqual(JSON.parse(JSON.stringify(payoff(task))), {gold:125, xp:31});
 `));
-
-test('Güncelleme süren haftanın hedefini değiştirmez, küçük ve büyük planlar sınırda kalır', () => check(`
-  add('a');
-  tick('2026-12-21','a');
-  settle('2026-12-23');
-  assert.equal(state.bossHP['2026-12-21'], undefined);
-  assert.equal(bossHp(), BOSS_HP);
-  settle('2026-12-28');
-  assert.equal(bossHp(), 500);
-
-  xp = {mind:5000};
-  for (let i = 0; i < 99; i++) add('b'+i, {effort:'hard'});
-  assert.equal(weeklyHP('2027-01-04'), 10000);
-  // Required tasks decide the streak on their own, so only they count.
-  state.tasks[0].required = true;
-  assert.equal(weeklyHP('2027-01-04'), 500);
-  state.tasks.length = 0;
-  settle('2027-01-04');
-  assert.equal(state.bossHP['2027-01-04'], undefined);
-`));
-
-test('İlk hafta yalnızca kalan günlere göre hesaplanır, 1 saatlik ders 20 dakikayı iki kez saydırmaz', () => check(`
-  state.streakGoal = {type:'percent', value:100};
-  for (let i = 0; i < 10; i++) add('t'+i);
-  settle('2026-12-24');
-  // Thursday to Sunday: 4 days x 500 x 5 of 7
-  assert.equal(bossHp(), 1450);
-  const both = weeklyHP('2026-12-28');
-  add('main-study60'); add('main-study20');
-  assert.equal(weeklyHP('2026-12-28') - both, 250);
-`));
-
-test('JSON yedeği düşman canını taşır, geçersiz değerleri atar', () => {
-  const cloud = code('cloud.js');
-  const line = cloud.match(/data\.bossHP=\{\};\s+for[^\n]+\n[^\n]+/)[0];
-  const data = vm.runInNewContext(`
-    const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-    const validDate = v => /^\\d{4}-\\d{2}-\\d{2}$/.test(v);
-    const data = {}, raw = {bossHP:{'2026-12-21':3000,'2026-12-14':20,'2026-12-07':'3000',x:3000,'2026-11-30':10001}};
-    ${line}
-    JSON.stringify(data.bossHP);
-  `);
-  assert.equal(data, '{"2026-12-21":3000}');
-});

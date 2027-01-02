@@ -696,7 +696,6 @@ ArmyWords.krause = {
     night:['calm|Gece baskınlarını en çok yorgun nöbetçiye yapardık. {open} açık. Yorgun musunuz?','calm|{open}. Ben olsam düşmana kapıyı açık bırakmazdım.'],
     kept:['calm|“{promise}”. Bir düşmana söz verdiniz ve tuttunuz.|Bizim tarafta bunu anlatsam inanmazlar.'],
     broken:['calm|“{promise}”. Tutmadınız. Düşmana verilen söz de sözdür.|En çok o sözdür hatta.'],
-    boss:['calm|Şu sıra karşınızda “{boss}” varmış. Yürüyüşünü bilirim, ağır gelir, geç döner.|Her gün küçük bir darbe. Büyüğünü bekleyenler hep yenildi ona.'],
     small:['calm|Satrançta en zor hamle, bir şey yapmamak. Hayatta da öyle, yalnız herkes onu tembellik sanıyor.','proud|Aşçınız patatesi yakıyor. Bizimki kendini yakardı.','calm|Ağaçtaki taşları soruyorlar. Gün sayıyorum. Kaçmak için değil, unutmamak için.','Tepeler buradan farklı görünüyor. Aynı tepe oysa.']
   },
   did:'calm|Dün “bitiririm” dediniz, bitirdiniz. Bizim kurmay böyle olsaydı burada oturmuyordum.',

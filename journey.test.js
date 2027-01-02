@@ -40,13 +40,11 @@ test('Uzun ders iki hedefi karşılar ama tek ödül verir, plan dışı geçmi�
   assert.equal(dayGoal().doneInPool,0);
 `));
 
-test('20 dakikadan bir saate geçiş sadece altın, XP ve hasar farkını verir',()=>check(`
-  const payoff=()=>({gold:30,xp:25}), xpOf=()=>10, calcDamage=()=>100, hitValue=()=>50;
-  assert.equal(damageFor(long),100);
+test('20 dakikadan bir saate geçiş sadece altın ve XP farkını verir',()=>check(`
+  const payoff=()=>({gold:30,xp:25}), xpOf=()=>10;
   assert.equal(rewardFor(long).gold,30);
   state.days[day]={[short.id]:15};
   assert.deepEqual(rewardFor(long),{gold:15,xp:15,upgradedFrom20:true});
-  assert.equal(damageFor(long),50);
   state.days[day][long.id]=15;
   assert.equal(napoleonStatus().score,10 + STUDY60_BONUS);
 `));

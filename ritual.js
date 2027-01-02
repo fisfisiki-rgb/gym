@@ -265,7 +265,7 @@ function renderTale() {
   $('chapterIndex').replaceChildren(...chapters.slice(0,read).map((entry,i)=>new Option((i+1)+'. '+entry[2],i)));
   $('chapterIndex').value=String(page);
   $('chapterIndex').onchange=()=>{page=Number($('chapterIndex').value);renderTale();};
-  QuestArt.landscape($('taleArt'),sky,{tier:tierOf(wearing('armor',totals().level)),equip:heroEquip(false),x:.1+page*.04});
+  QuestArt.landscape($('taleArt'),sky);
   $('taleBody').replaceChildren(...text.split('\n').map(line=>node('p','',line)));
   $('talePrev').disabled = !page;
   $('taleNext').disabled = !next || next[0]>total;

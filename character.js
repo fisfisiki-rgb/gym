@@ -9,26 +9,20 @@ const skills = {
 };
 // Everything a level or shop purchase can open.
 const collection = {
-  armor: [
-    {id:'steel',level:1,name:'Çelik Şövalye'},{id:'ice',level:3,name:'Buz Şövalyesi'},
-    {id:'gold',level:5,name:'Altın Muhafız'},{id:'star',level:10,name:'Yıldız Şampiyonu'},
-    {id:'flame',level:15,name:'Kor Şövalyesi'},{id:'shadow',level:25,name:'Gölge Lordu'},
-    {id:'emerald',price:600,name:'Zümrüt Şövalye'},{id:'royal',price:2000,name:'Kraliyet Şövalyesi'}
-  ],
   scene: [
-    {id:'dusk',level:1,name:'Gün Batımı'},{id:'night',level:4,name:'Yıldızlı Gece'},
-    {id:'snow',level:7,name:'Kar Vadisi'},{id:'spring',level:12,name:'Bahar Sabahı'},
-    {id:'ember',level:20,name:'Yanardağ'},
+    {id:'dusk',level:1,name:'Alplerde Gün Batımı'},{id:'night',level:4,name:'Ay Işığında Kale'},
+    {id:'snow',level:7,name:'Alp Kış Vadisi'},{id:'spring',level:12,name:'Loire Şatosu Sabahı'},
+    {id:'paris',level:20,name:'Paris · Seine Kıyısı'},
     {id:'aurora',price:800,name:'Kuzey Işıkları'},{id:'sakura',price:1200,name:'Ay Bahçesi'}
   ],
   title: [
-    {id:'apprentice',level:1,name:'Çırak'},{id:'wanderer',level:2,name:'Gezgin'},
-    {id:'explorer',level:6,name:'Kâşif'},{id:'hero',level:9,name:'Kahraman'},
-    {id:'master',level:14,name:'Usta'},{id:'legend',level:18,name:'Efsane'},
-    {id:'immortal',level:30,name:'Ölümsüz'}
+    {id:'apprentice',level:1,name:'Harbiyeli'},{id:'wanderer',level:2,name:'İzci Subay'},
+    {id:'explorer',level:6,name:'Kurmay'},{id:'hero',level:9,name:'Sancaktar'},
+    {id:'master',level:14,name:'Stratejist'},{id:'legend',level:18,name:'Büyük Ordu Nişanı'},
+    {id:'immortal',level:30,name:'İmparatorluk Kartalı'}
   ]
 };
-const kinds = {armor:'zırh', scene:'manzara', title:'unvan'};
+const kinds = {scene:'manzara', title:'unvan'};
 const skillStep = 50;
 const efforts = {easy:['Kolay',5], mid:['Orta',10], hard:['Zor',25]};
 // Every award was worth this much before tasks had an effort.
@@ -109,7 +103,6 @@ function wearing(kind, level) {
   return open.find(item=>item.id && item.id===state.look[kind]) ||
     open.filter(item=>!item.price).at(-1) || open[0];
 }
-const tierOf = armor => collection.armor.indexOf(armor);
 // Return what a new best level opens and put it on. Regained levels stay silent.
 function unlock(level) {
   const best = state.look.best;
@@ -123,31 +116,20 @@ function unlock(level) {
       items.push({kind,...item});
     }
   }
-  if (typeof arsenal !== 'undefined') {
-    for (const w of arsenal) {
-      if (w.level > best && w.level <= level) items.push({kind:'weapon',id:w.id,name:w.label,icon:w.icon,swap:w.swap,level:w.level});
-    }
-  }
   return items;
 }
 function celebrate(items) {
   $('unlockTitle').textContent = 'Seviye ' + state.look.best + '!';
   $('unlockItems').replaceChildren(...items.map(item=>{
     const row = document.createElement('div');
-    if (item.kind==='weapon') {
-      const canvas = document.createElement('canvas');
-      canvas.className = 'weaponIcon';
-      QuestArt.icon(canvas,item.icon,item.swap);
-      row.append(canvas);
-    } else if (item.kind!=='title') {
+    if (item.kind!=='title') {
       const canvas = document.createElement('canvas');
       canvas.className = item.kind;
-      if (item.kind==='armor') QuestArt.portrait(canvas,collection.armor.findIndex(a=>a.id===item.id));
-      else QuestArt.preview(canvas,item.id);
+      QuestArt.preview(canvas,item.id);
       row.append(canvas);
     }
     const label = document.createElement('p');
-    label.textContent = item.kind==='weapon' ? 'Yeni saldırı ekipmanı' : 'Yeni ' + kinds[item.kind];
+    label.textContent = 'Yeni ' + kinds[item.kind];
     const name = document.createElement('strong');
     name.textContent = item.name;
     row.append(label,name);
@@ -175,14 +157,13 @@ function buyCosmetic(kind, item) {
   });
 }
 const cards = [];
-for (const kind of ['armor','scene']) {
+for (const kind of ['scene']) {
   for (const item of collection[kind]) {
     const card = document.createElement('button');
     card.type = 'button';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');
-    if (kind==='armor') QuestArt.portrait(canvas,tierOf(item));
-    else QuestArt.preview(canvas,item.id);
+    QuestArt.preview(canvas,item.id);
     const name = document.createElement('b');
     name.textContent = item.name;
     const status = document.createElement('small');
@@ -216,27 +197,21 @@ for (const item of collection.title) {
 let dressed = '';
 function renderCharacter(level) {
   state.look.best = Math.max(state.look.best || 1, level);
-  const armor = wearing('armor',level), scene = wearing('scene',level), title = wearing('title',level);
+  const scene = wearing('scene',level), title = wearing('title',level);
   const sky = skyName(scene.id);
-  if (typeof syncArsenal === 'function') syncArsenal(level);
-  const eq = typeof heroEquip === 'function' ? heroEquip(false) : state.equip;
-  const look = armor.id + sky + JSON.stringify(eq);
-  if (look!==dressed) {
-    drawHero(sky,tierOf(armor));
-    QuestArt.portrait($('portrait'),tierOf(armor),eq);
-    dressed = look;
+  if (sky!==dressed) {
+    drawHero(sky);
+    dressed = sky;
   }
   if (typeof renderNapoleon === 'function') renderNapoleon();
   const nap = typeof rankNow === 'function' ? rankNow() : null;
-  $('armorLevel').textContent = nap
-    ? 'Napolyon · ' + nap.rank.name + ' · Sv. ' + level
-    : 'Seviye ' + level + ' · ' + title.name;
-  $('charTitle').textContent = armor.name;
+  $('armorLevel').textContent = 'Seviye ' + level + ' · ' + title.name;
+  $('charTitle').textContent = nap ? 'Napolyon · ' + nap.rank.name : title.name;
   const next = Object.keys(kinds).flatMap(kind=>collection[kind].map(item=>({kind,...item})))
     .filter(item=>!item.price && item.level>level).sort((a,b)=>a.level-b.level)[0];
   $('upgrade').textContent = next ? next.level+'. seviyede açılacak '+kinds[next.kind]+': '+next.name : 'Tüm seviye ödüllerini açtın!';
   for (const {kind,item,card,status} of cards) {
-    const open = isUnlocked(item,level), on = item===(kind==='armor' ? armor : scene) && (kind==='armor'||!$('autoSky').checked);
+    const open = isUnlocked(item,level), on = item===scene && !$('autoSky').checked;
     card.disabled = !open && !item.price;
     card.classList.toggle('locked',!open);
     card.setAttribute('aria-pressed',on);
@@ -276,12 +251,11 @@ function renderCharacter(level) {
 }
 
 function showPage() {
-  const tab = ['#odak','#karakter','#gecmis','#bulut','#savas','#market','#ordu','#kalip','#zorla','#fikir'].includes(location.hash) ? location.hash : '#gorevler';
+  const tab = ['#odak','#karakter','#gecmis','#bulut','#market','#ordu','#kalip','#zorla','#fikir'].includes(location.hash) ? location.hash : '#gorevler';
   document.querySelectorAll('.pages a,#cloudLink').forEach(a=>{
     if (a.hash===tab || ['#kalip','#zorla','#fikir'].includes(tab) && a.hash==='#gorevler') a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
-  document.getElementById('battle').hidden=tab!=='#savas';
   document.getElementById('shop').hidden=tab!=='#market';
   document.getElementById('army').hidden=tab!=='#ordu';
   document.getElementById('phrases').hidden=tab!=='#kalip';

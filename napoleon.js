@@ -375,12 +375,25 @@ function renderNapoleon() {
     heroImg.src = rankImg(st.rank);
     heroImg.alt = 'Napolyon · ' + st.rank.name;
   }
+  const heroBannerImg = by('heroBannerImg');
+  if (heroBannerImg) {
+    heroBannerImg.src = rankImg(st.rank);
+    heroBannerImg.alt = 'Napolyon · ' + st.rank.name;
+  }
+  put('heroBannerRank', st.rank.name);
+  by('heroPortraitCard')?.classList.toggle('emperor', st.index === total - 1);
 
   // Napoleon rank card on #karakter
   const portraitEl = by('napoleonPortrait');
   if (portraitEl) {
     portraitEl.src = rankImg(st.rank);
     portraitEl.alt = 'Napolyon · ' + st.rank.name;
+  }
+  const looksPortrait = by('looksPortrait');
+  if (looksPortrait) {
+    looksPortrait.src = rankImg(st.rank);
+    looksPortrait.alt = 'Napolyon · ' + st.rank.name;
+    looksPortrait.classList.toggle('emperor', st.index === total - 1);
   }
   // Focus Room rank study painting (#odak)
   const studySrc = rankStudyImg(st.rank);

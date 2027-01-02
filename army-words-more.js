@@ -51,8 +51,7 @@ add('morel',{
     nostudy:['stern|Dün masa boş kalmış, ders yok. Çanta gibidir o, her gün biraz açmazsan içindekini unutursun.'],
     poor:['calm|Kasada {gold} altın kalmış. Bana dokunmaz da askerin canı sıkılıyor, “komutan da bizim gibi” diyorlar.'],
     rich:['Kasada {gold} altın birikmiş. Petit’nin yürüyüşü değişti, dikkat ettiniz mi?'],
-    vow:['calm|Yemininizi defterin iç kapağına yazmıştım. “{vow}”|Kapağı her açışta okuyorum, elimde değil.'],
-    boss:['Bu hafta karşınızda “{boss}” varmış. Adını yazdım, karşısına bir şey yazmadım. Boşluk sizin.']
+    vow:['calm|Yemininizi defterin iç kapağına yazmıştım. “{vow}”|Kapağı her açışta okuyorum, elimde değil.']
   },
   air:{
     winter:['Kar yağınca nöbeti bir saate indiririm. İki saat duran adamın aklı ayağında kalıyor.','calm|Kışın çizme ateşe yakın kurutulmaz, deri çatlar. Yirmi kere söyledim, yirmi çift çatladı.','Bu soğukta kalkan adama saygı duyarım. Söylemem ama duyarım.'],
@@ -192,8 +191,7 @@ add('luc',{
     nostudy:['Dün ders olmamış. Ben de nota çalışmadım. Söylerseniz söylerim, söylemezseniz söylemem.'],
     poor:['worry|Kasada {gold} altın kalmış diyorlar. Bende üç metelik var, birini verebilirim.'],
     rich:['joy|{gold} altın mı? Onunla kaç trampet alınır biliyor musunuz? Ben biliyorum, hesapladım, çok!'],
-    vow:['warm|Yemininizi ezberledim. “{vow}” Yatmadan söylüyorum bazen. Benim yeminim yok, sizinkini söylüyorum.'],
-    boss:['joy|Bu hafta “{boss}” ile kapışıyormuşsunuz! Kafasına mı vuracaksınız, dizine mi? Dizine bence!']
+    vow:['warm|Yemininizi ezberledim. “{vow}” Yatmadan söylüyorum bazen. Benim yeminim yok, sizinkini söylüyorum.']
   },
   air:{
     winter:['worry|Parmaklarım donunca sopalar kayıyor. Margot ceplerime sıcak taş koydu, şimdi oluyor!','joy|Kar yağınca trampetin sesi yumuşuyor. Sanki yorganın altından çalıyorum.','Dün matarada su donmuş. Trampet gibi vurdum üstüne, iyi ses çıkardı.'],
@@ -334,8 +332,7 @@ add('dupin',{
     nostudy:['sly|Dün ders kaynamış. Bende bir yöntem var: kitabı açıyorum, bakmıyorum, vicdan bir süre idare ediyor.'],
     poor:['joy|{gold} altın! Benim seviyeme indiniz! Oturun, fakirliğin püf noktalarını anlatayım.'],
     rich:['sly|{gold} altınınız varmış. Biz ne zamandır arkadaşız sizinle? Uzun zamandır, değil mi?'],
-    vow:['calm|Yemininizi duymuştum. “{vow}” Ben de bir kere yemin ettim, bırakacağım diye. Neyi bırakacağımı unuttum.'],
-    boss:['sly|“{boss}” diye biri varmış, onunla dövüşüyormuşsunuz. Yüzünü biliyorum. Sabahları yanımda uyanıyor.']
+    vow:['calm|Yemininizi duymuştum. “{vow}” Ben de bir kere yemin ettim, bırakacağım diye. Neyi bırakacağımı unuttum.']
   },
   air:{
     winter:['Ayak parmaklarımı saydım bu sabah. On. Her sabah sayıyorum, kışın sürpriz istemem.','sly|Kışın iki battaniyeyle yatıyorum. İkincisi kimin, sormadım.','calm|Kar güzel aslında. Uzaktan, içeriden, çorbayla.'],
@@ -866,8 +863,7 @@ add('valcourt',{
     badday:['calm|Bugün {badDay}. Sekiz haftalık veride en zayıf halkanız, yüzde {badDayRate}. Zayıf halkaya en hafif yük konur.','proud|{badDay} günleri düşüyorsunuz, düzenli olarak. Düzenli olan şey öngörülür, öngörülen şey önlenir. Buyurun önleyin.'],
     monday:['calm|Pazartesi. Haftanın planı üç satırı geçmesin. Dördüncü satırı kimse okumaz, yazan bile.','proud|Hafta başı. Ben bu sabah yedi günü yazdım. Perşembesi şimdiden yanlış, hissediyorum.'],
     sunday:['calm|Pazar değerlendirmesi. {weekPlan} hedef, {weekDone} sonuç, yüzde {rate}. İyi gideni de yazın, taklit edilecek olan o.','calm|Hafta kapandı. Üç soru yeter: ne işledi, ne işlemedi, neyi bırakıyorum. Beş dakika.'],
-    vow:['calm|“{vow}” diye yemin etmiştiniz. Cümle yapısı sağlam. İçeriği de öyle görünüyor.'],
-    boss:['proud|Karşınızda “{boss}” varmış. Hasmın adını koymak yarı yoldur. Çoğu insan kiminle savaştığını bilmeden yoruluyor.']
+    vow:['calm|“{vow}” diye yemin etmiştiniz. Cümle yapısı sağlam. İçeriği de öyle görünüyor.']
   },
   air:{
     winter:['calm|Kış harekâtı kitapta iki sayfa, arazide dört ay. İki sayfayı yazan kışın evdeymiş.','proud|Eldivenle yazıyorum. El yazım bozuldu. Bunu bir trajedi olarak kaydettim.'],

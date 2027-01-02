@@ -321,28 +321,6 @@ const ScienceMetrics = (() => {
     };
   }
 
-  function bossHistory(ctx, weeksCount = 8) {
-    const { day, monday, shifted, weekHits, damageSum, currentEnemy, bossHp } = ctx;
-    const thisMon = monday(day);
-    const list = [];
-    for (let i = weeksCount - 1; i >= 0; i--) {
-      const start = shifted(thisMon, -i * 7);
-      const dmg = damageSum(weekHits(start));
-      const enemy = currentEnemy(start);
-      const hp = bossHp(start);
-      list.push({
-        start,
-        damage: dmg,
-        hp,
-        won: dmg >= hp,
-        current: i === 0,
-        bossName: enemy.name,
-        color: enemy.light
-      });
-    }
-    return list;
-  }
-
   // Expects finished days.
   function averageDailyGold(past, daysWindow = 14) {
     const recent = past.slice(-daysWindow);
@@ -364,7 +342,6 @@ const ScienceMetrics = (() => {
     obstacleAnalysis,
     skillAnalysis,
     weeklyReview,
-    bossHistory,
     averageDailyGold
   };
 })();
@@ -413,10 +390,6 @@ else (() => {
       skillStep,
       skillTotals,
       obstacles,
-      weekHits,
-      damageSum,
-      currentEnemy,
-      bossHp,
       napoleonHistory: typeof napoleonHistory === 'function' ? napoleonHistory : null
     };
   }
@@ -1015,80 +988,6 @@ else (() => {
     }
   }
 
-  // Battle tab: Cumulative Boss-Kill Pace Chart + 8-Week Boss History
-  function renderBattleCharts() {
-    if ($('battle').hidden) return;
-    const host = $('battleHistoryChart');
-    if (!host) return;
-    const w = monday(day);
-    const daily = Array.from({ length: 7 }, (_, i) => {
-      const k = shifted(w, i);
-      const sum = Object.keys(state.days[k] || {}).reduce((n, id) => n + hitValue(k, id), 0);
-      return { key: k, label: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i], sum, future: k > day };
-    });
-    let cum = 0;
-    daily.forEach(d => { if (!d.future) { cum += d.sum; d.cum = cum; } else d.cum = null; });
-
-    // Cumulative damage against an even pace to the enemy's full health.
-    const max = bossHp(w);
-    const W = chartWidth(host, 860), H = 164, padL = 42, padR = 14, padT = 16, padB = 26;
-    const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxY = Math.max(max, cum);
-    const xAt = i => padL + (i / 6) * plotW;
-    const yAt = v => padT + plotH - (Math.min(maxY, v) / maxY) * plotH;
-
-    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chartSvg', role: 'img', 'aria-label': 'Haftalık toplam boss hasarı ve hedef tempo grafiği' });
-    // The middle step would run into the others once the damage is far above the health.
-    for (const tv of cum > max * 2 ? [0, max, cum] : [0, max / 2, max]) {
-      const y = yAt(tv);
-      svg.append(svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y, class: tv === max ? 'refLine' : 'gridLine' }));
-      svg.append(svgEl('text', { x: padL - 7, y: y + 4, class: 'axisText', 'text-anchor': 'end' }, String(tv)));
-    }
-    svg.append(svgEl('line', {
-      x1: xAt(0), y1: yAt(max / 7),
-      x2: xAt(6), y2: yAt(max),
-      stroke: '#b69c6b', 'stroke-dasharray': '4 4', 'stroke-width': '1.6'
-    }));
-    const pts = daily.map((d, i) => d.cum !== null ? [xAt(i), yAt(d.cum)] : null).filter(Boolean);
-    if (pts.length) {
-      const dLine = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-      if (pts.length >= 2) {
-        const dArea = dLine + ` L${pts[pts.length - 1][0].toFixed(1)} ${padT + plotH} L${pts[0][0].toFixed(1)} ${padT + plotH} Z`;
-        svg.append(svgEl('path', { d: dArea, fill: '#cf645222', stroke: 'none' }));
-        svg.append(svgEl('path', { d: dLine, fill: 'none', stroke: '#b84b3a', 'stroke-width': '2.6', 'stroke-linecap': 'round' }));
-      }
-      pts.forEach(p => svg.append(svgEl('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: '4', fill: '#b84b3a', stroke: '#fff', 'stroke-width': '1.5' })));
-    }
-    daily.forEach((d, i) => {
-      svg.append(svgEl('text', { x: xAt(i), y: H - 6, class: 'axisText', 'text-anchor': 'middle' }, d.label));
-    });
-
-    // 8-week boss damage history
-    const hist = ScienceMetrics.bossHistory(getCtx(), 8);
-    // Every week has its own enemy health, so bars show the share of it. A long lead is cut off.
-    const top = Math.min(1.5, Math.max(1, ...hist.map(h => h.damage / h.hp)));
-    const weekGrid = node('div', 'bossWeekHistory');
-    for (const item of hist) {
-      const col = node('div', 'bwCol' + (item.won ? ' won' : '') + (item.current ? ' now' : ''));
-      const track = node('div', 'bwTrack');
-      const refLine = node('i', 'bwRef');
-      refLine.style.bottom = Math.round(100 / top) + '%';
-      const fill = node('div', 'bwFill');
-      fill.style.height = (item.damage ? Math.max(5, Math.min(100, Math.round((item.damage / item.hp / top) * 100))) : 0) + '%';
-      track.append(refLine, fill);
-      col.append(node('b', '', item.damage ? String(item.damage) : '·'), track, node('small', '', item.current ? 'Bu hf' : shortDate(item.start)));
-      col.title = shortDate(item.start) + ' · ' + item.bossName + ' · ' + item.damage + ' / ' + item.hp + ' HP' + (item.won ? ' (Zafer)' : '');
-      weekGrid.append(col);
-    }
-
-    const head1 = node('div', 'boxHead');
-    head1.append(node('h2', '', 'Hasar temposu'), node('span', '', cum >= max ? 'Düşman yenildi' : 'Kesikli çizgi eşit tempo'));
-    const head2 = node('div', 'boxHead');
-    head2.style.marginTop = '14px';
-    head2.append(node('h2', '', 'Son 8 hafta'), node('span', '', hist.filter(h => h.won).length + ' / 8 zafer'));
-    host.replaceChildren(head1, svg, head2, weekGrid);
-  }
-
   // Daily tab: a short note after days that missed the streak goal.
   function renderDailyRecovery(series) {
     const banner = $('recoveryBanner');
@@ -1164,7 +1063,6 @@ else (() => {
     const series = ScienceMetrics.buildSeries(getCtx(), 15);
     renderDailyRecovery(series);
     renderCharacterCharts();
-    renderBattleCharts();
     renderShopEta(series);
     renderStorageHealth();
   }
@@ -1175,7 +1073,6 @@ else (() => {
     if (innerWidth === drawnAt) return;
     drawnAt = innerWidth;
     renderCharacterCharts();
-    renderBattleCharts();
     renderAllHistoryAnalytics();
   });
   window.addEventListener('sectionchange', renderCharacterCharts);

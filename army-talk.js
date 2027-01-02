@@ -44,7 +44,6 @@ const ArmyTalk = ((Cast, Words) => {
     vow:{firm:['Hatırlıyorum. Hâlâ geçerli.','O cümle hâlâ benim.'], honest:['Bazı günler unutuyorum.','Söylerken kolaydı, şimdi zor.'], humble:['Tutmaya çalışıyorum.','Her gün biraz tutuyorum.'], proud:['Ben o yemini boşuna etmedim.','Bozulmadı, bozulmayacak.']},
     rich:{firm:['Biriktirmeye devam.','Hedefim var, dokunmuyorum.'], honest:['Bir kısmıyla ödül alacağım.','Harcamamak için zor tutuyorum kendimi.'], joke:['Hepsini çoraba yatırıyorum.','Altınla yatak dolduracağım.'], proud:['Her birini hak ettim.','Kasayı ben doldurdum.']},
     poor:{honest:['Biraz fazla harcadım.','Ödülleri peş peşe aldım.'], firm:['Bu hafta toplayacağım.','Görevlerle doldururum.'], joke:['Zenginlik kalpte.','Hırsız gelse üstüne para bırakır.'], humble:['Az da olsa benim.','Yeniden biriktirmeyi öğreniyorum.']},
-    boss:{firm:['Her gün bir darbe vuruyorum.','Bu hafta onu indireceğim.'], honest:['Beni zorluyor.','Bazen ona yeniliyorum.'], joke:['Tek seferde alnından vuracağım.','Onu da akşam yemeğine çağıralım.'], proud:['Benden daha büyüğünü görmedi.','O beni düşünsün.']},
     edge:{firm:['Bugün hiçbir şey kaçmayacak.','Bugün bir santim açık vermeyeceğim.'], honest:['Farkındayım. Buraya kendim getirdim.','Korkuyorum biraz, evet.'], excuse:['O kadar da sıkı değil.','Son anda hep toparlıyorum.'], joke:['İnce buzda yürümeyi severim.','Adrenalin iyi geliyor.'], humble:['Uyardığın iyi oldu.','Hatırlatman lazımmış.']},
     near:{firm:['Acele yok, bugünü yapıyorum.','Son adımda hızlanmayacağım.'], humble:['Gelirse gelir, ben işime bakıyorum.','Daha olmadı, konuşmayalım.'], proud:['Kapıyı açın, geliyorum.','Apoleti dikmeye başlayın.'], joke:['Şapkamı büyüttüm bile.','Sizi yanıma terfi ettiririm.'], honest:['Heyecandan elim ayağıma dolaşıyor.','Son anda bozarım diye korkuyorum.']},
     record:{humble:['Rakam işte, yarın yine kalkacağız.','Hiç fark etmemiştim.'], firm:['Yarın bir tane daha.','Eski rekoru unutun, yenisi bu.'], proud:['Kendi rekorumu ancak ben kırarım.','Bunu bir yere yazın.'], joke:['Bundan sonrası bilinmeyen arazi.','Haritada burası boş.'], honest:['Her gün kırılacak sandım.','Buraya geleceğimi düşünmezdim.']},
@@ -189,7 +188,7 @@ const ArmyTalk = ((Cast, Words) => {
       ['near',Boolean(f.near)], ['record',Boolean(f.record)], ['back',Boolean(f.back)], ['long',p.d !== undefined && daysOld(f,p.d) >= 7], ['skip',Boolean(f.skip)],
       ['badday',Boolean(f.badToday)], ['monday',f.wd === 1], ['sunday',f.wd === 0], ['echo',p.qd !== undefined && daysOld(f,p.qd) >= 2 && Boolean(echo(who.id,a))],
       ['gym',y.gym === true], ['nogym',y.gym === false], ['study',y.study === true], ['nostudy',y.study === false],
-      ['rich',f.gold >= 500], ['poor',f.gold < 40], ['boss',Boolean(f.boss)], ['vow',Boolean(f.vow)]
+      ['rich',f.gold >= 500], ['poor',f.gold < 40], ['vow',Boolean(f.vow)]
     ].filter(([id, ok]) => ok && roll(f.day + who.id + id) < (id === 'echo' || on[id] && fresh(p,id,on[id]) ? .35 : .005 * (on[id]?.length || 0) ** 2));
     // An evening or an ordinary day is worth a word as long as there is a new one. After that it is mostly small talk.
     const plain = id => fresh(p,id,on[id]) || roll(f.day + who.id + 'plain') < .3;

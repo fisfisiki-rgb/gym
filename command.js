@@ -336,7 +336,7 @@
   const inspection = () => {
     if (rankNow().index < INSPECTED_FROM || !nightfall() || mine().checks?.[monday(day)]) return null;
     const week = monday(day), from = shuffled(Array.from({length:7},(_, i) => ({id:shifted(week,i)})),week)[0].id;
-    const ticked = todayTasks().filter(t => state.days[day]?.[t.id] && !lockedHit(t.id) && !isEnglishTask(t));
+    const ticked = todayTasks().filter(t => state.days[day]?.[t.id] && !isEnglishTask(t));
     return day < from || ticked.length < 3 ? null : shuffled(ticked,day)[0];
   };
   function inspect(task, honest) {

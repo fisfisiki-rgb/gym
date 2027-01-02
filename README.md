@@ -14,11 +14,11 @@ SetTrack'teki **Görevler** bağlantısından LifeQuest'i aç. Görev eklerken s
 - **Antrenman yap** cuma günleri otomatik olarak programdan çıkar. O gün seri hedefine ve tam gün bonusuna dahil edilmez, antrenman bildirimi gelmez. Diğer günlerin değişmez. Cuma gününü geri eklemek için görev düzenleyicisinde **Cum** seçeneğini işaretle. Görevi o gün **Bugün olmayan görevler** altında bulabilirsin.
 - **Hazır görevlerden ekle** düğmesi 149 görev ve 9 paket içeren kütüphaneyi açar. Arama kutusunda Türkçe karakter kullanmadan da görev adını, notunu veya adımlarını bulabilirsin. **Bugün başla** her saatte seçili gelir. İlk görev seçtiğin gün görünür, sonra haftalık programı izler. Tek istisna, cuma başlatırsan cumartesi görünen **Antrenman yap** görevidir. İstediklerini tek tek veya paket olarak seçip bugün ya da yarın başlayacak şekilde ekle. Pencere, seçimin seri hedefini nasıl değiştireceğini eklemeden önce gösterir. Görevler `library.js` dosyasındadır.
 - **Günün turu** üç kısa adımdır. **Planla** ile en çok üç öncelik seç ve ne zaman başlayacağını yaz. Seçtiklerin listenin başına geçer. **Odaklan** ile en az 5 dakikalık bir seans kaydet. Saat 17.00’den sonra **Günü kapat** ile gününü puanla, engeli seç ve yarın için yanıtını yaz. Yanıtın ertesi sabah planlarken karşına çıkar. Üç adım bitince 10–60 altınlık **günün sandığı** açılır. Listenin üstündeki düğme sıradaki adımı gösterir: gündüz **Planla**, akşam **Günü kapat**, üç adım bitince **Sandığı aç**.
-- Kaydettiğin odak seansının her 5 dakikası 1 altın ve 2 XP verir. Günde ilk 120 dakika ödüllüdür. Seanslar görev sayılmaz, seri hedefini ve boss'un canını etkilemez. Odak dakikaların 20 bölümlük **Yedi Fener** hikâyesini açar. Bölümler `tale.js`, günün turu `ritual.js` dosyasındadır.
+- Kaydettiğin odak seansının her 5 dakikası 1 altın ve 2 XP verir. Günde ilk 120 dakika ödüllüdür. Seanslar görev sayılmaz, seri hedefini etkilemez. Odak dakikaların 20 bölümlük **Yedi Fener** hikâyesini açar. Bölümler `tale.js`, günün turu `ritual.js` dosyasındadır.
 - Geçmiş sekmesinde **Analiz** altındaki **Alışkanlıkların ve görevlerin** bölümü, uygulamada uzun kaldığın, seans yaptığın ve planladığın günlerdeki görev tamamlama oranını diğer günlerle karşılaştırır. Her iki gruptan en az 5 gün gerekir. Ekran süresi yalnızca o cihazda tutulur, eşitlenmez.
 - Her gün dört **yan görev** çekilir (ikisi kolay, ikisi orta). Altın ve XP kazandırır ama seriye, tam gün bonusuna ve bildirimlere etki etmez. Beğenmediğin görevi günde en fazla üç kez değiştirebilirsin.
 - Bir günün seriye sayılması için kaç ana görev bitireceğini hedef çubuğundaki ayar düğmesinden sen seçersin: günün görevlerinin bir **yüzdesi** (%10–100) ya da sabit bir **görev sayısı**. Başlangıç değeri %60'tır. Değişiklik bugünden itibaren geçerlidir, geçmiş günlerin sonucu değişmez. Zorunlu görev olan günlerde yalnızca zorunlulara bakılır. En az 2 planlı görevin olduğu bir günde hepsini bitirirsen **Tam Gün Bonusu** (+15 altın, +20 XP) kazanırsın.
-- Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok, üst üste kaçan günlerin tamamına yetmiyorsa harcanmaz) ve altınla özel zırh/manzara açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
+- Dükkânda kendi ödüllerini oluşturup düzenleyebilir, aldıklarını **Çantam** bölümünde tutup kullandığında işaretleyebilirsin. Ayrıca 150 altına **Seri Koruma** (hedef tutmayan günde otomatik devreye girer, en fazla 3 stok, üst üste kaçan günlerin tamamına yetmiyorsa harcanmaz) ve altınla özel manzaralar açabilirsin. Tikini geri aldığında o görevin (ve varsa tam gün bonusunun) altını ve XP'si geri alınır.
 - Bugün tamamladığın bir görevi silersen bugünkü altını ve XP'si geri alınır, önceki günlerin kazancı sende kalır. Silinen görevin adı, simgesi, yeteneği, eklenme ve silinme tarihi kaydındaki `archive` alanında saklanır.
 
 ## Rütbe
@@ -188,18 +188,21 @@ Günün sorularını bitirmek bir kez 5 altın ve 5 Zekâ XP'si verir. Zorunlu d
 
 Dosyalar: `wisdom-words.js` dersleri ve olayları, `wisdom-plan.js` soru takvimini, `wisdom.js` ekranları, `wisdom.css` görünümü, `assets/tas.webp` taş dokusunu taşır. Kayıt oyun kaydının `wisdom` alanındadır, yedeğe ve buluta girer. Kuralları `node --test wisdom.test.js` dener.
 
-## Haftalık savaş ve ekipman
+## Donanım, nişanlar ve başarımlar
 
-- [Savaş](https://fisfisiki-rgb.github.io/gym/quest.html#savas) ekranında pazartesi 04.00'te dört düşmandan sıradaki gelir. Düşmanın canı hafta başında görev planına göre bir kez belirlenir (500–10.000). Seri hedefini haftada 5 gün tutturan yener. Ekipman, zayıf nokta, tek seferlik ve yan görevler hesaba katılmaz, bu yüzden zaferi hızlandırır. Hafta içinde görev eklemek veya silmek hedefi değiştirmez. Bu kuraldan önceki haftalarda can 1.000 olarak kalır. Kolay, orta ve zor görevler sırasıyla 25, 50 ve 100 hasar verir. Yetenek seviyen her artışta 2 ek hasar kazandırır (en fazla 50). Yan görevler de hasar verir.
-- Sandıktan 100 altın ve henüz sende olmayan bir eşya çıkar. Dört eşyan da varsa 200 altın alırsın. Önceki haftaların sandıklarını savaş geçmişinden alabilirsin. Sandığı açtıktan sonra zaferi geçersiz kılacak bir tiki geri alamazsın. Eski kayıtların hasarı görev başına XP'nin beş katı olarak hesaplanır, en fazla 100 olur.
-- Savaşta zayıf noktaya uygun bir görevi, karakterde seviye atlamaya en yakın yeteneğe ait bir görevi doğrudan açabilirsin. Marketin **Birikim hedefim** alanı seçtiğin eşya veya ödül için kalan tutarı gösterir. Seçim altın harcamaz, oyun kaydında saklanır.
-- [Market](https://fisfisiki-rgb.github.io/gym/quest.html#market) veya **Karakter → Görünüm** üzerinden kılıç, kalkan ve taç kuşanabilirsin. Demir Kılıç hasarı %5, Ejderha Kılıcı %25 artırır. Aynı anda tek kılıç kullanılır. Buz Kalkanı görev altınını %10, Kral Tacı görev XP'sini %15 artırır. Artışlar tam sayıya yuvarlanır. Sonradan ekipman değiştirmek önceki kazançları etkilemez.
-- **Karakter → Başarımlar** bölümünde sekiz başarımın ilerlemesini görebilir, ses, titreşim ve gün döngüsünü açabilirsin. Bu tercihler cihazda saklanır. Titreşim tarayıcı desteğine bağlıdır.
+- [Market](https://fisfisiki-rgb.github.io/gym/quest.html#market) veya **Karakter → Görünüm** üzerinden Napolyon temalı donanım ve nişanlar kuşanabilirsin:
+  - **Kurmay Pusulası** (75 altın): +%5 altın
+  - **Hazine Mührü** (200 altın): +%10 altın
+  - **Altın Defne Tacı** (350 altın): +%15 XP
+  - **Légion d’Honneur** (500 altın): +%15 altın · +%10 XP
+- Eski kayıtlardaki eşya ve sandık altınları korunur. Sonradan donanım değiştirmek önceki kazançları etkilemez.
+- Marketin **Birikim hedefim** alanı seçtiğin donanım, manzara veya ödül için kalan tutarı gösterir. Seçim altın harcamaz, oyun kaydında saklanır.
+- **Karakter → Başarımlar** bölümünde sekiz başarımın (Büyük Ordu rütbe başarımı dahil) ilerlemesini görebilir, ses, titreşim ve gün döngüsünü açabilirsin. Bu tercihler cihazda saklanır. Titreşim tarayıcı desteğine bağlıdır.
 
 ## Planlama ve istatistikler
 
 - Görev düzenleyicide alt görevleri satır satır yaz. Alt görevleri tamamladıktan sonra ana kutuyu işaretleyerek ödülü al. Tekrarlayan bir göreve haftalık gün hedefi, tek seferlik bir göreve son tarih ekleyebilirsin. Haftalık hedef dolunca görev pazartesiye kadar listeden, seri hedefinden ve bildirimlerden çıkar. Hedefe ulaşılan haftadaki diğer günler aksama sayılmaz. **Yarına ertele** normal programı değiştirmeden yarına bir görev ekler. Görev zaten yarın için planlıysa tek kez görünür.
-- **Geçmiş** ekranında son yedi günün **Görev** ve **Odak** grafiklerinde bir gün seçip alttaki satıra dokunarak ayrıntılarına gidebilirsin. Odak kaydına en az beş dakika süren seansların tam dakikaları girer. Cihazdaki odak günlüğü daha kısa seansları da saklar. Bir saatlik ders aynı güne planlanan 20 dakikalık dersi de karşılar. Altın, XP ve hasar iki kez verilmez.
+- **Geçmiş** ekranında son yedi günün **Görev** ve **Odak** grafiklerinde bir gün seçip alttaki satıra dokunarak ayrıntılarına gidebilirsin. Odak kaydına en az beş dakika süren seansların tam dakikaları girer. Cihazdaki odak günlüğü daha kısa seansları da saklar. Bir saatlik ders aynı güne planlanan 20 dakikalık dersi de karşılar. Altın ve XP iki kez verilmez.
 - **Geçmiş → Takvim** bölümünde yıllık aktivite haritasında bir güne dokun veya tarih seç. Bu haftanın ve ayın başarı oranları bugüne kadar planlanan görevlerden hesaplanır. Yan görevler aktivite sayısına dahildir, oranlara dahil değildir. Eski günlerin planı yoksa kayıtlı programdan tahmin yapılır. En çok aksayan alışkanlık son 30 tamamlanmış gün üzerinden seçilir.
 
 ## Karakter, yetenekler ve geçmiş
@@ -208,13 +211,12 @@ Dosyalar: `wisdom-words.js` dersleri ve olayları, `wisdom-plan.js` soru takvimi
 
 - [Geçmiş](https://fisfisiki-rgb.github.io/gym/quest.html#gecmis) sekmesi dört bölümdür. **Özet** son 7 biten günü önceki 7 günle karşılaştırır, bugün henüz bitmediği için hesaba katılmaz. **Analiz** gelişim grafiğini, haftanın günlerini, engellerini ve yetenek dengeni çizer. **Alışkanlıklar** her görevin gücünü, son 14 gününü ve 30 günlük oranını gösterir. **Takvim** son 5 haftayı, yıllık aktiviteyi ve gün ayrıntılarını (silinen görev adları dahil) içerir.
 - Eski görevler kimlik veya simgelerine göre eşlenir. Bilinmeyen veya daha önce silinmiş özel görevler Disiplin’e sayılır. Görev düzenlemek geçmiş XP dağılımını değiştirmez. Tiki geri alırsan o gün kazandığın yetenek XP’si de geri alınır.
-- Seviye ve dükkân ödülleri `character.js` içindeki `collection` listesindedir. Açılan zırh, manzara ve unvanlar arasında **Koleksiyon** bölümünden istediğini seçebilirsin.
+- Seviye ve market ödülleri `character.js` içindeki `collection` listesindedir. Açılan manzara ve unvanlar arasında **Koleksiyon** bölümünden istediğini seçebilirsin.
 
-| Tür | Seviye / Dükkân |
+| Tür | Seviye / Market |
 |---|---|
-| Zırh | Çelik Şövalye 1, Buz Şövalyesi 3, Altın Muhafız 5, Yıldız Şampiyonu 10, Kor Şövalyesi 15, Gölge Lordu 25 · Dükkân: Zümrüt Şövalye (600), Kraliyet Şövalyesi (2000) |
-| Manzara | Gün Batımı 1, Yıldızlı Gece 4, Kar Vadisi 7, Bahar Sabahı 12, Yanardağ 20 · Dükkân: Kuzey Işıkları (800), Ay Bahçesi (1200) |
-| Unvan | Çırak 1, Gezgin 2, Kâşif 6, Kahraman 9, Usta 14, Efsane 18, Ölümsüz 30 |
+| Manzara | Alplerde Gün Batımı 1, Ay Işığında Kale 4, Alp Kış Vadisi 7, Loire Şatosu Sabahı 12, Paris · Seine Kıyısı 20 · Market: Kuzey Işıkları (800), Ay Bahçesi (1200) |
+| Unvan | Harbiyeli 1, İzci Subay 2, Kurmay 6, Sancaktar 9, Stratejist 14, Büyük Ordu Nişanı 18, İmparatorluk Kartalı 30 |
 
 ## Bulut kaydı
 

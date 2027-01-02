@@ -230,7 +230,6 @@ function settleDays() {
     changed = true;
   }
   if (ensureSide()) changed = true;
-  if (typeof ensureBoss === 'function' && ensureBoss()) changed = true;
   return {changed, froze};
 }
 function streak() {
@@ -395,10 +394,6 @@ function rewardFor(task) {
     upgradedFrom20:Boolean(first)
   };
 }
-function damageFor(task) {
-  const first=shortStudyAward(task);
-  return Math.max(1,calcDamage(task)-(first ? hitValue(day,first.id) : 0));
-}
 function taskCount(task) {
   const target = task.target || 1;
   if (state.days[day]?.[task.id]) return target;
@@ -408,11 +403,6 @@ function toggle(task, keepCount = 0) {
   if (day !== dayKey()) {
     refreshDay();
     toast('Yeni gün başladı. Görevleri yeniden kontrol et.');
-    return false;
-  }
-  if (lockedHit(task.id)) {
-    toast('Açılan sandığın hasarı geri alınamaz.');
-    render();
     return false;
   }
   // The daily phrase is ticked by its lesson, never by hand.
@@ -461,8 +451,6 @@ function toggle(task, keepCount = 0) {
       return false;
     }
     const {xp,gold,upgradedFrom20}=rewardFor(task);
-    const hit=damageFor(task);
-    (state.hits[day]??={})[task.id]=hit;
     awards[task.id] = gold;
     (state.earnedSkills[day] ??= {})[task.id] = task.skill;
     (state.earnedXP[day] ??= {})[task.id] = xp;
@@ -496,8 +484,7 @@ function toggle(task, keepCount = 0) {
           ? ' · +' + STUDY20_BONUS + ' rütbe puanı'
           : '';
     message = (level > before.level ? 'Seviye ' + level + '! ' : '') +
-      '+' + gold + ' altın · +' + xp + ' XP · ' + skillNotice+' · '+hit+' hasar' +
-      (isBossWeakness(task.skill) ? ' (Zayıf nokta!)' : '') +
+      '+' + gold + ' altın · +' + xp + ' XP · ' + skillNotice +
       studyNote +
       (bonusEarned ? ' · Tam gün bonusu +' + FULL_DAY_GOLD + ' altın +' + FULL_DAY_XP + ' XP!' :
         !counted && dayGoal().met ? ' · Seriye sayıldı' : '');
@@ -1412,7 +1399,6 @@ $('remove').onclick = () => {
   if (state.days[day]?.[id] && isStudy20Task(editing) && study60DoneToday()) {
     return ask('Önce 1 saatlik dersi geri al','Bu görevlerin ödülü birlikte hesaplandı. İki dersi de korumak için silme işlemini yarına bırakabilirsin.','Tamam',()=>{});
   }
-  if(lockedHit(id))return ask('Bugün silinemez','Bu görevin hasarıyla bir sandık açtın. Yarın silebilirsin.','Tamam',()=>{});
   const gold = state.days[day]?.[id] || 0;
   const bonus = gold ? bonusForTask(id) : null;
   const needed = gold + (bonus?.gold || 0);
@@ -1517,17 +1503,14 @@ function renderShop() {
   buyFreezeBtn.disabled = state.freezes >= MAX_FREEZES || gold < FREEZE_COST;
   buyFreezeBtn.onclick = buyFreeze;
 
-  const shopItems = ['armor','scene'].flatMap(kind=>
-    collection[kind].filter(item=>item.price && !state.owned.includes(item.id)).map(item=>({kind,item}))
-  );
+  const shopItems = collection.scene.filter(item=>item.price && !state.owned.includes(item.id)).map(item=>({kind:'scene',item}));
   $('shopCosmeticsSection').hidden = !shopItems.length;
   $('shopCosmetics').replaceChildren(...shopItems.map(({kind,item})=>{
     const row = document.createElement('div');
     row.className = 'item cosmeticItem';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');
-    if (kind==='armor') QuestArt.portrait(canvas,tierOf(item));
-    else QuestArt.preview(canvas,item.id);
+    QuestArt.preview(canvas,item.id);
     canvas.className = kind;
     const label = document.createElement('span');
     label.textContent = item.name + ' (' + kinds[kind] + ')';

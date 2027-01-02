@@ -16,7 +16,7 @@ const facts = (more = {}) => {
   return {day, yesterday:plus(day,-1), index, rank:right.rank, call:right.call, unit:Rights.unitName(index,''), men:right.men, streak:12, best:20, tobest:9, clean:4, slips:2, limit:4,
     left:3, open:'Kreatin', late:false, leave:null, gone:0, trial:null, clean7:0, need:0, spare:0, y:{known:true, clean:true, creatine:true, teeth:true, lines:0, gym:null, study:null},
     ydone:3, yplan:8, weekDone:30, weekPlan:50, rate:60, cleanDays:4, slipDays:2, strong:'Güç', worst:'Zekâ', apart:true, skip:'Kitap oku', skipN:6, skipOf:9, top:'Kreatin al', gold:220, goldWeek:80, spentWeek:0,
-    level:9, levels:{power:12, mind:5, health:8, focus:9, money:3, charm:2}, lvPower:12, lvMind:5, boss:'Erteleme Devi', gymWeek:2, study:1, focus:40, healthDone:5, healthPlan:9, creatineWeek:'6 / 7', teethWeek:'7 / 7',
+    level:9, levels:{power:12, mind:5, health:8, focus:9, money:3, charm:2}, lvPower:12, lvMind:5, gymWeek:2, study:1, focus:40, healthDone:5, healthPlan:9, creatineWeek:'6 / 7', teethWeek:'7 / 7',
     linesFull:false, vow:'Düzenimi korurum.', badDay:'Salı', badDayRate:40, badDayOn:'Salı günü', badDayOr:'salı günü', spareless:false, days:90, falls:1, tip:'Puan hazır.', todayClean:false, creatineToday:false, teethToday:true,
     wd:3, season:'winter', phase:'day', near:false, nextRank:'Tümgeneral', record:false, back:false, badToday:false,
     tasks:[{id:'creatine', name:'Kreatin al', due:day},{id:'read', name:'Kitap oku', due:day}], did:() => false, off:() => false, ...more};
@@ -92,7 +92,7 @@ test('Rastgele binlerce konuşma takılmadan yürür ve hafıza yedekten aynen d
       const known = bit(.9), creatine = any([true,true,true,false,null]), teeth = any([true,true,true,false,null]), english = any([true,true,true,false,null]), lines = Number(creatine === false) + Number(teeth === false) + Number(english === false), trial = bit(.12);
       const clean = !lines && bit(.7), has = bit(.8);
       const f = facts({day, index, late:bit(.2), leave:any([null,null,null,null,null,'sick','rest']), gone:bit(.08) ? 4 : 0, trial:trial ? {} : null, clean7:2, need:5, spare:1, streak:Math.floor(rnd() * 40), gold:any([10,Math.floor(rnd() * 900)]),
-        y:{known, clean, creatine, teeth, english, lines, gym:any([null,true,false]), study:any([null,true,false])}, vow:has ? 'Söz.' : undefined, boss:has ? 'Dev' : null, skip:has ? 'Oku' : null, badDay:has ? 'Salı' : null,
+        y:{known, clean, creatine, teeth, english, lines, gym:any([null,true,false]), study:any([null,true,false])}, vow:has ? 'Söz.' : undefined, skip:has ? 'Oku' : null, badDay:has ? 'Salı' : null,
         wd:new Date(day + 'T12:00Z').getUTCDay(), season:any(['winter','spring','summer','autumn']), phase:any(['dawn','day','dusk','night']), near:bit(.2), nextRank:index < 12 ? 'Paşa' : null, record:bit(.2), back:clean && bit(.3), badToday:has && bit(.2), spareless:bit(.1),
         open:bit(.5) ? 'Diş fırçalama' : '', left:Math.floor(rnd() * 4), todayClean:bit(.3), did:() => bit(.6), off:() => bit(.1), levels:{power:any([1,30,90]), mind:any([1,30,90]), health:5, focus:20, money:any([1,60]), charm:any([1,30,90])}});
       for (let n = 0; n < 4; n++) {
@@ -118,7 +118,7 @@ test('Rastgele binlerce konuşma takılmadan yürür ve hafıza yedekten aynen d
     }
   }
   assert.ok(steps > 20000);
-  for (const topic of ['first','up','down','kept','broken','away','sick','rest','both','creatine','teeth','english','trial','streak','gym','nogym','study','nostudy','rich','poor','boss','vow','done','night','good','bad','small','edge','near','record','back','long','skip','badday','monday','sunday','echo','chat']) assert.ok(topics.has(topic),'Hiç açılmayan konu: ' + topic);
+  for (const topic of ['first','up','down','kept','broken','away','sick','rest','both','creatine','teeth','english','trial','streak','gym','nogym','study','nostudy','rich','poor','vow','done','night','good','bad','small','edge','near','record','back','long','skip','badday','monday','sunday','echo','chat']) assert.ok(topics.has(topic),'Hiç açılmayan konu: ' + topic);
 });
 
 test('Konuşmanın konusu yapılanlara göre seçilir', () => {
@@ -126,7 +126,7 @@ test('Konuşmanın konusu yapılanlara göre seçilir', () => {
   assert.equal(Talk.calls(morel,a,facts()),'first');
   talkOnce('morel',a,facts(),['O sayı artmayacak.']);
   const next = (more, day = '2026-12-29') => {
-    const b = JSON.parse(JSON.stringify(a)), f = facts({day, skip:null, boss:null, vow:undefined, ...more});
+    const b = JSON.parse(JSON.stringify(a)), f = facts({day, skip:null, vow:undefined, ...more});
     Talk.dawn(b,f);
     return Talk.subject(morel,b,f);
   };
@@ -147,7 +147,7 @@ test('Konuşmanın konusu yapılanlara göre seçilir', () => {
   assert.equal(next({spareless:true}),'edge');
   // What can wait comes up on some of the days only.
   const often = more => Array.from({length:200},(_, i) => next(more,plus('2027-02-01',i)));
-  for (const [topic, more] of Object.entries({near:{near:true}, record:{record:true}, back:{back:true}, skip:{skip:'Kitap oku'}, badday:{badToday:true}, monday:{wd:1}, sunday:{wd:0}, vow:{vow:'Söz.'}, boss:{boss:'Dev'}})) {
+  for (const [topic, more] of Object.entries({near:{near:true}, record:{record:true}, back:{back:true}, skip:{skip:'Kitap oku'}, badday:{badToday:true}, monday:{wd:1}, sunday:{wd:0}, vow:{vow:'Söz.'}})) {
     const n = often(more).filter(x => x === topic).length;
     assert.ok(n > 30 && n < 100,topic + ' ' + n);
   }
@@ -158,7 +158,7 @@ test('Kimse, söyleyecek başka sözü varken aynı sözü tekrar etmez', () => 
   for (const {id} of Cast.people) {
     const a = Talk.blank(), w = Words[id], heard = {bye:[], small:[]};
     for (let i = 0; i < 24; i++) {
-      const f = facts({day:plus('2026-03-02',i), index:12, y:{known:false}, streak:3, skip:null, boss:null, vow:undefined, badDay:null, wd:3});
+      const f = facts({day:plus('2026-03-02',i), index:12, y:{known:false}, streak:3, skip:null, vow:undefined, badDay:null, wd:3});
       const talk = Talk.open(id,a,f), first = talk.step();
       if (i) heard.small.push(first.lines.map(l => l.text).join('|'));
       talk.pick(0);

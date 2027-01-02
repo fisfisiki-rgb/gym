@@ -14,13 +14,6 @@
   }
   function paths() {
     const tasks=singleQueue(todayTasks());
-    const hp=Number($('hp').value);
-    const target=hp>0 && (tasks.find(t=>isBossWeakness(t.skill)) || tasks[0]);
-    if (target) {
-      const damage=damageFor(target);
-      taskLink($('battleTarget'),target,'Görevi tamamla · '+damage+' hasar'+(isBossWeakness(target.skill)?' · Zayıf nokta':''));
-    } else $('battleTarget').hidden=true;
-
     const xp=skillTotals();
     const left=t=>skillStep-xp[t.skill]%skillStep;
     const closest=tasks.sort((a,b)=>left(a)-left(b))[0];
@@ -34,7 +27,7 @@
       if (!state.inventory.includes(key)) options.push(['gear:'+key,item.name,item.price]);
     }
     if (state.freezes<MAX_FREEZES) options.push(['freeze','Seri Koruma',FREEZE_COST]);
-    for (const item of [...collection.armor,...collection.scene]) {
+    for (const item of collection.scene) {
       if (item.price && !state.owned.includes(item.id)) options.push(['look:'+item.id,item.name,item.price]);
     }
     for (const item of state.rewards) options.push(['reward:'+item.id,item.name,item.gold]);

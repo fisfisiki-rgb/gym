@@ -63,7 +63,6 @@
     while (first && gone < 60 && shifted(day,-gone - 1) > first && !state.leave[shifted(day,-gone - 1)] && !Object.keys(state.days[shifted(day,-gone - 1)] || {}).length) gone++;
     const goal = dayGoal(), left = todayTasks().filter(t => !isTaskSatisfied(t)), late = hour >= 21 || hour < DAY_START, tomorrow = shifted(day,1);
     const open = [...st.todayOpen.map((name, i) => i ? name.toLocaleLowerCase('tr-TR') : name)];
-    const enemy = currentEnemy(), w = monday(day), alive = damageSum(weekHits(w)) < bossHp(w);
     const gold = totals().gold, days8 = [day,...week], best = Math.max(bestStreak(),streak());
     const earned = days8.reduce((n, k) => n + Object.values(state.days[k] || {}).reduce((s, g) => s + g,0),0), spent = state.purchases.filter(p => p.date >= week[6]).reduce((n, p) => n + p.gold,0);
     const ratio = id => {
@@ -85,7 +84,7 @@
       cleanDays:week.filter(k => st.timeline[k]?.mark === 'clean').length, slipDays:week.filter(k => st.timeline[k]?.mark === 'slip').length,
       strong:apart ? rated.at(-1).name : 'henüz belli değil', worst:apart ? rated[0].name : 'henüz belli değil', apart,
       skip:skip && info(skip.id).name, skipN:skip && skip.total - skip.done, skipOf:skip && skip.total, top:top && info(top.id).name,
-      gold, goldWeek:earned, spentWeek:spent, level:totals().level, levels, lvPower:levels.power, lvMind:levels.mind, boss:alive ? enemy.name : null,
+      gold, goldWeek:earned, spentWeek:spent, level:totals().level, levels, lvPower:levels.power, lvMind:levels.mind,
       gymWeek:week.filter(k => kept(t => t && isGymTask({id:'',...t}),k)).length, study:week.filter(k => kept(t => isStudy60Task(t) || isStudy20Task(t),k)).length, focus:week.reduce((n, k) => n + focusMinutes(k),0),
       healthDone:bySkill.health.done, healthPlan:bySkill.health.total, creatineWeek:creatine[1] ? creatine.join(' / ') : 'kayıtta yok', teethWeek:teeth[1] ? teeth.join(' / ') : 'kayıtta yok', linesFull:creatine[0] === creatine[1] && teeth[0] === teeth[1],
       vow, badDay, badDayRate:badDay && Math.round(low.rate * 100), badDayOn:badDay && badDay + ' günü', badDayOr:badDay ? badDay.toLocaleLowerCase('tr-TR') + ' günü' : 'her gün başka yerden',

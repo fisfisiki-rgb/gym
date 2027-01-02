@@ -570,12 +570,14 @@
         if (Object.keys(entries).length) skipped[date] = entries;
       }
     }
-    const shopIds = new Set(['armor','scene'].flatMap(k=>collection[k].filter(i=>i.price).map(i=>i.id)));
+    const shopIds = new Set(collection.scene.filter(i=>i.price).map(i=>i.id));
     const owned = Array.isArray(raw.owned) ? [...new Set(raw.owned.filter(id=>shopIds.has(id)))] : [];
     const freezes = Number.isInteger(raw.freezes) && raw.freezes>=0 ? Math.min(MAX_FREEZES, raw.freezes) : 0;
     const look = {};
-    for (const kind of ['armor','scene','title'])
-      if (collection[kind].some(item=>item.id===raw.look?.[kind])) look[kind] = raw.look[kind];
+    for (const kind of ['scene','title']) {
+      const picked = kind==='scene' && raw.look?.scene==='ember' ? 'dusk' : raw.look?.[kind];
+      if (collection[kind].some(item=>item.id===picked)) look[kind] = picked;
+    }
     if (Number.isInteger(raw.look?.best) && raw.look.best>0) look.best = raw.look.best;
     const data = {tasks, rewards, days, kept, purchases, earnedSkills, earnedXP, archive, bonuses, counts, skipped, owned, freezes, look};
     if (raw.gymScheduleUpdated===true) data.gymScheduleUpdated = true;
